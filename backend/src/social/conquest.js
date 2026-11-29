@@ -1,7 +1,9 @@
 /**
  * Province Conquest. On server day 7 at 08:00 (server time) the provinces open for ALL alliances (any civilization):
- *   - in EVERY biome two ADJACENT provinces open at the same time, for one hour (so 2 per biome = 10 towers at once);
+ *   - in EVERY biome two ADJACENT provinces open at the same time, for one hour (2 per biome, 12 in all with 6 biomes);
  *     then a half hour wait and the next two of every biome open (8:00-9:00, 9:30-10:30, ...), until all 15 of each biome are done
+ *   - then the inner layers: the 18 provinces of the RING (3 per biome: a pair, then the third), then the 6 GATE TOWERS of the
+ *     centre together, and last the CITADEL in the middle. Every one of them is fought for like the others.
  *   - a province's tower holds an NPC garrison. Alliances send RALLIES at it (the army walks there first): win and the tower is yours, and
  *     the tower keeps changing hands as other alliances rally it
  *   - the winning troops STAY in the tower: they are its garrison. Members can set the tower's defensive formation, send reinforcements or pull their
@@ -87,13 +89,24 @@ export function createConquest(world, { spawner }) {
     const byId = new Map(), civs = new Map();
     for (const p of list) { byId.set(p.id, { ...p }); if (!civs.has(p.civId)) civs.set(p.civId, []); civs.get(p.civId).push(p); }
     // EVERY biome has its own sequence: slot 0 = the first adjacent pair of every biome (they all open together), slot 1 = the next pair, ...
-    let slots = 0;
+    // The layers go one after the other: outer band, then the ring (3 per biome), then the 6 gate towers together, then the citadel.
+    const layerOf = (p) => p.layer || 'outer';
     const groups = [];
-    for (const [civId, provs] of civs) {
-      const gs = groupsFor(provs).map((ids, slot) => { for (const id of ids) byId.get(id).slot = slot; return { ids, slot }; });
-      civs.set(civId, gs); groups.push(...gs);
-      slots = Math.max(slots, gs.length);
+    let slots = 0;
+    const addGroups = (provs, from) => { // returns the number of slots used
+      const gs = groupsFor(provs).map((ids, i) => { for (const id of ids) byId.get(id).slot = from + i; return { ids, slot: from + i }; });
+      groups.push(...gs);
+      return gs.length;
+    };
+    const perLayer = (layer) => { const m = new Map(); for (const p of list) if (layerOf(p) === layer) { if (!m.has(p.civId)) m.set(p.civId, []); m.get(p.civId).push(p); } return m; };
+    for (const layer of ['outer', 'ring']) {
+      let n = 0;
+      for (const provs of perLayer(layer).values()) n = Math.max(n, addGroups(provs, slots));
+      slots += n;
     }
+    const towers = list.filter((p) => layerOf(p) === 'tower'), citadel = list.filter((p) => layerOf(p) === 'center');
+    if (towers.length) { for (const p of towers) byId.get(p.id).slot = slots; groups.push({ ids: towers.map((p) => p.id), slot: slots }); slots++; }
+    if (citadel.length) { for (const p of citadel) byId.get(p.id).slot = slots; groups.push({ ids: citadel.map((p) => p.id), slot: slots }); slots++; }
     groups.sort((x, y) => x.slot - y.slot);
     return (plan = { key, byId, civs, groups, slots });
   }
@@ -169,7 +182,7 @@ export function createConquest(world, { spawner }) {
     const st = await ProvinceState.findOne({ where: { provinceId } });
     if (st && st.holderId === allianceId) throw err(409, 'already_holder', 'your alliance already holds this tower');
     const G = st && st.holderId ? totalOf(await garrisonRows(provinceId)) : {};
-    return { name: info.name, local: info.local, closesInMs: t.closesAt - vnow, power: Math.round(armyPower(sumT(G) > 0 ? G : garrisonFor(info.local), {})) };
+    return { name: info.name, local: info.local, closesInMs: t.closesAt - vnow, power: Math.round(armyPower(sumT(G) > 0 ? G : garrisonFor(info.tier ?? info.local), {})) };
   }
 
   /** The fight: the rally against the tower's garrison (the troops that stayed in it, or the NPC garrison). Returns null when the province closed in the meantime (troops go home).
@@ -187,7 +200,7 @@ export function createConquest(world, { spawner }) {
     const G = totalOf(rows), players = sumT(G) > 0;
     let defLayout;
     if (players) { const saved = await savedTower(provinceId); defLayout = fitLayout(saved && saved.allianceId === st.holderId ? saved.layout : null, G, CFG.garrisonFormation); }
-    else defLayout = bestAutoLayout(garrisonFor(info.local), CFG.garrisonFormation);
+    else defLayout = bestAutoLayout(garrisonFor(info.tier ?? info.local), CFG.garrisonFormation);
     const attLayout = opts.attLayout || bestAutoLayout(combined, pickCounterFormation(combined, defLayout.formation));
     const res = simulate(attLayout, defLayout);
     const report = {
@@ -288,10 +301,10 @@ export function createConquest(world, { spawner }) {
         const owner = st && st.ownerId ? { allianceId: st.ownerId, ...(st.names[st.ownerId] || { name: '?', tag: '?' }) } : null;
         const state = st && st.status === 'done' ? 'done' : t.state === 'over' ? 'done' : t.state;
         provinces.push({
-          id, civId: info.civId, local: info.local, name: info.name, slot: info.slot, partner: group.ids.find((x) => x !== id) ?? null, capital: info.capital,
+          id, civId: info.civId, layer: info.layer || 'outer', local: info.local, name: info.name, slot: info.slot, partner: group.ids.find((x) => x !== id) ?? null, capital: info.capital,
           state, opensAt: t.opensAt, closesAt: t.closesAt, msToOpen: Math.max(0, t.opensAt - vnow), msLeft: state === 'open' ? Math.max(0, t.closesAt - vnow) : 0,
           holder, holdSecs: holder && st.holdSince ? Math.floor((now - st.holdSince) / 1000) : 0, owner, captures: st ? st.captures : 0,
-          garrisonPower: Math.round(armyPower(sumT(totalOf(stationed.get(id) || [])) > 0 ? totalOf(stationed.get(id)) : garrisonFor(info.local), {})),
+          garrisonPower: Math.round(armyPower(sumT(totalOf(stationed.get(id) || [])) > 0 ? totalOf(stationed.get(id)) : garrisonFor(info.tier ?? info.local), {})),
           garrison: (() => { const rows = stationed.get(id) || [], mineRow = rows.find((x) => x.playerId === player.id), ours = !!m && rows.some((x) => x.allianceId === m.allianceId); return { players: rows.length, troops: ours ? sumT(totalOf(rows)) : null, mine: mineRow ? sumT(mineRow.troops) : 0, npc: !rows.length }; })(),
           top: ranking.slice(0, 3).map((r) => ({ ...r, you: !!m && r.allianceId === m.allianceId })),
           myPoints: m && st ? Math.floor(st.points[m.allianceId] || 0) : 0,
@@ -324,7 +337,7 @@ export function createConquest(world, { spawner }) {
     const layout = ours && sumT(G) > 0 ? fitLayout(planned ? saved.layout : null, G, CFG.garrisonFormation) : null;
     return { tower: {
       provinceId, name: info.name, holds, holder: st && st.holderId ? { allianceId: st.holderId, ...(st.names[st.holderId] || {}) } : null,
-      army: ours ? G : null, power: Math.round(armyPower(sumT(G) > 0 ? G : garrisonFor(info.local), {})), npc: !rows.length,
+      army: ours ? G : null, power: Math.round(armyPower(sumT(G) > 0 ? G : garrisonFor(info.tier ?? info.local), {})), npc: !rows.length,
       members: ours ? rows.map((r) => ({ id: r.playerId, username: r.username, count: sumT(r.troops) })) : null,
       mine: mine ? mine.troops : {}, layout, planned, canSet: !!mine && holds,
     } };

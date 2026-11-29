@@ -15,7 +15,11 @@
  */
 import Phaser from 'phaser';
 import { CIVILIZATIONS } from './civilizations.js';
-import { PROVINCE_BUILDINGS, PROVINCE_CONFIG, PROVINCE_NAMES, PROVINCES_PER_CIV } from './provinces.js';
+import { PROVINCE_BUILDINGS, PROVINCE_CONFIG, PROVINCES_PER_CIV, LAYER_BUILDINGS, describeProvince } from './provinces.js';
+
+/** The gate towers and the citadel belong to nobody's biome: gold plates. */
+const CENTER_CIV = { id: 'center', name: 'Centre', color: 0xe0b341 };
+const civOf = (p) => (p.civId === 'center' ? CENTER_CIV : CIVILIZATIONS[p.civIndex]);
 import { buildProvinces, blockCapitalFootprints, NO_PROVINCE } from './ProvinceMap.js';
 
 const DEPTH_BASE = 1000; // same as CastleLayer / the exporter
@@ -29,9 +33,12 @@ export function provincesForMap({ width, height, territory, collision, objects }
     { civCount: CIVILIZATIONS.length, perCiv: PROVINCES_PER_CIV, sectionCount: 6, startAngleDeg: 0, config }
   );
   for (const p of result.provinces) {
-    const civ = CIVILIZATIONS[p.civIndex];
-    p.civId = civ.id;
-    p.name = PROVINCE_NAMES[civ.id]?.[p.local] ?? `${civ.name} ${p.local + 1}`;
+    const d = describeProvince(p, CIVILIZATIONS);
+    p.civId = d.civId;
+    p.name = d.name;
+    p.tier = d.tier;
+    p.building = d.building; // null = the civilization's own building, else 'ring' | 'tower' | 'center'
+    if (d.building) p.footprint = LAYER_BUILDINGS[d.building].footprint;
   }
   return result;
 }
@@ -204,9 +211,18 @@ export class ProvinceLayer {
     return `province_${civId}`;
   }
 
+  /** { key, file, anchorY, width } of the building a province is drawn with (a civilization's own, or one of the three inner-layer buildings). */
+  _buildingOf(p) {
+    if (p.building) { const b = LAYER_BUILDINGS[p.building]; return { key: `province_layer_${p.building}`, file: b.file, anchorY: b.anchorY, width: b.displayWidth }; }
+    const civ = civOf(p), b = PROVINCE_BUILDINGS[civ.id];
+    return { key: this._textureKey(civ.id), file: b.file, anchorY: b.anchorY, width: this.cfg.capitalDisplayWidth };
+  }
+
   loadTextures() {
     const scene = this.scene;
-    const todo = CIVILIZATIONS.filter((c) => !scene.textures.exists(this._textureKey(c.id)));
+    const all = [...CIVILIZATIONS.map((c) => ({ key: this._textureKey(c.id), file: PROVINCE_BUILDINGS[c.id].file })),
+      ...Object.entries(LAYER_BUILDINGS).map(([name, b]) => ({ key: `province_layer_${name}`, file: b.file }))];
+    const todo = all.filter((t) => !scene.textures.exists(t.key));
     if (!todo.length) return Promise.resolve();
     return new Promise((resolve) => {
       const failed = [];
@@ -217,7 +233,7 @@ export class ProvinceLayer {
         if (failed.length) console.warn(`[ProvinceLayer] could not load ${failed.join(', ')} from "${this.assetBase}" - copy public/assets/provinces/*.png`);
         resolve();
       });
-      for (const c of todo) scene.load.image(this._textureKey(c.id), this.assetBase + PROVINCE_BUILDINGS[c.id].file);
+      for (const t of todo) scene.load.image(t.key, this.assetBase + t.file);
       scene.load.start();
     });
   }
@@ -226,13 +242,13 @@ export class ProvinceLayer {
     const scene = this.scene;
     const shadowKey = (this.map.prefix ?? 'baked_') + 'shadow';
     for (const p of this.provinces) {
-      const civ = CIVILIZATIONS[p.civIndex];
-      const key = this._textureKey(civ.id);
+      const civ = civOf(p);
+      const bld = this._buildingOf(p), key = bld.key;
       if (!scene.textures.exists(key)) continue;
-      const anchorY = PROVINCE_BUILDINGS[civ.id].anchorY;
+      const anchorY = bld.anchorY;
       const world = this.map.tileToWorld(p.capital.tileX, p.capital.tileY);
       const src = scene.textures.get(key).getSourceImage();
-      const w = this.cfg.capitalDisplayWidth;
+      const w = bld.width;
       const scale = w / src.width;
 
       let shadow = null;

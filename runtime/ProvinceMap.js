@@ -19,7 +19,10 @@
  * seed positions are rounded to 1/1000 tile (cos/sin may differ by 1 ulp
  * between JS engines).
  *
- * Output ids: provinceId = civIndex * perCiv + localIndex (0..89), 255 = none.
+ * Output ids: outer band  = civIndex * perCiv + localIndex            (0..89, layer 'outer')
+ *             ring layer  = civCount * perCiv + civIndex * 3 + local (90..107, layer 'ring')
+ *             centre      = 108..113 gate towers (layer 'tower', civIndex -1), 114 the citadel (layer 'center'); 255 = none.
+ * The ring layer (donut between the inner ring and the last ring) and the centre are only built when config.ring / config.center exist.
  */
 import { makeRng } from './SpawnPlanner.js';
 
@@ -65,7 +68,8 @@ const round3 = (v) => Math.round(v * 1000) / 1000;
 export function buildProvinces(data, opts) {
   const { width, height, territory, collision } = data;
   const { civCount, perCiv, sectionCount, startAngleDeg, config: cfg } = opts;
-  if (civCount * perCiv >= NO_PROVINCE) throw new Error('too many provinces for a Uint8 grid');
+  const ringPer = cfg.ring ? cfg.ring.perCiv : 0, centerCount = cfg.center ? cfg.center.towerCount + 1 : 0;
+  if (civCount * perCiv + civCount * ringPer + centerCount >= NO_PROVINCE) throw new Error('too many provinces for a Uint8 grid');
   if (cfg.rows * cfg.cols !== perCiv) throw new Error('rows * cols must equal perCiv');
 
   const cx = width / 2;
@@ -110,6 +114,83 @@ export function buildProvinces(data, opts) {
     return false;
   };
 
+  const finishProvince = (id, list, meta) => {
+      let sx = 0;
+      let sy = 0;
+      for (const i of list) {
+        sx += (i % width) + 0.5;
+        sy += Math.floor(i / width) + 0.5;
+      }
+      const centroid = { x: sx / list.length, y: sy / list.length };
+
+      // distance from the province border, 4-neighbour BFS
+      for (const i of list) distArr[i] = -1;
+      const dist = { get: (i) => distArr[i], set: (i, v) => { distArr[i] = v; }, has: (i) => distArr[i] >= 0 };
+      let frontier = [];
+      for (const i of list) {
+        const x = i % width;
+        const edge = x === 0 || x === width - 1 || grid[i - 1] !== id || grid[i + 1] !== id || grid[i - width] !== id || grid[i + width] !== id;
+        if (edge) {
+          dist.set(i, 0);
+          frontier.push(i);
+        }
+      }
+      let maxD = 0;
+      while (frontier.length) {
+        const next = [];
+        for (const p of frontier) {
+          const d = dist.get(p) + 1;
+          const x = p % width;
+          for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
+            if (q < 0 || grid[q] !== id || dist.has(q)) continue;
+            dist.set(q, d);
+            maxD = d;
+            next.push(q);
+          }
+        }
+        frontier = next;
+      }
+
+      // capital: deep inside the province, close to its centre, on free ground
+      const ranked = list
+        .filter((i) => (dist.get(i) ?? 0) >= Math.max(1, maxD * 0.6))
+        .map((i) => {
+          const dx = (i % width) + 0.5 - centroid.x;
+          const dy = Math.floor(i / width) + 0.5 - centroid.y;
+          return { i, d2: dx * dx + dy * dy };
+        })
+        .sort((a, b) => a.d2 - b.d2 || a.i - b.i);
+      const levels = [{ m: 7, o: 6 }, { m: 5, o: 4 }, { m: 3, o: 2 }, { m: 0, o: 0 }];
+      let spot = null;
+      for (const lv of levels) {
+        for (const c of ranked) {
+          const tx = c.i % width;
+          const ty = Math.floor(c.i / width);
+          if (collision[c.i]) continue;
+          if (lv.m && blockedNear(tx, ty, lv.m)) continue;
+          if (lv.o && objectNear(tx, ty, lv.o)) continue;
+          spot = { tileX: tx + 0.5, tileY: ty + 0.5 };
+          break;
+        }
+        if (spot) break;
+      }
+      provinces.push({
+        id,
+        ...meta,
+        tileCount: list.length,
+        centroid,
+        capital: spot ?? { tileX: Math.floor(centroid.x) + 0.5, tileY: Math.floor(centroid.y) + 0.5 },
+      });
+  };
+
+  // The zones that are cut into provinces the same way: the outer band (15 per civilization) and the ring layer (3 per civilization).
+  const zones = [{ layer: 'outer', rin2, rout2, rows: cfg.rows, cols: cfg.cols, salt: 0, base: (civ) => civ * perCiv }];
+  if (cfg.ring) {
+    const ri = cfg.ring;
+    zones.push({ layer: 'ring', rin2: ri.innerRadiusTiles * ri.innerRadiusTiles, rout2: ri.outerRadiusTiles * ri.outerRadiusTiles, rows: ri.rows, cols: ri.cols, salt: ri.seedSalt, base: (civ) => civCount * perCiv + civ * ri.perCiv });
+  }
+
+  for (const Z of zones) {
   for (let civ = 0; civ < civCount; civ++) {
     // ---- 1. the band of this civilization -----------------------------------
     const tiles = []; // packed tile indices
@@ -120,27 +201,27 @@ export function buildProvinces(data, opts) {
         const dx = x + 0.5 - cx;
         const dy = y + 0.5 - cy;
         const r2 = dx * dx + dy * dy;
-        if (r2 >= rin2 && r2 < rout2) tiles.push(i);
+        if (r2 >= Z.rin2 && r2 < Z.rout2) tiles.push(i);
       }
     }
     if (!tiles.length) continue;
 
     // ---- 2. seeds on a staggered polar lattice -------------------------------
-    const rng = makeRng((cfg.seed ^ Math.imul(civ + 1, 0x9e3779b1)) >>> 0);
+    const rng = makeRng((cfg.seed ^ Math.imul(civ + 1, 0x9e3779b1) ^ Z.salt) >>> 0);
     const a0 = startAngleDeg + civ * spanDeg;
     const seeds = [];
-    for (let row = 0; row < cfg.rows; row++) {
-      for (let col = 0; col < cfg.cols; col++) {
+    for (let row = 0; row < Z.rows; row++) {
+      for (let col = 0; col < Z.cols; col++) {
         const stagger = row % 2 ? 0.35 : 0;
-        let u = (col + 0.5 + stagger) / (cfg.cols + 0.35);
-        let v = (row + 0.5) / cfg.rows;
-        u += ((rng() - 0.5) * cfg.jitter) / cfg.cols;
-        v += ((rng() - 0.5) * cfg.jitter) / cfg.rows;
+        let u = (col + 0.5 + stagger) / (Z.cols + 0.35);
+        let v = (row + 0.5) / Z.rows;
+        u += ((rng() - 0.5) * cfg.jitter) / Z.cols;
+        v += ((rng() - 0.5) * cfg.jitter) / Z.rows;
         u = Math.min(0.97, Math.max(0.03, u));
         v = Math.min(0.97, Math.max(0.03, v));
         const ang = ((a0 + u * spanDeg) * Math.PI) / 180;
         // equal-AREA radial rows (a plain linear radius would make outer cells much bigger)
-        const rad = Math.sqrt(rin2 + v * (rout2 - rin2));
+        const rad = Math.sqrt(Z.rin2 + v * (Z.rout2 - Z.rin2));
         seeds.push({ x: round3(cx + rad * Math.cos(ang)), y: round3(cy + rad * Math.sin(ang)) });
       }
     }
@@ -282,81 +363,47 @@ export function buildProvinces(data, opts) {
     const byLocal = seeds.map(() => []);
     for (const i of tiles) {
       const l = label.get(i);
-      grid[i] = civ * perCiv + l;
+      grid[i] = Z.base(civ) + l;
       byLocal[l].push(i);
     }
 
     for (let l = 0; l < seeds.length; l++) {
       const list = byLocal[l];
       if (!list.length) continue;
-      const id = civ * perCiv + l;
-      let sx = 0;
-      let sy = 0;
-      for (const i of list) {
-        sx += (i % width) + 0.5;
-        sy += Math.floor(i / width) + 0.5;
-      }
-      const centroid = { x: sx / list.length, y: sy / list.length };
+      finishProvince(Z.base(civ) + l, list, { civIndex: civ, local: l, layer: Z.layer });
+    }
+  }
+  }
 
-      // distance from the province border, 4-neighbour BFS
-      for (const i of list) distArr[i] = -1;
-      const dist = { get: (i) => distArr[i], set: (i, v) => { distArr[i] = v; }, has: (i) => distArr[i] >= 0 };
-      let frontier = [];
-      for (const i of list) {
-        const x = i % width;
-        const edge = x === 0 || x === width - 1 || grid[i - 1] !== id || grid[i + 1] !== id || grid[i - width] !== id || grid[i + width] !== id;
-        if (edge) {
-          dist.set(i, 0);
-          frontier.push(i);
-        }
+  // ---- the centre: 6 gate towers (one per entrance of the inner ring) around a round middle province ---------------------------
+  if (cfg.center) {
+    const Ce = cfg.center, rc2 = Ce.radiusTiles * Ce.radiusTiles, rcit2 = Ce.citadelRadiusTiles * Ce.citadelRadiusTiles;
+    const base = civCount * perCiv + civCount * ringPer;
+    const dirs = [];
+    for (let k = 0; k < Ce.towerCount; k++) { const ang = ((Ce.firstTowerAngleDeg + (360 / Ce.towerCount) * k) * Math.PI) / 180; dirs.push({ x: round3(Math.cos(ang)), y: round3(Math.sin(ang)) }); }
+    const lists = Array.from({ length: Ce.towerCount + 1 }, () => []);
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const i = y * width + x;
+        if (grid[i] !== NO_PROVINCE) continue;
+        const dx = x + 0.5 - cx;
+        const dy = y + 0.5 - cy;
+        const r2 = dx * dx + dy * dy;
+        if (r2 >= rc2) continue;
+        if (r2 < rcit2) { lists[Ce.towerCount].push(i); continue; }
+        let best = 0;
+        let bd = -Infinity;
+        for (let k = 0; k < dirs.length; k++) { const d = dx * dirs[k].x + dy * dirs[k].y; if (d > bd) { bd = d; best = k; } }
+        lists[best].push(i);
       }
-      let maxD = 0;
-      while (frontier.length) {
-        const next = [];
-        for (const p of frontier) {
-          const d = dist.get(p) + 1;
-          const x = p % width;
-          for (const q of [x > 0 ? p - 1 : -1, x < width - 1 ? p + 1 : -1, p - width, p + width]) {
-            if (q < 0 || grid[q] !== id || dist.has(q)) continue;
-            dist.set(q, d);
-            maxD = d;
-            next.push(q);
-          }
-        }
-        frontier = next;
-      }
-
-      // capital: deep inside the province, close to its centre, on free ground
-      const ranked = list
-        .filter((i) => (dist.get(i) ?? 0) >= Math.max(1, maxD * 0.6))
-        .map((i) => {
-          const dx = (i % width) + 0.5 - centroid.x;
-          const dy = Math.floor(i / width) + 0.5 - centroid.y;
-          return { i, d2: dx * dx + dy * dy };
-        })
-        .sort((a, b) => a.d2 - b.d2 || a.i - b.i);
-      const levels = [{ m: 7, o: 6 }, { m: 5, o: 4 }, { m: 3, o: 2 }, { m: 0, o: 0 }];
-      let spot = null;
-      for (const lv of levels) {
-        for (const c of ranked) {
-          const tx = c.i % width;
-          const ty = Math.floor(c.i / width);
-          if (collision[c.i]) continue;
-          if (lv.m && blockedNear(tx, ty, lv.m)) continue;
-          if (lv.o && objectNear(tx, ty, lv.o)) continue;
-          spot = { tileX: tx + 0.5, tileY: ty + 0.5 };
-          break;
-        }
-        if (spot) break;
-      }
-      provinces.push({
-        id,
-        civIndex: civ,
-        local: l,
-        tileCount: list.length,
-        centroid,
-        capital: spot ?? { tileX: Math.floor(centroid.x) + 0.5, tileY: Math.floor(centroid.y) + 0.5 },
-      });
+    }
+    for (let k = 0; k <= Ce.towerCount; k++) {
+      const id = base + k;
+      for (const i of lists[k]) grid[i] = id;
+    }
+    for (let k = 0; k <= Ce.towerCount; k++) {
+      if (!lists[k].length) continue;
+      finishProvince(base + k, lists[k], { civIndex: -1, local: k, layer: k === Ce.towerCount ? 'center' : 'tower' });
     }
   }
 
@@ -365,9 +412,10 @@ export function buildProvinces(data, opts) {
 }
 
 /** Marks a round patch of ground around every province capital as blocked. */
-export function blockCapitalFootprints(collision, width, height, provinces, radius) {
+export function blockCapitalFootprints(collision, width, height, provinces, defaultRadius) {
   for (const p of provinces) {
     const { tileX, tileY } = p.capital;
+    const radius = p.footprint ?? defaultRadius; // the gate towers and the citadel are bigger than a normal province building
     for (let y = Math.floor(tileY - radius); y <= Math.ceil(tileY + radius); y++) {
       for (let x = Math.floor(tileX - radius); x <= Math.ceil(tileX + radius); x++) {
         if (x < 0 || y < 0 || x >= width || y >= height) continue;

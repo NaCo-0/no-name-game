@@ -7,7 +7,7 @@ import fs from 'fs';
 import path from 'path';
 import { SpawnPlanner, makeRng } from '../../runtime/SpawnPlanner.js';
 import { buildProvinces, blockCapitalFootprints } from '../../runtime/ProvinceMap.js';
-import { PROVINCE_CONFIG, PROVINCES_PER_CIV, PROVINCE_NAMES } from '../../runtime/provinces.js';
+import { PROVINCE_CONFIG, PROVINCES_PER_CIV, LAYER_BUILDINGS, describeProvince } from '../../runtime/provinces.js';
 import { CIVILIZATIONS, civById, randomName } from '../../runtime/civilizations.js';
 import { httpError } from './httpError.js';
 
@@ -33,6 +33,7 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
       { width: gw, height: gh, territory, collision, objects: manifest.objects ?? [] },
       { civCount: CIVILIZATIONS.length, perCiv: PROVINCES_PER_CIV, sectionCount: 6, startAngleDeg: 0, config: PROVINCE_CONFIG }
     );
+    for (const p of provinces) { const lb = LAYER_BUILDINGS[p.layer === 'ring' ? 'ring' : p.layer]; if (lb) p.footprint = lb.footprint; } // gate towers, citadel and ring castles are bigger
     blockCapitalFootprints(collision, gw, gh, provinces, PROVINCE_CONFIG.capitalFootprintRadiusTiles);
     const planner = new SpawnPlanner({ width: gw, height: gh, collision, territory, objects: manifest.objects ?? [] });
     cache = { key, planner, provinces, grid, gw, gh };
@@ -52,7 +53,7 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
           if (x + 1 < gw) { const b = grid[y * gw + x + 1]; if (b !== 255 && b !== a) { nb.get(a)?.add(b); nb.get(b)?.add(a); } }
           if (y + 1 < gh) { const b = grid[(y + 1) * gw + x]; if (b !== 255 && b !== a) { nb.get(a)?.add(b); nb.get(b)?.add(a); } }
         }
-        c.provinceInfo = { provinces: c.provinces.map((p) => { const civ = CIVILIZATIONS[p.civIndex]; return { id: p.id, civId: civ.id, local: p.local, name: PROVINCE_NAMES[civ.id]?.[p.local] ?? `${civ.name} ${p.local + 1}`, capital: { tileX: p.capital.tileX, tileY: p.capital.tileY }, neighbors: [...nb.get(p.id)] }; }) };
+        c.provinceInfo = { provinces: c.provinces.map((p) => { const d = describeProvince(p, CIVILIZATIONS); return { id: p.id, civId: d.civId, layer: p.layer, tier: d.tier, local: p.local, name: d.name, capital: { tileX: p.capital.tileX, tileY: p.capital.tileY }, neighbors: [...nb.get(p.id)] }; }) };
       }
       return c.provinceInfo;
     },
