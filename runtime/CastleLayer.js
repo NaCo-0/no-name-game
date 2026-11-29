@@ -17,7 +17,7 @@ import { CIVILIZATIONS, civById } from './civilizations.js';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
 
 /** Castle width on screen at zoom 1, in pixels (a mountain is ~730px wide). */
-export const CASTLE_DISPLAY_WIDTH = 170;
+export const CASTLE_DISPLAY_WIDTH = 150;
 /** Must match INSTANCE_DEPTH_BASE in the editor / exporter. */
 const DEPTH_BASE = 1000;
 const LABEL_DEPTH = 100000;

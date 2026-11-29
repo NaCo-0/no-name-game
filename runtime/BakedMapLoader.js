@@ -56,6 +56,8 @@ export class BakedMap {
    */
   static async create(scene, baseUrl, opts = {}) {
     if (!baseUrl.endsWith('/')) baseUrl += '/';
+    // Phone networks: a stalled download must end (and be retried) instead of hanging forever; not too many requests at once.
+    try { if (scene.load.xhr) scene.load.xhr.timeout = 20000; scene.load.maxParallelDownloads = 6; } catch { /* older Phaser: keep the defaults */ }
     const manifest = await (await fetch(baseUrl + 'map.json')).json();
 
     const bin = async (d) => new Uint8Array(await (await fetch(baseUrl + d.file)).arrayBuffer());
@@ -98,6 +100,8 @@ export class BakedMap {
     this._frame = 0;
     this.tileFiles = this.levels[this.levels.length - 1].files; // (kept for old callers)
     this.terrain = new Map(); // `${levelIndex}:${col},${row}` -> { state:'loading'|'ready', image?, level }
+    this._tries = new Map();   // tile key -> failed downloads so far
+    this._retryAt = new Map(); // tile key -> time (ms) before which it is not asked for again
     this.objectSprites = [];
     this._cullList = []; // { s: sprite, r: radius, shadow: bool } - see _cullObjects()
   }
@@ -258,7 +262,11 @@ export class BakedMap {
           const key = `${level.index}:${tile}`;
           needed.add(key);
           const have = this.terrain.get(key);
-          if (!have) this._startTile(level, key, c, r);
+          if (!have) {
+            const wait = this._retryAt.get(key);
+            if (wait && performance.now() < wait) continue; // it failed a moment ago: give the network a rest
+            this._startTile(level, key, c, r);
+          }
           else {
             have.last = frame;
             if (have.image && !have.image.visible) have.image.setVisible(true); // back from the spare cache: no download
@@ -320,9 +328,17 @@ export class BakedMap {
     return n;
   }
 
+  /** How many terrain tiles are being downloaded right now. */
+  pendingTiles() {
+    let n = 0;
+    for (const e of this.terrain.values()) if (e.state === 'loading') n++;
+    return n;
+  }
+
   _startTile(level, key, col, row) {
     const t = this.manifest.terrain;
-    const texKey = `${this.prefix}t_${level.id}_${key.split(':')[1]}`;
+    const tries = this._tries.get(key) || 0;
+    const texKey = `${this.prefix}t_${level.id}_${key.split(':')[1]}` + (tries ? `_r${tries}` : ''); // a retry gets a new key: the loader remembers failed ones
     const entry = { state: 'loading', texKey, image: null, last: this._frame, level: level.index };
     this.terrain.set(key, entry);
 
@@ -340,8 +356,19 @@ export class BakedMap {
       entry.state = 'ready';
     };
 
+    // A tile that fails (bad mobile network, timeout) used to stay 'loading' for ever: a hole / blurry patch that never sharpened. Now it is asked for again.
+    const failed = (file) => {
+      if (!file || file.key !== texKey) return;
+      this.scene.load.off('loaderror', failed);
+      if (this.terrain.get(key) === entry) this.terrain.delete(key);
+      if (this.scene.textures.exists(texKey)) this.scene.textures.remove(texKey);
+      const n = (this._tries.get(key) || 0) + 1;
+      this._tries.set(key, n);
+      this._retryAt.set(key, performance.now() + Math.min(8000, 700 * n));
+    };
+    this.scene.load.on('loaderror', failed);
     this.scene.load.image(texKey, this.baseUrl + level.files.get(key.split(':')[1]));
-    this.scene.load.once(`filecomplete-image-${texKey}`, done);
+    this.scene.load.once(`filecomplete-image-${texKey}`, () => { this.scene.load.off('loaderror', failed); this._tries.delete(key); this._retryAt.delete(key); done(); });
     if (!this.scene.load.isLoading()) this.scene.load.start();
   }
 

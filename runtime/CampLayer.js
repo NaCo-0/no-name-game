@@ -14,7 +14,7 @@
 import Phaser from 'phaser';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
 
-export const CAMP_DISPLAY_WIDTH = 140;
+export const CAMP_DISPLAY_WIDTH = 85;
 const DEPTH_BASE = 1000;
 const LABEL_DEPTH = 100000;
 export const CAMP_TYPES = ['nomad', 'outlaw', 'bandit', 'ronin', 'raider', 'barbarian'];

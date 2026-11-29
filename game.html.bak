@@ -1,0 +1,2818 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
+<title>Kingdoms: Realm & World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@600;700&family=Vazirmatn:wght@400;500;600;700&family=Amiri:wght@700&family=Bitter:wght@700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="./kingdom_art/kingdom_data.js"></script>
+<style>
+  :root { --canvas: #05070a; color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; margin: 0; overscroll-behavior: none; }
+  body { background: var(--canvas); color: #eee; font-family: 'Inter', -apple-system, sans-serif; position: fixed; inset: 0; width: 100%; height: 100%; overflow: hidden; }
+  #root { height: 100%; display: flex; flex-direction: column; }
+  svg { display: block; }
+  .icon { width: 1em; height: 1em; flex-shrink: 0; }
+  button, input { font-family: inherit; }
+
+  /* ===== TOP HUD ===== */
+  .hud-top { position: relative; z-index: 50; flex-shrink: 0; padding: calc(8px + env(safe-area-inset-top, 0px)) 10px 8px; background: var(--panel-color); border-bottom: 1px solid var(--border-color); }
+  .hud-row1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .realm-crest { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); display: flex; align-items: center; justify-content: center; color: var(--highlight-color); box-shadow: 0 2px 8px rgba(0,0,0,.4); }
+  .realm-crest .icon { width: 18px; height: 18px; }
+  .ledger { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; flex: 1; min-width: 0; }
+  .ledger::-webkit-scrollbar { display: none; }
+  .ledger-cell { display: flex; align-items: center; gap: 5px; padding: 6px 10px; border-radius: 9px; background: var(--paneldeep-color); border: 1px solid var(--border-color); white-space: nowrap; flex-shrink: 0; }
+  .ledger-cell .icon { width: 14px; height: 14px; color: var(--accent-color); }
+  .ledger-cell b { font-size: 11.5px; color: var(--ink-color); font-variant-numeric: tabular-nums; font-weight: 600; }
+  .ledger-cell.coin .icon, .ledger-cell.coin b { color: var(--highlight-color); }
+  
+  .mode-switch-btn {
+    padding: 6px 12px; border-radius: 9px; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color));
+    border: 1px solid var(--highlight-color); color: #fff; font-size: 11.5px; font-weight: 700;
+    cursor: pointer; display: flex; align-items: center; gap: 5px; white-space: nowrap; flex-shrink: 0;
+    transition: transform .12s, filter .12s;
+  }
+  .mode-switch-btn:active { transform: scale(.96); filter: brightness(1.1); }
+
+  .menu-toggle { width: 34px; height: 34px; flex-shrink: 0; border-radius: 9px; background: var(--paneldeep-color); border: 1px solid var(--border-color); color: var(--ink-color); display: flex; align-items: center; justify-content: center; cursor: pointer; }
+  .menu-toggle .icon { width: 16px; height: 16px; }
+  .culture-row { display: flex; gap: 6px; margin-top: 7px; overflow-x: auto; scrollbar-width: none; }
+  .culture-row::-webkit-scrollbar { display: none; }
+  .culture-tab { flex: 0 0 auto; font-size: 12px; font-weight: 600; border: 1px solid var(--border-color); background: var(--paneldeep-color); color: var(--inksoft-color); padding: 6px 13px; border-radius: 8px; cursor: pointer; white-space: nowrap; transition: all .15s ease; }
+  .culture-tab.active { color: #fff; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); border-color: var(--accent-color); box-shadow: 0 2px 6px rgba(0,0,0,.3); }
+
+  /* ===== MAIN STAGE ===== */
+  .stage { flex: 1; position: relative; overflow: hidden; min-height: 0; background: #000; }
+
+  /* ===== CITY VIEW ===== */
+  .city-container { position: absolute; inset: 0; overflow-x: auto; overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
+  .city-inner { position: relative; height: 100%; width: max-content; }
+  .city-inner img { height: 100%; width: auto; display: block; -webkit-user-select: none; user-select: none; pointer-events: none; }
+
+  .hotspot { position: absolute; cursor: pointer; outline: none; }
+  .plate {
+    position: absolute; transform: translate(-50%, -50%);
+    display: flex; align-items: center; gap: calc(var(--u) * .55);
+    padding: calc(var(--u) * .35) calc(var(--u) * 1.0) calc(var(--u) * .35) calc(var(--u) * .45);
+    background: linear-gradient(180deg, var(--plate-bg1), var(--plate-bg2));
+    border: max(1px, calc(var(--u) * .16)) solid var(--plate-border);
+    border-radius: var(--plate-radius);
+    box-shadow: 0 calc(var(--u) * .25) calc(var(--u) * .8) rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.55);
+    white-space: nowrap; cursor: pointer; z-index: 6;
+    transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+  }
+  .plate:hover, .plate.active { transform: translate(-50%, calc(-50% - var(--u) * .35)) scale(1.05); box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 1.3) rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55); filter: brightness(1.06); }
+  .plate-icon { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); flex-shrink: 0; color: var(--plate-ink); display: flex; align-items: center; justify-content: center; }
+  .plate-icon .icon { width: 100%; height: 100%; }
+  .plate-text { display: flex; flex-direction: column; line-height: 1.12; text-align: center; }
+  .plate-name { font-family: var(--plate-font); font-size: calc(var(--u) * 1.3); font-weight: 700; color: var(--plate-ink); }
+  .plate-level { font-size: calc(var(--u) * 1.0); font-weight: 700; color: var(--plate-sub); letter-spacing: .04em; }
+
+  .collect-badge {
+    position: absolute; z-index: 7; cursor: pointer; transform: translate(-50%, -50%);
+    width: calc(var(--u) * 2.9); height: calc(var(--u) * 2.9); border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff6d6, var(--highlight-color) 55%, var(--accent-color));
+    border: max(1.5px, calc(var(--u) * .2)) solid #fffaf0;
+    display: flex; align-items: center; justify-content: center; color: #2a1d0e;
+    box-shadow: 0 calc(var(--u) * .35) calc(var(--u) * 1) rgba(0,0,0,.55), 0 0 0 calc(var(--u) * .4) rgba(255,255,255,.1);
+    animation: bob 1.1s ease-in-out infinite;
+  }
+  .collect-badge .icon { width: 56%; height: 56%; }
+  .collect-badge .res { position: absolute; right: -18%; bottom: -18%; width: 46%; height: 46%; border-radius: 50%; background: #1b140c; color: var(--highlight-color); display: flex; align-items: center; justify-content: center; border: 1px solid var(--highlight-color); }
+  .collect-badge .res .icon { width: 68%; height: 68%; }
+  @keyframes bob { 0%,100% { margin-top: 0; } 50% { margin-top: calc(var(--u) * -.6); } }
+
+  .float-pop { position: absolute; z-index: 30; pointer-events: none; font-size: calc(var(--u) * 1.5); font-weight: 800; color: var(--highlight-color); text-shadow: 0 1px 3px rgba(0,0,0,.85); animation: floatUp 1s ease-out forwards; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
+  .float-pop .icon { width: 1em; height: 1em; }
+  @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
+
+  .scroll-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(10,10,12,.88); color: #eee; font-size: 11px; font-weight: 600; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15); pointer-events: none; z-index: 20; white-space: nowrap; transition: opacity .6s; opacity: 1; display: flex; align-items: center; gap: 6px; }
+  .scroll-hint .icon { width: 12px; height: 12px; }
+  .scroll-hint.hide { opacity: 0; }
+
+  /* ===== WORLD MAP VIEW ===== */
+  .world-map-wrap { position: absolute; inset: 0; overflow: hidden; background: #090c10; cursor: grab; }
+  .world-map-wrap:active { cursor: grabbing; }
+  #world-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .phaser-host { position: absolute; inset: 0; }
+  .phaser-host canvas { display: block; touch-action: none; }
+  .world-loading { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 20px; text-align: center; pointer-events: none; color: #64748b; font: 600 14px Inter, sans-serif; }
+
+  /* Minimap Radar */
+  .minimap-radar {
+    position: absolute; top: 12px; right: 12px; width: 140px; height: 70px;
+    background: rgba(8,12,18,.85); border: 1.5px solid var(--border-color);
+    border-radius: 8px; overflow: hidden; z-index: 25; box-shadow: 0 4px 16px rgba(0,0,0,.6);
+    backdrop-filter: blur(6px); cursor: pointer;
+  }
+  .minimap-radar canvas { width: 100%; height: 100%; display: block; }
+  .minimap-label { position: absolute; bottom: 2px; right: 5px; font-size: 8px; font-weight: 700; color: var(--inksoft-color); pointer-events: none; letter-spacing: .05em; }
+
+  /* World Navigation Controls */
+  .world-controls {
+    position: absolute; bottom: 20px; right: 14px; z-index: 25; display: flex; flex-direction: column; gap: 6px;
+  }
+  .world-btn {
+    width: 36px; height: 36px; border-radius: 10px; background: rgba(18, 25, 34, 0.88);
+    border: 1px solid var(--border-color); color: #eee; display: flex; align-items: center;
+    justify-content: center; cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,.4); backdrop-filter: blur(4px);
+    transition: transform .1s, background .15s;
+  }
+  .world-btn:active { transform: scale(.92); }
+  .world-btn .icon { width: 16px; height: 16px; }
+  @media (pointer: coarse) { .world-btn { width: 46px; height: 46px; } .world-btn .icon { width: 20px; height: 20px; } .world-controls { bottom: 24px; gap: 10px; } }
+  html, body { overscroll-behavior: none; -webkit-tap-highlight-color: transparent; }
+  .world-map-wrap, .phaser-host { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+
+  /* Floating Territory HUD */
+  .territory-hud {
+    position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+    background: rgba(12, 18, 26, 0.88); border: 1px solid var(--border-color);
+    padding: 6px 14px; border-radius: 999px; z-index: 25; backdrop-filter: blur(6px);
+    display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 14px rgba(0,0,0,.5);
+    font-size: 11.5px; font-weight: 600; color: var(--ink-color); pointer-events: none;
+  }
+  .territory-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--accent-color); box-shadow: 0 0 6px var(--accent-color); }
+
+  /* Citadel Markers on Map */
+  .citadel-marker {
+    position: absolute; transform: translate(-50%, -100%); z-index: 15; pointer-events: auto;
+    display: flex; flex-direction: column; align-items: center; cursor: pointer;
+    transition: transform .15s ease, filter .15s ease;
+  }
+  .citadel-marker:hover { transform: translate(-50%, -105%) scale(1.06); filter: brightness(1.15); }
+  .citadel-icon-wrap {
+    width: 48px; height: 48px; border-radius: 14px; background: radial-gradient(circle, var(--accent-color), var(--paneldeep-color));
+    border: 2px solid var(--highlight-color); display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 6px 16px rgba(0,0,0,.7), 0 0 12px var(--accent-color);
+  }
+  .citadel-icon-wrap img { width: 75%; height: 75%; object-fit: contain; }
+  .citadel-banner {
+    margin-top: 3px; background: rgba(10,14,20,.9); border: 1px solid var(--border-color);
+    border-radius: 6px; padding: 2px 8px; font-size: 10px; font-weight: 700; color: #fff;
+    white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.6); display: flex; align-items: center; gap: 4px;
+  }
+  .citadel-banner .tag { color: var(--highlight-color); }
+
+  /* March Action Pop */
+  .action-target-pop {
+    position: absolute; z-index: 35; transform: translate(-50%, -115%);
+    background: var(--panel-color); border: 1px solid var(--highlight-color);
+    padding: 8px 12px; border-radius: 12px; box-shadow: 0 6px 20px rgba(0,0,0,.7);
+    display: flex; flex-direction: column; gap: 6px; min-width: 140px; text-align: center;
+  }
+  .action-target-pop b { font-size: 11.5px; color: var(--ink-color); }
+  .action-target-pop .coord { font-size: 9.5px; color: var(--inksoft-color); }
+  .march-btn {
+    padding: 6px 10px; border-radius: 8px; border: none; font-size: 11px; font-weight: 700;
+    cursor: pointer; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color));
+    color: #fff; display: flex; align-items: center; justify-content: center; gap: 5px;
+  }
+
+  /* ===== BOTTOM NAV ===== */
+  .hud-bottom { position: relative; z-index: 50; flex-shrink: 0; background: var(--panel-color); border-top: 1px solid var(--border-color); padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: stretch; justify-content: space-around; }
+  .nav-btn { background: transparent; border: none; color: var(--inksoft-color); display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px; border-radius: 10px; cursor: pointer; flex: 1; max-width: 80px; position: relative; transition: color .14s ease; }
+  .nav-btn .nic { width: 21px; height: 21px; }
+  .nav-btn span { font-size: 9.5px; font-weight: 600; }
+  .nav-btn.active { color: var(--highlight-color); }
+  .nav-btn .badge { position: absolute; top: -1px; right: 14px; background: #d1443a; color: #fff; font-size: 9px; min-width: 15px; height: 15px; border-radius: 999px; display: flex; align-items: center; justify-content: center; border: 1.5px solid var(--panel-color); }
+
+  /* ===== SHEETS ===== */
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,.65); z-index: 90; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s ease; backdrop-filter: blur(2px); }
+  .overlay.open { opacity: 1; pointer-events: auto; }
+  .sheet { width: 100%; max-width: 500px; background: var(--panel-color); color: var(--ink-color); border-radius: 20px 20px 0 0; border: 1px solid var(--border-color); border-bottom: none; padding: 18px 20px calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateY(20px); transition: transform .25s ease; box-shadow: 0 -14px 40px rgba(0,0,0,.6); max-height: 88vh; overflow-y: auto; }
+  .overlay.open .sheet { transform: translateY(0); }
+  @media (min-width: 720px) { .overlay { align-items: center; } .sheet { border-radius: 16px; border-bottom: 1px solid var(--border-color); } }
+  .sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .sheet-title { display: flex; align-items: center; gap: 10px; }
+  .sheet-title .icon-wrap { width: 42px; height: 42px; border-radius: 12px; flex-shrink: 0; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); display: flex; align-items: center; justify-content: center; color: #fff; }
+  .sheet-title .icon-wrap .icon { width: 20px; height: 20px; }
+  .sheet-head h2 { margin: 0; font-size: 17px; font-weight: 700; }
+  .level-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
+  .level-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: color-mix(in srgb, var(--accent-color) 25%, transparent); color: var(--highlight-color); }
+  .close-btn { background: var(--paneldeep-color); border: 1px solid var(--border-color); color: var(--ink-color); width: 32px; height: 32px; border-radius: 50%; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .close-btn .icon { width: 14px; height: 14px; }
+  .sheet-desc { color: var(--inksoft-color); font-size: 13.5px; line-height: 1.6; margin: 13px 0 16px; }
+  .prod-row { display: flex; align-items: center; justify-content: space-between; background: var(--paneldeep-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; gap: 10px; }
+  .prod-row .prod-info { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: var(--inksoft-color); }
+  .prod-row .prod-info .icon { width: 16px; height: 16px; color: var(--accent-color); }
+  .prod-row .prod-amount { font-size: 15px; font-weight: 800; color: var(--highlight-color); }
+  .collect-btn { width: 100%; padding: 13px; border-radius: 12px; border: none; cursor: pointer; font-size: 14px; font-weight: 700; margin-bottom: 12px; background: linear-gradient(155deg, var(--highlight-color), var(--accent-color)); color: #14100c; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .collect-btn:disabled { opacity: .4; cursor: default; }
+  .collect-btn .icon { width: 16px; height: 16px; }
+  .upgrade-box { background: var(--paneldeep-color); border: 1px solid var(--border-color); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+  .upgrade-box .ub-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .upgrade-box .ub-head b { font-size: 13px; font-weight: 700; }
+  .upgrade-box .ub-head .arrow { font-size: 12px; color: var(--inksoft-color); }
+  .cost-list { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .cost-chip { display: flex; align-items: center; gap: 5px; background: var(--panel-color); border: 1px solid var(--border-color); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; }
+  .cost-chip .icon { width: 13px; height: 13px; color: var(--accent-color); }
+  .cost-chip.insufficient { color: #e0655a; border-color: #e0655a; }
+  .cost-chip.insufficient .icon { color: #e0655a; }
+  .action-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .action-btn { flex: 1; min-width: 120px; padding: 12px 14px; border-radius: 10px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 7px; }
+  .action-btn .icon { width: 14px; height: 14px; }
+  .action-btn.primary { background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); color: #fff; }
+  .action-btn.primary:disabled { opacity: .4; cursor: default; }
+  .action-btn.secondary { background: var(--paneldeep-color); color: var(--ink-color); border: 1px solid var(--border-color); }
+
+  /* ===== CHAT ===== */
+  .chat-overlay { position: fixed; inset: 0; z-index: 95; background: rgba(0,0,0,.65); display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .2s; }
+  .chat-overlay.open { opacity: 1; pointer-events: auto; }
+  .chat-panel { width: 100%; max-width: 480px; height: 82vh; background: var(--panel-color); color: var(--ink-color); border-radius: 18px 18px 0 0; border: 1px solid var(--border-color); display: flex; flex-direction: column; transform: translateY(20px); transition: transform .25s; }
+  .chat-overlay.open .chat-panel { transform: translateY(0); }
+  .chat-head { display: flex; justify-content: space-between; align-items: center; padding: 12px 14px; border-bottom: 1px solid var(--border-color); }
+  .chat-head-info { display: flex; align-items: center; gap: 10px; }
+  .chat-head-avatar { width: 34px; height: 34px; border-radius: 10px; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); display: flex; align-items: center; justify-content: center; color: #fff; }
+  .chat-head-avatar .icon { width: 16px; height: 16px; }
+  .chat-head-text b { display: block; font-size: 14px; font-weight: 700; }
+  .chat-head-text span { font-size: 11px; color: var(--inksoft-color); display: flex; align-items: center; gap: 4px; }
+  .online-dot { width: 6px; height: 6px; border-radius: 50%; background: #4caf6d; display: inline-block; }
+  .chat-tabs { display: flex; gap: 6px; padding: 10px 14px 0; }
+  .chat-tab { padding: 6px 13px; border-radius: 999px; font-size: 11.5px; font-weight: 600; background: var(--paneldeep-color); color: var(--inksoft-color); border: 1px solid var(--border-color); cursor: pointer; display: inline-flex; align-items: center; gap: 5px; }
+  .chat-tab .icon { width: 12px; height: 12px; }
+  .chat-tab.active { background: var(--accent-color); color: #fff; border-color: var(--accent-color); }
+  .chat-body { flex: 1; overflow-y: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+  .sys-msg { text-align: center; font-size: 11.5px; color: var(--inksoft-color); background: var(--paneldeep-color); border-radius: 999px; padding: 5px 12px; margin: 6px auto; display: inline-flex; align-self: center; gap: 6px; align-items: center; }
+  .sys-msg .icon { width: 11px; height: 11px; color: var(--accent-color); }
+  .msg-row { display: flex; gap: 8px; align-items: flex-end; margin: 5px 0; }
+  .msg-row.me { flex-direction: row-reverse; }
+  .msg-avatar { width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0; background: var(--paneldeep-color); border: 1px solid var(--border-color); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: var(--inksoft-color); }
+  .msg-col { display: flex; flex-direction: column; max-width: 72%; gap: 3px; }
+  .msg-row.me .msg-col { align-items: flex-end; }
+  .msg-name { font-size: 10.5px; color: var(--inksoft-color); font-weight: 600; padding: 0 3px; }
+  .msg-bubble { padding: 9px 13px; border-radius: 14px; font-size: 13.5px; line-height: 1.55; background: var(--paneldeep-color); border: 1px solid var(--border-color); }
+  .msg-row.me .msg-bubble { background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); color: #fff; border: none; }
+  .msg-bubble.fa, .chat-input-row input.fa { font-family: 'Vazirmatn', 'Inter', sans-serif; direction: rtl; text-align: right; }
+  .msg-time { font-size: 9.5px; color: var(--inksoft-color); padding: 0 3px; }
+  .typing-row { display: flex; align-items: center; padding: 2px 0 2px 34px; }
+  .typing-dots { display: flex; gap: 3px; background: var(--paneldeep-color); border: 1px solid var(--border-color); padding: 8px 12px; border-radius: 14px; }
+  .typing-dots span { width: 5px; height: 5px; border-radius: 50%; background: var(--inksoft-color); animation: typingBounce 1.2s infinite; }
+  .typing-dots span:nth-child(2) { animation-delay: .15s; }
+  .typing-dots span:nth-child(3) { animation-delay: .3s; }
+  @keyframes typingBounce { 0%,60%,100% { transform: translateY(0); opacity:.5; } 30% { transform: translateY(-3px); opacity: 1; } }
+  .chat-input-row { display: flex; gap: 8px; padding: 10px 12px calc(10px + env(safe-area-inset-bottom,0px)); border-top: 1px solid var(--border-color); }
+  .chat-input-row input { flex: 1; background: var(--paneldeep-color); border: 1px solid var(--border-color); border-radius: 999px; padding: 10px 16px; color: var(--ink-color); font-size: 14px; }
+  .chat-input-row input::placeholder { color: var(--inksoft-color); }
+  .chat-input-row input:focus { outline: none; border-color: var(--accent-color); }
+  .chat-send { background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); border: none; color: #fff; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+  .chat-send .icon { width: 16px; height: 16px; }
+  .chat-send:disabled { opacity: .4; }
+
+  /* ===== MENU & GENERAL ===== */
+  .menu-list { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+  .menu-item { display: flex; align-items: center; gap: 12px; background: var(--paneldeep-color); border: 1px solid var(--border-color); border-radius: 11px; padding: 12px 14px; cursor: pointer; color: var(--ink-color); font-size: 14px; text-align: left; }
+  .menu-item .icon { width: 18px; height: 18px; flex-shrink: 0; color: var(--accent-color); }
+  .toast { position: fixed; bottom: calc(80px + env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%) translateY(10px); background: #14100c; color: #f0e9dc; padding: 10px 20px; border-radius: 999px; font-size: 12.5px; font-weight: 600; z-index: 100; opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; border: 1px solid rgba(255,255,255,.15); white-space: nowrap; display: flex; align-items: center; gap: 7px; box-shadow: 0 8px 24px rgba(0,0,0,.6); }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ---------- Barracks (troop training) ---------- */
+  .barracks { position: fixed; inset: 0; z-index: 92; display: flex; flex-direction: column; background: #0b0d12 center bottom / cover no-repeat; color: #f4efe3; opacity: 0; pointer-events: none; transition: opacity .2s ease; }
+  .barracks.open { opacity: 1; pointer-events: auto; }
+  .barracks::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.55) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 38%, rgba(8,10,14,.88) 66%, rgba(8,10,14,.96) 100%); pointer-events: none; }
+  .barracks > * { position: relative; }
+  .bk-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: calc(10px + env(safe-area-inset-top, 0px)) 14px 6px; }
+  .bk-title { font-weight: 800; font-size: 16px; letter-spacing: .04em; text-shadow: 0 2px 6px rgba(0,0,0,.8); }
+  .bk-title small { display: block; font-size: 11px; font-weight: 600; opacity: .8; letter-spacing: .08em; }
+  .bk-stage { flex: 1; min-height: 0; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 6px; }
+  .bk-hero { height: 100%; max-height: 100%; width: auto; max-width: 70%; object-fit: contain; filter: drop-shadow(0 10px 14px rgba(0,0,0,.55)); }
+  .bk-panel { padding: 8px 12px calc(12px + env(safe-area-inset-bottom, 0px)); max-width: 560px; width: 100%; margin: 0 auto; box-sizing: border-box; }
+  .bk-tabs { display: flex; gap: 6px; margin-bottom: 8px; }
+  .bk-tab { flex: 1; padding: 7px 4px; border-radius: 9px; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.07); color: #f4efe3; font-size: 12px; font-weight: 700; cursor: pointer; }
+  .bk-tab.active { background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); border-color: var(--accent-color); }
+  .bk-cards { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 6px; -webkit-overflow-scrolling: touch; }
+  .bk-card { flex: 0 0 auto; width: 78px; border-radius: 10px; border: 1.5px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); cursor: pointer; padding: 4px 4px 5px; text-align: center; position: relative; color: inherit; }
+  .bk-card.active { border-color: var(--highlight-color); background: rgba(240,201,90,.14); }
+  .bk-card.special { border-color: rgba(240,201,90,.55); }
+  .bk-card img { width: 100%; height: 76px; object-fit: contain; object-position: center top; display: block; }
+  .bk-card span { display: block; font-size: 10px; font-weight: 700; line-height: 1.15; margin-top: 3px; }
+  .bk-lv { position: absolute; top: 3px; left: 3px; font-size: 9px; font-weight: 800; background: rgba(0,0,0,.7); border-radius: 6px; padding: 1px 5px; }
+  .bk-card.special .bk-lv { background: var(--highlight-color); color: #1a1408; }
+  .bk-own { position: absolute; top: 3px; right: 3px; font-size: 9px; font-weight: 800; background: var(--accent-color); border-radius: 6px; padding: 1px 5px; }
+  .bk-info { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 2px 2px 6px; }
+  .bk-info b { font-size: 14px; }
+  .bk-info small { opacity: .75; font-size: 11px; }
+  .bk-train { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .bk-qty { display: flex; align-items: center; gap: 4px; }
+  .bk-qty button { width: 30px; height: 30px; border-radius: 8px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.1); color: inherit; font-size: 16px; font-weight: 800; cursor: pointer; }
+  .bk-qty button.max { width: auto; padding: 0 9px; font-size: 11px; }
+  .bk-qty b { min-width: 34px; text-align: center; font-size: 15px; }
+  .bk-train .cost-chip { background: rgba(0,0,0,.45); }
+  .bk-go { margin-left: auto; padding: 9px 18px; border-radius: 10px; border: 1px solid var(--accent-color); background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); color: #fff; font-weight: 800; cursor: pointer; }
+  .bk-go:disabled { opacity: .45; cursor: not-allowed; }
+  .bk-queue { margin-top: 8px; font-size: 11.5px; opacity: .92; display: flex; flex-direction: column; gap: 3px; }
+  /* ===== LOGIN ===== */
+  .auth-screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 16px; background: radial-gradient(ellipse at 50% 20%, #14233a, #05070a 70%); overflow-y: auto; }
+  .auth-card { width: 100%; max-width: 380px; display: flex; flex-direction: column; gap: 12px; padding: 24px 22px; border-radius: 16px; background: #0d1a2b; border: 1px solid #2a405c; box-shadow: 0 18px 50px rgba(0,0,0,.55); }
+  .auth-card h1 { margin: 0; font: 800 22px 'Cinzel', serif; color: #f0c95a; text-align: center; }
+  .auth-sub { margin: 0 0 4px; text-align: center; font-size: 13px; color: #9bb0c8; }
+  .auth-tabs { display: flex; gap: 6px; }
+  .auth-tabs button { flex: 1; padding: 8px; border-radius: 9px; border: 1px solid #2a405c; background: #14233a; color: #9bb0c8; font-weight: 700; cursor: pointer; }
+  .auth-tabs button.on { color: #fff; background: linear-gradient(155deg, #21879e, #155f72); border-color: #21879e; }
+  .auth-field { display: flex; flex-direction: column; gap: 5px; font-size: 12px; font-weight: 600; color: #9bb0c8; }
+  .auth-field input { padding: 11px 12px; border-radius: 9px; border: 1px solid #2a405c; background: #05070a; color: #eef2f8; font-size: 15px; outline: none; }
+  .auth-field input:focus { border-color: #21879e; }
+  .auth-check { display: flex; align-items: center; gap: 8px; font-size: 12.5px; color: #9bb0c8; }
+  .auth-err { padding: 9px 11px; border-radius: 9px; background: rgba(214,69,69,.16); border: 1px solid rgba(214,69,69,.5); color: #ffb4b4; font-size: 13px; }
+  .auth-btn { padding: 12px; border-radius: 10px; border: 1px solid #f0c95a; background: linear-gradient(155deg, #21879e, #155f72); color: #fff; font-size: 15px; font-weight: 800; cursor: pointer; }
+  .auth-btn:disabled { opacity: .6; cursor: wait; }
+  .bk-queue div { display: flex; justify-content: space-between; background: rgba(255,255,255,.07); border-radius: 7px; padding: 4px 8px; }
+
+  /* ===== UI MOTION (faghat CSS: opacity / transform / filter - be icon ha va markup dast nemizane) ===== */
+  :root { --gm-ease: cubic-bezier(.2,.8,.2,1); }
+
+  @keyframes gm-fade   { from { opacity: 0; } }
+  @keyframes gm-rise   { from { opacity: 0; transform: translateY(10px); } }
+  @keyframes gm-drop   { from { opacity: 0; transform: translateY(-8px); } }
+  @keyframes gm-sheet  { from { opacity: 0; transform: translateY(28px) scale(.985); } }
+  @keyframes gm-msg    { from { opacity: 0; transform: translateY(6px) scale(.98); } }
+  @keyframes gm-shake  { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-5px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(3px); } }
+  @keyframes gm-pop-target { from { opacity: 0; transform: translate(-50%, -100%) scale(.92); } }
+
+  /* 1) Sheet ha (building, menu, ...): ba "overlay open" mount mishan, pas transition kar nemikone -> animation */
+  .overlay.open { animation: gm-fade .2s ease backwards; }
+  .overlay.open .sheet { animation: gm-sheet .3s var(--gm-ease) backwards; }
+  .overlay.open .sheet > * { animation: gm-rise .26s var(--gm-ease) backwards; }
+  .overlay.open .sheet > *:nth-child(2) { animation-delay: .04s; }
+  .overlay.open .sheet > *:nth-child(3) { animation-delay: .08s; }
+  .overlay.open .sheet > *:nth-child(4) { animation-delay: .12s; }
+  .overlay.open .sheet > *:nth-child(5) { animation-delay: .16s; }
+  .overlay.open .sheet > *:nth-child(n+6) { animation-delay: .2s; }
+
+  /* 2) Chat: panel narm tar miad bala (transition ghabli ba easing behtar) */
+  .chat-panel { transform: translateY(36px); transition: transform .32s var(--gm-ease); }
+  .chat-overlay.open .chat-panel { transform: translateY(0); }
+  .msg-row, .sys-msg { animation: gm-msg .2s var(--gm-ease) backwards; }
+
+  /* 3) Barracks: bala va paein ba ham vared mishan */
+  .barracks.open .bk-top   { animation: gm-drop .3s var(--gm-ease) backwards; }
+  .barracks.open .bk-panel { animation: gm-rise .34s var(--gm-ease) .05s backwards; }
+
+  /* 4) Toast: easing narm tar */
+  .toast { transition: opacity .25s ease, transform .32s var(--gm-ease); }
+
+  /* 5) Popup hedaf-e march va safhe-ye login */
+  .action-target-pop { animation: gm-pop-target .18s var(--gm-ease) backwards; }
+  .auth-card { animation: gm-rise .4s var(--gm-ease) backwards; }
+  .auth-err  { animation: gm-shake .36s ease backwards; }
+
+  /* 6) Dokme ha / tab ha: transition-e yekdast */
+  .collect-btn, .action-btn, .march-btn, .bk-go, .auth-btn, .chat-send, .close-btn, .menu-toggle,
+  .menu-item, .nav-btn, .bk-tab, .bk-card, .bk-qty button, .chat-tab, .auth-tabs button, .cost-chip {
+    transition: transform .14s var(--gm-ease), filter .14s ease, background-color .16s ease,
+                border-color .16s ease, color .16s ease, box-shadow .16s ease, opacity .16s ease;
+  }
+  .mode-switch-btn { transition: transform .14s var(--gm-ease), filter .14s ease; }
+
+  /* feedback-e feshordan (hame ja) */
+  .collect-btn:not(:disabled):active, .action-btn:not(:disabled):active, .march-btn:active,
+  .bk-go:not(:disabled):active, .auth-btn:not(:disabled):active, .chat-send:not(:disabled):active { transform: scale(.97); }
+  .close-btn:active, .menu-toggle:active, .bk-qty button:active { transform: scale(.9); }
+  .nav-btn:active, .bk-card:active, .culture-tab:active, .chat-tab:active, .bk-tab:active { transform: scale(.95); }
+  .menu-item:active { transform: scale(.985); }
+
+  /* hover faghat rooye mouse (rooye mobile "chasbidegi" nadare) */
+  @media (hover: hover) {
+    .collect-btn:not(:disabled):hover, .action-btn.primary:not(:disabled):hover, .march-btn:hover,
+    .bk-go:not(:disabled):hover, .auth-btn:not(:disabled):hover, .chat-send:not(:disabled):hover { filter: brightness(1.1); transform: translateY(-1px); }
+    .action-btn.secondary:hover, .menu-item:hover, .close-btn:hover, .menu-toggle:hover, .bk-tab:hover, .bk-qty button:hover { filter: brightness(1.2); }
+    .bk-card:hover { transform: translateY(-2px); border-color: rgba(255,255,255,.4); }
+    .culture-tab:not(.active):hover, .chat-tab:not(.active):hover { filter: brightness(1.2); }
+    .nav-btn:not(.active):hover { color: var(--ink-color); }
+  }
+
+  /* Agar karbar animation ro khamoosh karde bashe */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; }
+  }
+
+  /* Badge-e bardasht: vaghti zaher mishe ba pop miad (bob-e ghabli hamchenan edame dare) */
+  @keyframes gm-badge-in { from { opacity: 0; transform: translate(-50%, -50%) scale(.3); } }
+  .collect-badge { animation: gm-badge-in .35s var(--gm-ease) backwards, bob 1.1s ease-in-out infinite; }
+
+  /* =====================================================================
+     UI v2 — visual redesign (overrides the older rules above).
+     Same class names / markup contract, so no game logic is touched.
+     Language: dark glass surfaces, civilization accent, big touch targets,
+     one radius scale, one type scale (min 12px), Vazirmatn for Persian.
+     ===================================================================== */
+  :root {
+    --font-ui: 'Inter', 'Vazirmatn', -apple-system, 'Segoe UI', system-ui, sans-serif;
+    --r-sm: 10px; --r-md: 14px; --r-lg: 22px;
+    --line: color-mix(in srgb, var(--border-color) 70%, rgba(255,255,255,.14));
+    --glass: color-mix(in srgb, var(--panel-color) 86%, #000);
+    --glass-soft: color-mix(in srgb, var(--paneldeep-color) 72%, transparent);
+    --shadow-1: 0 6px 20px rgba(0,0,0,.35);
+    --shadow-2: 0 -18px 50px rgba(0,0,0,.55);
+    --c-food: #e9b949; --c-wood: #cf9460; --c-stone: #b4bcc6; --c-iron: #86aadb;
+  }
+  body, button, input { font-family: var(--font-ui); }
+  .fa, .msg-bubble.fa { font-family: 'Vazirmatn', 'Inter', sans-serif; }
+  button { -webkit-appearance: none; appearance: none; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; }
+
+  /* ---------- TOP HUD ---------- */
+  .hud-top {
+    padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 10px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--panel-color) 96%, #000), color-mix(in srgb, var(--panel-color) 84%, #000));
+    border-bottom: 1px solid var(--line); box-shadow: 0 8px 24px rgba(0,0,0,.35);
+    display: flex; flex-direction: column; gap: 10px;
+  }
+  .hud-row1 { gap: 10px; }
+  .player-chip { display: flex; align-items: center; gap: 10px; min-width: 0; flex: 1; }
+  .realm-crest { width: 40px; height: 40px; border-radius: 12px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 4px 10px rgba(0,0,0,.4); border: 1px solid color-mix(in srgb, var(--highlight-color) 60%, transparent); }
+  .realm-crest .icon { width: 21px; height: 21px; }
+  .player-meta { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+  .player-meta b { font-size: 15px; font-weight: 700; color: var(--ink-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .player-meta span { font-size: 12px; color: var(--inksoft-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .menu-toggle { width: 42px; height: 42px; border-radius: 12px; background: var(--glass-soft); border: 1px solid var(--line); }
+  .menu-toggle .icon { width: 20px; height: 20px; }
+
+  .ledger { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; overflow: visible; }
+  .ledger-cell {
+    flex-direction: column; justify-content: center; gap: 3px; padding: 7px 2px 6px; border-radius: var(--r-sm);
+    background: var(--glass-soft); border: 1px solid var(--line); min-width: 0;
+  }
+  .ledger-cell .icon { width: 18px; height: 18px; color: var(--c-res, var(--accent-color)); }
+  .ledger-cell b { font-size: 13px; font-weight: 700; line-height: 1; }
+  .ledger-cell[data-res=food]  { --c-res: var(--c-food); }
+  .ledger-cell[data-res=wood]  { --c-res: var(--c-wood); }
+  .ledger-cell[data-res=stone] { --c-res: var(--c-stone); }
+  .ledger-cell[data-res=iron]  { --c-res: var(--c-iron); }
+  .ledger-cell.coin { --c-res: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 14%, var(--paneldeep-color)); border-color: color-mix(in srgb, var(--highlight-color) 45%, transparent); }
+  .ledger-cell.coin b { color: var(--highlight-color); }
+
+  /* ---------- BOTTOM NAV ---------- */
+  .hud-bottom {
+    padding: 6px 8px calc(8px + env(safe-area-inset-bottom, 0px)); gap: 2px;
+    background: linear-gradient(0deg, color-mix(in srgb, var(--panel-color) 96%, #000), color-mix(in srgb, var(--panel-color) 86%, #000));
+    border-top: 1px solid var(--line); box-shadow: 0 -8px 24px rgba(0,0,0,.35);
+  }
+  .nav-btn { max-width: none; gap: 4px; padding: 4px 2px; border-radius: var(--r-md); min-height: 56px; justify-content: center; }
+  .nav-btn .nic { width: 46px; height: 30px; border-radius: 999px; display: flex; align-items: center; justify-content: center; transition: background-color .2s ease, color .2s ease, transform .2s var(--gm-ease); }
+  .nav-btn .nic .icon { width: 22px; height: 22px; }
+  .nav-btn span { font-size: 11.5px; font-weight: 600; letter-spacing: .01em; }
+  .nav-btn.active { color: var(--ink-color); }
+  .nav-btn.active .nic { background: color-mix(in srgb, var(--accent-color) 70%, transparent); color: #fff; box-shadow: 0 0 0 1px color-mix(in srgb, var(--highlight-color) 45%, transparent), 0 4px 14px color-mix(in srgb, var(--accent-color) 55%, transparent); }
+  .nav-btn .badge { top: 0; right: 50%; margin-right: -30px; min-width: 18px; height: 18px; font-size: 11px; font-weight: 700; padding: 0 5px; border: 2px solid var(--panel-color); }
+
+  /* ---------- MAP / CITY OVERLAYS ---------- */
+  .minimap-radar { top: 12px; right: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: color-mix(in srgb, var(--paneldeep-color) 80%, transparent); box-shadow: var(--shadow-1); }
+  .minimap-label { font-size: 9px; }
+  .world-btn { width: 44px; height: 44px; border-radius: 50%; background: var(--glass); border: 1px solid var(--line); color: var(--ink-color); }
+  .world-btn .icon { width: 20px; height: 20px; }
+  .world-controls { gap: 10px; bottom: 18px; right: 12px; }
+  .territory-hud { bottom: 18px; padding: 8px 16px; font-size: 13px; background: var(--glass); border: 1px solid var(--line); box-shadow: var(--shadow-1); max-width: calc(100% - 140px); white-space: nowrap; overflow: hidden; }
+  .territory-dot { width: 10px; height: 10px; }
+  .action-target-pop { background: var(--glass); border: 1px solid var(--line); border-radius: var(--r-md); padding: 12px; gap: 8px; min-width: 168px; box-shadow: 0 10px 30px rgba(0,0,0,.6); backdrop-filter: blur(10px); }
+  .action-target-pop b { font-size: 14px; }
+  .action-target-pop .coord { font-size: 12px; }
+  .march-btn { padding: 10px 12px; border-radius: var(--r-sm); font-size: 13px; min-height: 40px; }
+  .action-target-pop .action-btn.secondary { padding: 8px !important; font-size: 12px !important; min-width: 0; min-height: 36px; }
+  .scroll-hint { font-size: 12px; padding: 8px 18px; background: var(--glass); letter-spacing: .06em; }
+  .plate-level { opacity: .9; }
+
+  /* ---------- SHEETS (bottom sheets / dialogs) ---------- */
+  .overlay, .chat-overlay { background: rgba(3,5,9,.62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .sheet {
+    max-width: 520px; border-radius: var(--r-lg) var(--r-lg) 0 0; border: 1px solid var(--line); border-bottom: none;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--panel-color) 100%, #fff 4%), var(--panel-color));
+    padding: 22px 18px calc(18px + env(safe-area-inset-bottom, 0px)); box-shadow: var(--shadow-2); position: relative;
+  }
+  .sheet::before { content: ""; position: absolute; top: 8px; left: 50%; width: 38px; height: 4px; margin-left: -19px; border-radius: 99px; background: rgba(255,255,255,.22); }
+  .sheet::after { content: ""; position: absolute; inset: 0 0 auto 0; height: 110px; border-radius: inherit; pointer-events: none; background: radial-gradient(120% 100% at 0% 0%, color-mix(in srgb, var(--accent-color) 30%, transparent), transparent 70%); }
+  .sheet > * { position: relative; z-index: 1; }
+  @media (min-width: 720px) { .sheet { border-radius: var(--r-lg); border-bottom: 1px solid var(--line); padding-top: 18px; } .sheet::before { display: none; } }
+  .sheet-head { align-items: center; margin-top: 4px; }
+  .sheet-title { gap: 12px; min-width: 0; }
+  .sheet-title .icon-wrap { width: 48px; height: 48px; border-radius: 14px; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 6px 14px rgba(0,0,0,.35); }
+  .sheet-title .icon-wrap .icon { width: 24px; height: 24px; }
+  .sheet-head h2 { font-size: 19px; font-weight: 700; line-height: 1.25; }
+  .level-pill { padding: 3px 10px; font-size: 12px; letter-spacing: .02em; }
+  .close-btn { width: 40px; height: 40px; background: var(--glass-soft); border: 1px solid var(--line); }
+  .close-btn .icon { width: 16px; height: 16px; }
+  .sheet-desc { font-size: 14px; line-height: 1.65; margin: 14px 2px 16px; }
+
+  .prod-row { border-radius: var(--r-md); padding: 13px 14px; background: var(--glass-soft); border: 1px solid var(--line); margin-bottom: 10px; }
+  .prod-row .prod-info { font-size: 14px; gap: 10px; color: var(--ink-color); }
+  .prod-row .prod-info .icon { width: 20px; height: 20px; }
+  .prod-row .prod-amount { font-size: 16px; }
+  .collect-btn { min-height: 52px; border-radius: var(--r-md); font-size: 15px; box-shadow: 0 6px 18px color-mix(in srgb, var(--highlight-color) 30%, transparent), inset 0 1px 0 rgba(255,255,255,.4); }
+  .collect-btn .icon { width: 20px; height: 20px; }
+  .upgrade-box { border-radius: var(--r-md); padding: 16px; background: var(--glass-soft); border: 1px solid var(--line); }
+  .upgrade-box .ub-head b { font-size: 15px; }
+  .upgrade-box .ub-head .arrow { font-size: 13px; color: var(--highlight-color); font-weight: 600; }
+  .cost-chip { padding: 8px 12px; border-radius: var(--r-sm); font-size: 14px; font-weight: 700; background: rgba(0,0,0,.28); gap: 7px; }
+  .cost-chip .icon { width: 16px; height: 16px; }
+  .cost-chip.insufficient { background: rgba(224,101,90,.12); }
+  .action-btn { min-height: 50px; border-radius: var(--r-md); font-size: 15px; padding: 12px 16px; }
+  .action-btn .icon { width: 18px; height: 18px; }
+  .action-btn.primary { box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-color) 45%, transparent), inset 0 1px 0 rgba(255,255,255,.25); border: 1px solid color-mix(in srgb, var(--highlight-color) 35%, transparent); }
+  .action-btn.secondary { background: var(--glass-soft); border: 1px solid var(--line); }
+  .sheet input[type=number] { min-height: 40px; border-radius: var(--r-sm); border: 1px solid var(--line); background: rgba(0,0,0,.3); color: var(--ink-color); font-size: 16px; text-align: center; }
+  .menu-list { gap: 10px; }
+  .menu-item { min-height: 54px; border-radius: var(--r-md); padding: 12px 16px; font-size: 15px; background: var(--glass-soft); border: 1px solid var(--line); }
+  .menu-item .icon { width: 22px; height: 22px; }
+
+  /* ---------- CHAT ---------- */
+  .chat-panel { max-width: 520px; height: 84vh; border-radius: var(--r-lg) var(--r-lg) 0 0; background: var(--panel-color); border: 1px solid var(--line); border-bottom: none; box-shadow: var(--shadow-2); }
+  .chat-head { padding: 14px 16px; }
+  .chat-head-avatar { width: 40px; height: 40px; border-radius: 12px; }
+  .chat-head-text b { font-size: 16px; }
+  .chat-head-text span { font-size: 12px; }
+  .chat-tabs { padding: 12px 16px 2px; gap: 8px; }
+  .chat-tab { padding: 8px 14px; font-size: 13px; min-height: 36px; }
+  .chat-body { padding: 14px 16px; gap: 6px; }
+  .msg-avatar { width: 32px; height: 32px; border-radius: 10px; font-size: 13px; }
+  .msg-name { font-size: 12px; }
+  .msg-bubble { font-size: 15px; padding: 10px 14px; border-radius: 16px 16px 16px 6px; }
+  .msg-row.me .msg-bubble { border-radius: 16px 16px 6px 16px; }
+  .msg-time { font-size: 11px; }
+  .sys-msg { font-size: 12.5px; }
+  .chat-input-row { padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px)); gap: 10px; background: color-mix(in srgb, var(--paneldeep-color) 60%, transparent); }
+  .chat-input-row input { font-size: 16px; padding: 12px 18px; min-height: 46px; background: rgba(0,0,0,.3); }
+  .chat-send { width: 46px; height: 46px; }
+  .chat-send .icon { width: 20px; height: 20px; }
+
+  /* ---------- BARRACKS ---------- */
+  .bk-top { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 8px; }
+  .bk-title { font-size: 19px; }
+  .bk-title small { font-size: 12px; margin-top: 2px; }
+  .barracks .close-btn { background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.2); color: #fff; }
+  .bk-panel { max-width: 560px; padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px)); background: linear-gradient(180deg, rgba(8,10,14,.55), rgba(8,10,14,.82)); border: 1px solid rgba(255,255,255,.12); border-bottom: none; border-radius: var(--r-lg) var(--r-lg) 0 0; backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+  .bk-tabs { gap: 4px; padding: 4px; border-radius: var(--r-md); background: rgba(0,0,0,.38); border: 1px solid rgba(255,255,255,.1); margin-bottom: 12px; }
+  .bk-tab { border: none; background: transparent; padding: 10px 4px; font-size: 13px; border-radius: 10px; color: rgba(244,239,227,.75); }
+  .bk-tab.active { color: #fff; box-shadow: 0 4px 12px rgba(0,0,0,.4); }
+  .bk-cards { gap: 10px; padding: 2px 2px 8px; }
+  .bk-card { width: 92px; border-radius: var(--r-md); padding: 6px 6px 8px; background: rgba(255,255,255,.07); }
+  .bk-card img { height: 88px; }
+  .bk-card span { font-size: 12px; margin-top: 4px; }
+  .bk-card span:not(.bk-lv):not(.bk-own) { min-height: 28px; display: flex; align-items: center; justify-content: center; }
+  .bk-lv, .bk-own { font-size: 11px; padding: 2px 6px; top: 5px; }
+  .bk-lv { left: 5px; } .bk-own { right: 5px; }
+  .bk-info { margin: 4px 2px 10px; flex-wrap: wrap; }
+  .bk-info b { font-size: 16px; }
+  .bk-info small { font-size: 12.5px; }
+  .bk-train { gap: 10px; }
+  .bk-qty { gap: 6px; }
+  .bk-qty button { width: 40px; height: 40px; border-radius: var(--r-sm); font-size: 18px; }
+  .bk-qty button.max { padding: 0 12px; font-size: 12px; }
+  .bk-qty b { font-size: 17px; min-width: 38px; }
+  .bk-go { min-height: 46px; padding: 0 22px; border-radius: var(--r-md); font-size: 15px; box-shadow: 0 6px 18px color-mix(in srgb, var(--accent-color) 45%, transparent); }
+  .bk-queue { font-size: 13px; margin-top: 12px; }
+  .bk-queue div { padding: 8px 12px; border-radius: var(--r-sm); }
+
+  /* ---------- LOGIN: same look as the civilization picker ---------- */
+  .auth-screen { background: radial-gradient(ellipse at 30% 15%, color-mix(in srgb, #21879e 34%, #0b0f16), #07090d 72%); }
+  .auth-card { max-width: 400px; padding: 28px 24px; gap: 14px; border-radius: var(--r-lg); background: rgba(14,18,26,.78); border: 1px solid rgba(255,255,255,.12); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: 0 24px 60px rgba(0,0,0,.55); }
+  .auth-card h1 { font-size: 26px; line-height: 1.2; }
+  .auth-sub { font-size: 14px; margin-bottom: 6px; }
+  .auth-tabs { padding: 4px; border-radius: var(--r-md); background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.1); gap: 4px; }
+  .auth-tabs button { border: none; background: transparent; padding: 11px; font-size: 14px; border-radius: 10px; }
+  .auth-tabs button.on { background: linear-gradient(155deg, #21879e, #155f72); box-shadow: 0 4px 12px rgba(0,0,0,.35); }
+  .auth-field { font-size: 13px; gap: 7px; }
+  .auth-field input { min-height: 48px; border-radius: var(--r-md); background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.14); font-size: 16px; }
+  .auth-field input:focus { border-color: #21879e; box-shadow: 0 0 0 3px rgba(33,135,158,.28); }
+  .auth-check { font-size: 14px; min-height: 36px; }
+  .auth-check input { width: 18px; height: 18px; accent-color: #21879e; }
+  .auth-err { font-size: 14px; border-radius: var(--r-sm); }
+  .auth-btn { min-height: 52px; font-size: 17px; border-radius: var(--r-md); border-color: transparent; box-shadow: 0 8px 22px rgba(33,135,158,.4); }
+
+  /* ---------- TOAST ---------- */
+  .toast { font-size: 14px; padding: 12px 22px; background: var(--glass); backdrop-filter: blur(10px); border: 1px solid var(--line); color: var(--ink-color); bottom: calc(92px + env(safe-area-inset-bottom, 0px)); max-width: calc(100% - 32px); white-space: normal; text-align: center; }
+
+  /* Small phones */
+  @media (max-width: 360px) { .ledger-cell b { font-size: 12px; } .nav-btn span { font-size: 11px; } }
+
+  /* v2 fixes */
+  .bk-own { top: auto; bottom: 36px; right: 6px; }
+  .bk-card.special .bk-lv { font-size: 10px; letter-spacing: 0; padding: 2px 5px; }
+  .action-btn.secondary, .menu-item { background: rgba(255,255,255,.07); }
+
+  .prod-row { background: rgba(255,255,255,.05); border-color: rgba(255,255,255,.1); }
+  .prod-row[data-res] .prod-info .icon { color: var(--c-res); }
+  .prod-row[data-res] .prod-amount { color: var(--ink-color); }
+  .prod-row[data-res=food]  { --c-res: var(--c-food); }
+  .prod-row[data-res=wood]  { --c-res: var(--c-wood); }
+  .prod-row[data-res=stone] { --c-res: var(--c-stone); }
+  .prod-row[data-res=iron]  { --c-res: var(--c-iron); }
+  .prod-row[data-res=coin]  { --c-res: var(--highlight-color); }
+  .prod-row[data-res=coin] .prod-amount { color: var(--highlight-color); }
+  .prod-row .prod-info span { color: var(--inksoft-color); font-size: 12.5px; }
+
+  /* v2 battle helpers */
+  .bt-chip.warn { color: #f0c26a; border-color: color-mix(in srgb, #e6a84a 40%, transparent); background: color-mix(in srgb, #e6a84a 12%, transparent); }
+  .bt2-stat.foe b { color: #f08a80; }
+  .bt-steps { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; font-size: 14px; color: var(--ink-color); }
+  .bt-steps > div { display: flex; align-items: center; gap: 12px; line-height: 1.35; }
+  .bt-steps b { flex: none; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 13px; color: #fff; background: linear-gradient(155deg, var(--accent-color), var(--accent2-color)); }
+
+  /* ===== UX pass: clearer focus, nav, sheets, toast ===== */
+  :focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; }
+  .nav-btn { position: relative; min-height: 52px; }
+  .nav-btn span:not(.badge) { font-size: 10.5px; }
+  .nav-btn.active::before { content: ""; position: absolute; top: -7px; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--highlight-color); }
+  .nav-btn .badge { right: 18%; top: 2px; z-index: 1; }
+  .sheet { max-height: 92vh; overflow-y: auto; overscroll-behavior: contain; }
+  .overlay .sheet.mp-sheet { overflow: hidden; }
+  .toast { max-width: min(92vw, 420px); text-align: center; }
+  .action-btn, .close-btn { min-height: 44px; }
+  .close-btn { min-width: 44px; width: 44px; height: 44px; }
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+  /* Barracks: the troop picture sits in ONE fixed spot. It no longer depends on the panel's height
+     (name/cost wrapping, training queue) or on the picture's own width, so switching troops
+     never moves it. All troop pictures share the same box, centered, feet on the same line. */
+  .barracks { --bk-panel-h: 330px; }
+  .barracks .bk-stage { position: absolute; left: 0; right: 0; top: calc(64px + env(safe-area-inset-top, 0px)); bottom: var(--bk-panel-h); padding: 0; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+  .barracks .bk-hero { width: auto; height: 100%; max-height: 100%; max-width: none; flex: 0 0 auto; object-fit: contain; object-position: center bottom; }
+  .barracks .bk-panel { margin: auto auto 0; min-height: var(--bk-panel-h); }
+  .barracks .bk-queue { max-height: 96px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div id="root"><div style="height:100%;display:flex;align-items:center;justify-content:center;color:#9fb3c2;font:600 14px Inter,sans-serif">Loading kingdom & world...</div></div>
+
+<script type="module">
+import Phaser from 'phaser';
+import { BakedMap } from './runtime/BakedMapLoader.js';
+import { createProvinceLayer } from './runtime/ProvinceLayer.js';
+import { startOnlineSession } from './runtime/OnlineSession.js';
+import { showJoinScreen } from './runtime/JoinScreen.js';
+import * as api from './src/api.js';
+import { civById, civByTerritory } from './runtime/civilizations.js';
+import { switchView } from './runtime/ui/ViewTransition.js';
+import { createBattleUI, injectBattleCss, campPreview, fname as formName } from './runtime/ui/BattleSheets.js';
+import { createMailUI, injectMailCss } from './runtime/ui/MailPanel.js';
+import * as socialApi from './runtime/ui/socialApi.js';
+import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
+import * as battleApi from './runtime/ui/battleApi.js';
+
+const { useState, useEffect, useRef, useCallback, useMemo } = React;
+const e = React.createElement;
+
+const CULTURE_ORDER = ["viking", "roman", "japanese", "arabian", "mongol", "persian"];
+const COLLECT_ICON_MS = 20000;
+
+// World map capital coordinates & colors matching the baked 6 territories
+const CAPITALS = {
+  persian:  { name: "The Persian Empire",  title: "Apadana Palace", x: 3520,   y: 25760, color: "#21879e", icon: "hall" },
+  mongol:   { name: "The Steppe Horde",    title: "Great Yurt",     x: -9600,  y: 24000, color: "#c2692f", icon: "hall" },
+  arabian:  { name: "The Sultanate",       title: "Grand Mosque",   x: -13120, y: 17440, color: "#1f8a7a", icon: "hall" },
+  japanese: { name: "The Shogunate",       title: "Tenshu Keep",    x: -3520,  y: 12640, color: "#9a3a3a", icon: "hall" },
+  roman:    { name: "The Roman Empire",    title: "Praetorium",     x: 9600,   y: 14400, color: "#b04a34", icon: "hall" },
+  viking:   { name: "The Frost Realm",     title: "Valhalla Hall",  x: 13120,  y: 20960, color: "#4f86a8", icon: "hall" }
+};
+
+// Procedural Audio Engine (Web Audio API)
+class AudioSystem {
+  constructor() {
+    this.ctx = null;
+    this.enabled = true;
+  }
+  _init() {
+    if (!this.ctx) {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (AudioCtx) this.ctx = new AudioCtx();
+    }
+    if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume();
+  }
+  playClick() {
+    if (!this.enabled) return;
+    this._init(); if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(600, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(300, this.ctx.currentTime + 0.05);
+    g.gain.setValueAtTime(0.08, this.ctx.currentTime);
+    g.gain.linearRampToValueAtTime(0, this.ctx.currentTime + 0.05);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(); osc.stop(this.ctx.currentTime + 0.05);
+  }
+  playCollect() {
+    if (!this.enabled) return;
+    this._init(); if (!this.ctx) return;
+    const notes = [523.25, 659.25, 783.99, 1046.50]; // C E G C
+    notes.forEach((freq, idx) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      const t = this.ctx.currentTime + idx * 0.06;
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(0.12, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + 0.25);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(t); osc.stop(t + 0.25);
+    });
+  }
+  playUpgrade() {
+    if (!this.enabled) return;
+    this._init(); if (!this.ctx) return;
+    const chords = [392.00, 523.25, 659.25, 783.99]; // G C E G
+    chords.forEach((freq) => {
+      const osc = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+      g.gain.setValueAtTime(0.08, this.ctx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.7);
+      osc.connect(g); g.connect(this.ctx.destination);
+      osc.start(); osc.stop(this.ctx.currentTime + 0.7);
+    });
+  }
+  playFly() {
+    if (!this.enabled) return;
+    this._init(); if (!this.ctx) return;
+    const osc = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(200, this.ctx.currentTime);
+    osc.frequency.exponentialRampToValueAtTime(600, this.ctx.currentTime + 0.35);
+    g.gain.setValueAtTime(0.06, this.ctx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.4);
+    osc.connect(g); g.connect(this.ctx.destination);
+    osc.start(); osc.stop(this.ctx.currentTime + 0.4);
+  }
+}
+const sound = new AudioSystem();
+
+// Icons
+function Icon(name) {
+  const c = { className: "icon", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 1.9, strokeLinecap: "round", strokeLinejoin: "round" };
+  const P = {
+    crown: e("path", { d: "M4 17l-1.4-8.2a.6.6 0 0 1 .95-.56L7 10.5l4.05-5.4a1.2 1.2 0 0 1 1.9 0L17 10.5l3.45-2.26a.6.6 0 0 1 .95.56L20 17H4z" }),
+    scroll: e(React.Fragment, null, e("path", { d: "M7 3.5h9a2 2 0 0 1 2 2V19a1.5 1.5 0 0 1-1.5 1.5H8" }), e("path", { d: "M7 3.5A2 2 0 0 0 5 5.5V19a1.5 1.5 0 0 0 1.5 1.5" }), e("path", { d: "M9 8.5h6M9 12h6" })),
+    wheat: e(React.Fragment, null, e("path", { d: "M12 21V8" }), e("path", { d: "M12 8c-2.6-.2-3.6-1.9-3.4-4 2.4.1 3.6 1.7 3.4 4z" })),
+    wood: e(React.Fragment, null, e("circle", { cx: "7.5", cy: "16.5", r: "3.6" }), e("circle", { cx: "16.5", cy: "16.5", r: "3.6" }), e("circle", { cx: "12", cy: "8.8", r: "3.6" })),
+    stone: e("path", { d: "M3.5 17.5 6 9.5l5-3.5 6 1.5 3.5 6-2.5 4.5h-13z" }),
+    iron: e(React.Fragment, null, e("path", { d: "M4 17.5l2-4h12l2 4z" }), e("path", { d: "M6.5 13.5l1.7-3.6h7.6l1.7 3.6" })),
+    coin: e(React.Fragment, null, e("circle", { cx: "12", cy: "12", r: "8.6" }), e("circle", { cx: "12", cy: "12", r: "5.6", opacity: ".55" })),
+    menu: e("path", { d: "M4 7h16M4 12h16M4 17h16" }),
+    close: e("path", { d: "M6 6l12 12M18 6L6 18" }),
+    map: e(React.Fragment, null, e("path", { d: "M9 4.5L3.5 6.3v13.2L9 17.7l6 1.8 5.5-1.8V4.5L15 6.3l-6-1.8z" }), e("path", { d: "M9 4.5v13.2M15 6.3v13.2" })),
+    sword: e("path", { d: "M15 3l6 6-10 10-4.5-1.5L5 16 3 21l5-2 .5-1.5L10 15" }),
+    chest: e(React.Fragment, null, e("rect", { x: "3.5", y: "10", width: "17", height: "9.5", rx: "1.8" }), e("circle", { cx: "12", cy: "14.5", r: "1.4" })),
+    chat: e(React.Fragment, null, e("path", { d: "M4.5 5.5h15v10.5h-9L6 20v-4H4.5z" }), e("path", { d: "M8 9.3h8M8 12.4h5.5" })),
+    trophy: e(React.Fragment, null, e("path", { d: "M7.5 3.5h9v5a4.5 4.5 0 0 1-9 0v-5z" }), e("path", { d: "M12 13v3.2M8.7 20.5h6.6M9 17.2h6v3.3H9z" })),
+    download: e(React.Fragment, null, e("path", { d: "M12 3.5v11.5M7.5 10.5L12 15l4.5-4.5" }), e("path", { d: "M4.5 18.5h15" })),
+    gear: e("circle", { cx: "12", cy: "12", r: "5.5" }),
+    shield: e("path", { d: "M12 3.5l6.5 2.7v5.4c0 4-2.7 6.9-6.5 8.4-3.8-1.5-6.5-4.4-6.5-8.4V6.2L12 3.5z" }),
+    help: e("circle", { cx: "12", cy: "12", r: "8.5" }),
+    send: e("path", { d: "M4.5 12L19.5 4.5l-5 15-3-6.5-7-1z" }),
+    hall: e(React.Fragment, null, e("path", { d: "M4.5 20.5V10.2L12 4.5l7.5 5.7v10.3" }), e("path", { d: "M9.3 20.5v-6h5.4v6M4.5 10.2h15" })),
+    alliance: e(React.Fragment, null, e("circle", { cx: "8.3", cy: "8", r: "2.8" }), e("circle", { cx: "15.7", cy: "8", r: "2.8" })),
+    scale: e("path", { d: "M12 3.5v17M6.3 20.5h11.4" }),
+    arrowUp: e("path", { d: "M12 18.5V6M6.5 11l5.5-5.5 5.5 5.5" }),
+    drag: e("path", { d: "M4.5 8.5h15" }),
+    hand: e("path", { d: "M8 13V6.5a1.5 1.5 0 0 1 3 0V11" }),
+    globe: e(React.Fragment, null, e("circle", { cx: "12", cy: "12", r: "8.5" }), e("path", { d: "M3.5 12h17" })),
+    clock: e(React.Fragment, null, e("circle", { cx: "12", cy: "12", r: "8.5" }), e("path", { d: "M12 7v5.3l3.6 2.1" })),
+    mail: e(React.Fragment, null, e("rect", { x: "3.5", y: "5.5", width: "17", height: "13", rx: "2" }), e("path", { d: "M4 7.5l8 6 8-6" })),
+    plus: e("path", { d: "M12 5v14M5 12h14" }),
+    minus: e("path", { d: "M5 12h14" }),
+    locate: e(React.Fragment, null, e("circle", { cx: "12", cy: "12", r: "3" }), e("path", { d: "M12 2v3M12 19v3M2 12h3M19 12h3" }))
+  };
+  return React.createElement("svg", c, P[name] || null);
+}
+
+const CAT_ICON = { hq: "hall", research: "scroll", alliance: "alliance", market: "scale", barracks: "sword", mine: "iron", quarry: "stone", lumber: "wood", farm: "wheat" };
+const RES_ICON = { food: "wheat", wood: "wood", stone: "stone", iron: "iron", coin: "coin" };
+
+function fmt(n) { n = Math.floor(n); if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+"M"; if (n >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'')+"k"; return String(n); }
+
+// ---------- Collect animation: parvaz-e icon be ledger + count-up ----------
+const flyState = {}; // res -> zamani ke avalin zarre be ledger miresad (baraye hamzaman kardan-e count-up)
+function prefersReducedMotion() { try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (_) { return false; } }
+
+function flyCollect(srcEl, res, amount) {
+  try {
+    if (!srcEl || !srcEl.getBoundingClientRect || prefersReducedMotion() || !document.body.animate) return;
+    const cell = document.querySelector('.ledger-cell[data-res="' + res + '"]');
+    const cellIcon = cell && cell.querySelector("svg.icon");
+    if (!cell || !cellIcon) return;
+
+    const sr = srcEl.getBoundingClientRect();
+    const sx = sr.left + sr.width / 2, sy = sr.top + sr.height / 2;
+    const tr = cell.getBoundingClientRect();
+    const tx = Math.min(Math.max(tr.left + tr.width / 2, 14), window.innerWidth - 14), ty = tr.top + tr.height / 2;
+
+    // 1) Badge: yek kopi az badge ba pop + mahv shodan (badge-e asli ba state az bein miravad)
+    if (srcEl.classList.contains("collect-badge") && srcEl.parentNode) {
+      const ghost = srcEl.cloneNode(true);
+      ghost.style.animation = "none";
+      ghost.style.pointerEvents = "none";
+      srcEl.parentNode.appendChild(ghost);
+      const ga = ghost.animate([
+        { transform: "translate(-50%, -50%) scale(1)", opacity: 1 },
+        { transform: "translate(-50%, -50%) scale(1.25)", opacity: 1, offset: 0.35 },
+        { transform: "translate(-50%, -50%) scale(.3)", opacity: 0 }
+      ], { duration: 300, easing: "ease-out" });
+      ga.onfinish = ga.oncancel = () => ghost.remove();
+    }
+
+    // 2) Zarre ha: hamoon icon-e ledger, ba yek monhani be samt-e selool-e hamoon manba
+    const n = amount < 10 ? 2 : amount < 100 ? 3 : 4;
+    const DUR = 640, GAP = 70;
+    flyState[res] = performance.now() + DUR - 40;
+    for (let i = 0; i < n; i++) {
+      const p = document.createElement("div");
+      p.style.cssText = "position:fixed;left:0;top:0;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;z-index:300;pointer-events:none;" +
+        "display:flex;align-items:center;justify-content:center;color:#2a1d0e;border:1.5px solid #fffaf0;box-shadow:0 3px 8px rgba(0,0,0,.5);" +
+        "background:radial-gradient(circle at 35% 30%,#fff6d6,#f0c95a 60%,#c98f2a);will-change:transform,opacity;";
+      const ic = cellIcon.cloneNode(true);
+      ic.style.cssText = "width:14px;height:14px;";
+      p.appendChild(ic);
+      document.body.appendChild(p);
+
+      const jx = (Math.random() - 0.5) * 40, jy = (Math.random() - 0.5) * 20;
+      const mx = sx + (tx - sx) * 0.4 + jx * 1.5, my = sy + (ty - sy) * 0.4 - 50 + jy;
+      const a = p.animate([
+        { transform: "translate(" + (sx + jx) + "px," + (sy + jy) + "px) scale(.4)", opacity: 0 },
+        { transform: "translate(" + mx + "px," + my + "px) scale(1.1)", opacity: 1, offset: 0.35 },
+        { transform: "translate(" + tx + "px," + ty + "px) scale(.55)", opacity: 0.95 }
+      ], { duration: DUR, delay: i * GAP, easing: "cubic-bezier(.45,.05,.55,.95)", fill: "backwards" });
+      a.onfinish = () => {
+        p.remove();
+        cell.animate([
+          { transform: "scale(1)", filter: "brightness(1)" },
+          { transform: "scale(1.12)", filter: "brightness(1.5)" },
+          { transform: "scale(1)", filter: "brightness(1)" }
+        ], { duration: 240, easing: "ease-out" });
+      };
+      a.oncancel = () => p.remove();
+    }
+  } catch (_) { /* animation hich vaght nabayad bazi ro kharab kone */ }
+}
+
+// Adad-e manba: ba avaz shodan-e meghdar, narm "bala/paein mishmarad"
+function CountNum({ value, res }) {
+  const [shown, setShown] = useState(value);
+  const cur = useRef(value);
+  useEffect(() => {
+    const from = cur.current, to = value;
+    if (from === to || !isFinite(from) || !isFinite(to) || prefersReducedMotion()) { cur.current = to; setShown(to); return; }
+    const delay = Math.max(0, (flyState[res] || 0) - performance.now());
+    const DUR = 380;
+    let t0 = 0, raf = 0;
+    const step = (ts) => {
+      if (!t0) t0 = ts + delay;
+      const p = Math.min(1, Math.max(0, (ts - t0) / DUR));
+      const v = from + (to - from) * (1 - Math.pow(1 - p, 3));
+      cur.current = v; setShown(v);
+      if (p < 1) raf = requestAnimationFrame(step);
+    };
+    raf = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+  return fmt(shown);
+}
+// Costs, production rates, capacities and upgrade times are NOT calculated here: the server (backend/src/economy.js)
+// sends them with every building (b.next, b.ratePerSec, b.cap, b.upgrading).
+function isPersian(s) { return /[\u0600-\u06FF]/.test(s); }
+function nowHHMM() { const d = new Date(); return String(d.getHours()).padStart(2,'0') + ":" + String(d.getMinutes()).padStart(2,'0'); }
+
+
+// ---------- Hotspot component for City View ----------
+function Hotspot({ b, theme, showCollect, active, upgradeLeft, onSelect, onCollect }) {
+  const label = theme.labels[b.id] || { name: b.id };
+  const zone = { left: b.x + "%", top: b.y + "%", width: b.w + "%", height: b.h + "%" };
+  const plate = { left: b.plateX + "%", top: b.plateY + "%", width: b.cover ? b.plateW + "%" : "auto", justifyContent: b.cover ? "center" : "flex-start" };
+  const badgePos = { left: (b.x + b.w / 2) + "%", top: (b.y + b.h * 0.62) + "%" };
+  return e(React.Fragment, null,
+    e("div", { className: "hotspot", style: zone, role: "button", tabIndex: 0, onClick: () => { sound.playClick(); onSelect(b); } }),
+    e("div", { className: "plate" + (active ? " active" : ""), style: plate, onClick: () => { sound.playClick(); onSelect(b); } },
+      e("div", { className: "plate-icon" }, Icon(CAT_ICON[b.category] || "hall")),
+      e("div", { className: "plate-text" }, e("span", { className: "plate-name" }, label.name), e("span", { className: "plate-level" }, upgradeLeft ? "Lv. " + b.level + " → " + b.upgrading.toLevel + " · " + upgradeLeft : "Lv. " + b.level))
+    ),
+    showCollect && e("div", { className: "collect-badge", style: badgePos, onClick: (ev) => { ev.stopPropagation(); onCollect(b, ev.currentTarget); } },
+      Icon("hand"), e("div", { className: "res" }, Icon(RES_ICON[b.produces])))
+  );
+}
+
+// ---------- Detail Sheet ----------
+const RES_ORDER = ["food", "wood", "stone", "iron"];
+function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose, onCollect, onUpgrade }) {
+  if (!building) return e("div", { className: "overlay" });
+  const label = theme.labels[building.id] || { name: building.id, desc: "" };
+  const isProducer = !!building.produces;
+  const cap = building.cap || 0;
+  const stored = Math.min(building.stored || 0, cap);
+  const next = building.next, up = building.upgrading;
+  const cost = next ? next.cost : {};
+  const canAfford = next && RES_ORDER.every((r) => !cost[r] || (resources[r] || 0) >= cost[r]);
+  const blockedText = !next ? "Maximum level reached"
+    : next.blocked === "hall_level" ? "Upgrade the Main Hall to Level " + (building.level + 1) + " first"
+    : next.blocked === "queue_full" ? "All builders are busy"
+    : null;
+  const left = up ? Math.max(0, (up.endsAt - serverNow()) / 1000) : 0;
+  const pct = up ? Math.min(100, Math.round(100 * (1 - (up.endsAt - serverNow()) / Math.max(1, up.endsAt - up.startedAt)))) : 0;
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon(CAT_ICON[building.category] || "hall")),
+          e("div", null, e("h2", null, label.name), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "LEVEL " + building.level)))),
+        e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+      e("p", { className: "sheet-desc" }, label.desc),
+      isProducer && e(React.Fragment, null,
+        e("div", { className: "prod-row" },
+          e("div", { className: "prod-info" }, Icon(RES_ICON[building.produces]), fmt(building.ratePerHour) + "/hr · " + fmt(stored) + " / " + fmt(cap)),
+          e("div", { className: "prod-amount" }, "+" + fmt(stored))),
+        e("button", { className: "collect-btn", disabled: stored < 1, onClick: (ev) => onCollect(building, ev.currentTarget) }, Icon("hand"), stored < 1 ? "Nothing to collect" : "Collect " + fmt(stored) + " " + theme.resourceNames[building.produces])),
+      e("div", { className: "upgrade-box" },
+        up ? e(React.Fragment, null,
+          e("div", { className: "ub-head" }, e("b", null, "Upgrading to Level " + up.toLevel), e("span", { className: "arrow" }, fmtTime(left) + " left")),
+          e("div", { className: "cost-list" }, e("div", { className: "cost-chip" }, pct + "% done")))
+        : next ? e(React.Fragment, null,
+          e("div", { className: "ub-head" }, e("b", null, "Upgrade to Level " + next.level), e("span", { className: "arrow" }, "takes " + fmtTime(next.seconds))),
+          e("div", { className: "cost-list" },
+            RES_ORDER.filter((r) => cost[r] > 0).map((r) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < cost[r] ? " insufficient" : "") }, Icon(RES_ICON[r]), fmt(cost[r])))),
+          blockedText && e("p", { className: "sheet-desc" }, blockedText),
+          e("div", { className: "action-row" }, e("button", { className: "action-btn primary", disabled: !canAfford || !!blockedText, onClick: () => onUpgrade(building) }, Icon("arrowUp"), "Upgrade")))
+        : e("div", { className: "ub-head" }, e("b", null, blockedText))),
+      e("div", { className: "action-row" }, e("button", { className: "action-btn secondary", onClick: onClose }, "Close"))
+    ));
+}
+
+
+// ---------- Troops & Barracks ----------
+// Unit art lives in /assets/troops/<id>.webp, barracks backdrops in /assets/barracks/<culture>.webp.
+// Classes: spear / sword / cav / archer. 3 general levels each (shared by every culture) + a level-4
+// special troop; every culture has exactly 2 special troops (in two different classes).
+const TROOP_CLASSES = [
+  { id: "spear", name: "Spearmen" }, { id: "sword", name: "Swordsmen" },
+  { id: "cav", name: "Cavalry" }, { id: "archer", name: "Archers" }
+];
+const GENERAL_TROOPS = [
+  { id: "spearman", name: "Spearman", cls: "spear", level: 1 },
+  { id: "shieldbearer", name: "Shieldbearer", cls: "spear", level: 2 },
+  { id: "guard", name: "Guard", cls: "spear", level: 3 },
+  { id: "light_swordsman", name: "Light Swordsman", cls: "sword", level: 1 },
+  { id: "swordsman", name: "Swordsman", cls: "sword", level: 2 },
+  { id: "linebreaker", name: "Linebreaker", cls: "sword", level: 3 },
+  { id: "light_cavalry", name: "Light Cavalry", cls: "cav", level: 1 },
+  { id: "cavalry", name: "Cavalry", cls: "cav", level: 2 },
+  { id: "armored_cavalry", name: "Armored Cavalry", cls: "cav", level: 3 },
+  { id: "skirmisher", name: "Skirmisher", cls: "archer", level: 1 },
+  { id: "archer", name: "Archer", cls: "archer", level: 2 },
+  { id: "elite_archer", name: "Elite Archer", cls: "archer", level: 3 }
+];
+const SPECIAL_TROOPS = {
+  roman:    [{ id: "legionnaire", name: "Legionnaire", cls: "sword" }, { id: "praetorian_cavalry", name: "Praetorian Cavalry", cls: "cav" }],
+  persian:  [{ id: "immortal_guard", name: "Immortal Guard", cls: "spear" }, { id: "cataphract", name: "Cataphract", cls: "cav" }],
+  mongol:   [{ id: "keshik", name: "Keshik", cls: "cav" }, { id: "mangudai", name: "Mangudai", cls: "archer" }],
+  japanese: [{ id: "samurai", name: "Samurai", cls: "sword" }, { id: "yumi_archer", name: "Yumi Archer", cls: "archer" }],
+  arabian:  [{ id: "ansar_warrior", name: "Ansar Warrior", cls: "spear" }, { id: "arab_archer", name: "Arab Archer", cls: "archer" }],
+  viking:   [{ id: "berserker", name: "Berserker", cls: "sword" }, { id: "huscarl", name: "Huscarl", cls: "spear" }]
+};
+// PLACEHOLDER balance - edit freely. cost = base * LEVEL_MULT[level-1]; time (seconds per unit) by level.
+const TROOP_BASE_COST = {
+  spear:  { food: 20, wood: 25 }, sword: { food: 20, iron: 20 },
+  cav:    { food: 35, iron: 25 }, archer: { food: 20, wood: 30 }
+};
+const TROOP_LEVEL_MULT = [1, 2.2, 4.5, 9];
+const TROOP_LEVEL_TIME = [5, 12, 25, 45];
+function troopsFor(culture, cls) {
+  const g = GENERAL_TROOPS.filter((t) => t.cls === cls);
+  const sp = (SPECIAL_TROOPS[culture] || []).filter((t) => t.cls === cls).map((t) => ({ ...t, level: 4, special: true }));
+  return [...g, ...sp];
+}
+function allTroopsFor(culture) { return TROOP_CLASSES.flatMap((c) => troopsFor(culture, c.id)); }
+function troopUnitCost(t) {
+  const m = TROOP_LEVEL_MULT[t.level - 1], out = {};
+  for (const [r, v] of Object.entries(TROOP_BASE_COST[t.cls])) out[r] = Math.round(v * m);
+  return out;
+}
+function troopUnitTime(t) { return TROOP_LEVEL_TIME[t.level - 1]; }
+function fmtTime(sec) { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60; return (h ? h + "h " : "") + (h || m ? m + "m " : "") + s + "s"; }
+
+// Horizontal body-center (0..1 of image width) of each troop picture, measured without the weapon/shield tips,
+// so the hero can be shifted to put the BODY (not the image box) at the same spot.
+const TROOP_CX = {"ansar_warrior":0.5697,"arab_archer":0.3975,"archer":0.3926,"armored_cavalry":0.5262,"berserker":0.5076,"cataphract":0.5061,"cavalry":0.5206,"elite_archer":0.4704,"guard":0.5663,"huscarl":0.5672,"immortal_guard":0.5795,"keshik":0.5095,"legionnaire":0.5075,"light_cavalry":0.5289,"light_swordsman":0.5077,"linebreaker":0.5167,"mangudai":0.5151,"praetorian_cavalry":0.5436,"samurai":0.4925,"shieldbearer":0.611,"skirmisher":0.5058,"spearman":0.3726,"swordsman":0.5416,"yumi_archer":0.4024};
+function BarracksSheet({ open, building, culture, theme, resources, army, onClose, onTrain }) {
+  const [cls, setCls] = useState("spear");
+  const [pick, setPick] = useState(null);
+  const [qty, setQty] = useState(1);
+  const [, tick] = useState(0);
+  useEffect(() => { if (!open) return; const iv = setInterval(() => tick((n) => n + 1), 1000); return () => clearInterval(iv); }, [open]);
+  useEffect(() => { setPick(null); setQty(1); }, [cls, culture, open]);
+
+  const list = troopsFor(culture, cls);
+  const troop = list.find((t) => t.id === pick) || list[0];
+  const owned = (army.troops[culture] || {});
+  const queue = (army.queue[culture] || []);
+  const unit = troopUnitCost(troop);
+  const maxQty = Math.max(0, Math.min(...Object.entries(unit).map(([r, v]) => Math.floor((resources[r] || 0) / v))));
+  const q = Math.max(1, Math.min(qty, Math.max(1, maxQty)));
+  const canTrain = maxQty >= 1;
+  const bg = { backgroundImage: "url(/assets/barracks/" + culture + ".webp)" };
+
+  return e("div", { className: "barracks" + (open ? " open" : ""), style: bg },
+    e("div", { className: "bk-top" },
+      e("div", { className: "bk-title" }, ((theme.labels && theme.labels[building && building.id]) || { name: "Barracks" }).name, e("small", null, "TRAIN TROOPS" + (building ? " · LV " + building.level : ""))),
+      e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+    e("div", { className: "bk-stage" }, open && e("img", { className: "bk-hero", key: troop.id, style: { transform: "translateX(" + ((0.5 - (TROOP_CX[troop.id] ?? 0.5)) * 100).toFixed(2) + "%)" }, src: "/assets/troops/" + troop.id + ".webp", alt: troop.name, draggable: false })),
+    e("div", { className: "bk-panel" },
+      e("div", { className: "bk-tabs" }, TROOP_CLASSES.map((c) => e("button", { key: c.id, className: "bk-tab" + (c.id === cls ? " active" : ""), onClick: () => { sound.playClick(); setCls(c.id); } }, c.name))),
+      e("div", { className: "bk-cards" }, list.map((t) => e("button", { key: t.id, className: "bk-card" + (t.id === troop.id ? " active" : "") + (t.special ? " special" : ""), onClick: () => { sound.playClick(); setPick(t.id); setQty(1); } },
+        e("span", { className: "bk-lv" }, t.special ? "SPECIAL" : "Lv " + t.level),
+        (owned[t.id] || 0) > 0 && e("span", { className: "bk-own" }, fmt(owned[t.id])),
+        e("img", { src: "/assets/troops/" + t.id + ".webp", alt: t.name, loading: "lazy", draggable: false }),
+        e("span", null, t.name)))),
+      e("div", { className: "bk-info" }, e("b", null, troop.name + (troop.special ? " (Level 4)" : " (Level " + troop.level + ")")), e("small", null, "Owned " + fmt(owned[troop.id] || 0) + " · " + fmtTime(troopUnitTime(troop)) + " each")),
+      e("div", { className: "bk-train" },
+        e("div", { className: "bk-qty" },
+          e("button", { onClick: () => setQty(Math.max(1, q - 1)) }, "−"), e("b", null, q),
+          e("button", { onClick: () => setQty(Math.min(Math.max(1, maxQty), q + 1)) }, "+"),
+          e("button", { className: "max", onClick: () => setQty(Math.max(1, maxQty)) }, "MAX")),
+        Object.entries(unit).map(([r, v]) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < v * q ? " insufficient" : "") }, Icon(RES_ICON[r]), fmt(v * q))),
+        e("button", { className: "bk-go", disabled: !canTrain, onClick: () => { onTrain(troop, q, unit); setQty(1); } }, "Train · " + fmtTime(troopUnitTime(troop) * q))),
+      queue.length > 0 && e("div", { className: "bk-queue" }, queue.map((j, i) => {
+        const t = allTroopsFor(culture).find((x) => x.id === j.troopId) || { name: j.troopId };
+        return e("div", { key: j.id }, e("span", null, j.count + " × " + t.name), e("span", null, i === 0 ? fmtTime((j.endsAt - Date.now()) / 1000) : "queued"));
+      }))));
+}
+
+// ---------- Chat Panel (every message is stored on the server and visible in the admin panel) ----------
+function ChatView({ me, active }) {
+  const [tab, setTab] = useState("civ"); // civ = your civilization ("Alliance"), global = everybody
+  const [lists, setLists] = useState({ civ: [], global: [] });
+  const [val, setVal] = useState("");
+  const [err, setErr] = useState("");
+  const bodyRef = useRef(null);
+  const timeOf = (iso) => { const d = new Date(iso); return String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); };
+  const load = useCallback(async (ch) => {
+    try { const r = await api.getChat(ch); setLists((l) => ({ ...l, [ch]: r.messages })); } catch (e) { /* the panel just stays as it was */ }
+  }, []);
+  useEffect(() => { if (active) load(tab); }, [active, tab, load]);
+  useEffect(() => {
+    const onSrv = (ev) => {
+      const m = ev.detail;
+      if (m.type === "chat") setLists((l) => { const ch = m.message.channel; return l[ch].some((x) => x.id === m.message.id) ? l : { ...l, [ch]: [...l[ch], m.message].slice(-100) }; });
+      else if (m.type === "chat_deleted") setLists((l) => ({ civ: l.civ.filter((x) => x.id !== m.id), global: l.global.filter((x) => x.id !== m.id) }));
+    };
+    window.addEventListener("kingdoms:server", onSrv);
+    return () => window.removeEventListener("kingdoms:server", onSrv);
+  }, []);
+  const shown = lists[tab];
+  useEffect(() => { if (bodyRef.current) bodyRef.current.scrollTop = bodyRef.current.scrollHeight; }, [shown, active, tab]);
+  const send = async () => {
+    const text = val.trim();
+    if (!text) return;
+    sound.playClick();
+    setVal(""); setErr("");
+    try {
+      const r = await api.sendChat(tab, text);
+      setLists((l) => l[tab].some((x) => x.id === r.message.id) ? l : { ...l, [tab]: [...l[tab], r.message] });
+    } catch (e) { setVal(text); setErr(e.message); }
+  };
+  return e(React.Fragment, null,
+    e("div", { className: "chat-tabs" },
+      e("button", { className: "chat-tab" + (tab === "civ" ? " active" : ""), onClick: () => setTab("civ") }, Icon("alliance"), "Your realm"),
+      e("button", { className: "chat-tab" + (tab === "global" ? " active" : ""), onClick: () => setTab("global") }, Icon("globe"), "Everyone")),
+    e("div", { className: "chat-body", ref: bodyRef },
+      !shown.length && e("div", { className: "sys-msg" }, Icon("shield"), "No messages yet - say hello!"),
+      shown.map((m) => {
+        const mine = m.username === me;
+        return e("div", { key: m.id, className: "msg-row " + (mine ? "me" : "them") },
+          e("div", { className: "msg-avatar" }, m.username ? m.username[0] : "?"),
+          e("div", { className: "msg-col" }, !mine && e("span", { className: "msg-name" }, m.username),
+            e("div", { className: "msg-bubble" + (isPersian(m.text) ? " fa" : "") }, m.text), e("span", { className: "msg-time" }, timeOf(m.createdAt))));
+      })),
+    e("div", { className: "chat-input-row" },
+      e("input", { className: isPersian(val) ? "fa" : "", value: val, maxLength: 300, onChange: (ev) => setVal(ev.target.value), placeholder: err || "Type a message...", onKeyDown: (ev) => { if (ev.key === "Enter") send(); } }),
+      e("button", { className: "chat-send", disabled: !val.trim(), onClick: send }, Icon("send"))));
+}
+
+// ---------- Storage / Treasury Sheet ----------
+function StorageSheet({ open, onClose, resources, buildings, theme, onCollectAll }) {
+  if (!open) return null;
+  const rates = { food: 0, wood: 0, stone: 0, iron: 0 };
+  buildings.forEach(b => {
+    if (b.produces && rates[b.produces] !== undefined) rates[b.produces] += (b.ratePerHour || 0);
+  });
+  const resKeys = ["food", "wood", "stone", "iron", "coin"];
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("chest")),
+          e("div", null, e("h2", null, "Realm Treasury & Storage"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, theme.name + " Depot")))),
+        e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+      e("p", { className: "sheet-desc" }, "Overview of stockpiled provisions and net hourly yields for this civilization."),
+      resKeys.map(r => {
+        const ratePerHour = rates[r] || 0;
+        return e("div", { key: r, className: "prod-row", "data-res": r },
+          e("div", { className: "prod-info" }, Icon(RES_ICON[r]), theme.resourceNames[r] || "Coin", r !== 'coin' && e("span", null, " (+" + fmt(ratePerHour) + "/hr)")),
+          e("div", { className: "prod-amount" }, fmt(resources[r])));
+      }),
+      e("div", { className: "action-row" }, e("button", { className: "action-btn primary", onClick: onCollectAll }, Icon("hand"), "Collect all")),
+      e("div", { className: "action-row" }, e("button", { className: "action-btn secondary", onClick: onClose }, "Close"))
+    ));
+}
+
+// ---------- NPC camp: pick troops and attack ----------
+const TROOP_BY_ID = (() => {
+  const m = {};
+  for (const t of GENERAL_TROOPS) m[t.id] = { ...t };
+  for (const list of Object.values(SPECIAL_TROOPS)) for (const t of list) m[t.id] = { ...t, level: 4 };
+  return m;
+})();
+const troopName = (id) => (TROOP_BY_ID[id] ? TROOP_BY_ID[id].name : id);
+const lootText = (loot) => Object.entries(loot || {}).filter(([, n]) => n > 0).map(([k, n]) => n + " " + k).join(" · ") || "nothing";
+const troopsText = (t) => Object.entries(t || {}).filter(([, n]) => n > 0).map(([id, n]) => n + "× " + troopName(id)).join(", ") || "none";
+
+// PvP sheets (formation / defense editor, castle sheet, battle report, raid notice): runtime/ui/BattleSheets.js
+const BattleUI = createBattleUI({ React, Icon, troopName });
+injectBattleCss();
+const MailUI = createMailUI({ React, Icon, BattleUI, mailApi: battleApi });
+injectMailCss();
+const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
+injectSocialCss();
+
+function CampSheet({ camp, home, rules, troops, config, activeCount, onClose, onAttack }) {
+  const [sel, setSel] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [mode, setMode] = useState("rec"); // rec | all | custom
+  const unitPower = (rules && rules.unitPower) || { 1: 10, 2: 22, 3: 45, 4: 90 };
+  // the same power numbers the server uses for battles (falls back to the level table until the config is loaded)
+  const pwr = (id) => (config && config.power && config.power[id] != null) ? config.power[id] : (unitPower[(TROOP_BY_ID[id] || {}).level] || 0);
+  const owned = Object.entries(troops || {}).filter(([, n]) => n > 0);
+  // Smallest force that is about 30% stronger than the camp (weakest troops first, so your elites stay home).
+  const recommend = () => {
+    if (!camp) return {};
+    const need = camp.power * 1.3; let have = 0; const out = {};
+    for (const [id, n] of owned.slice().sort((x, y) => pwr(x[0]) - pwr(y[0]))) {
+      const p = pwr(id); if (!p || have >= need) continue;
+      const k = Math.min(n, Math.ceil((need - have) / p)); out[id] = k; have += k * p;
+    }
+    return out;
+  };
+  const sendAll = () => Object.fromEntries(owned);
+  useEffect(() => { setSel(recommend()); setBusy(false); setMode("rec"); }, [camp && camp.id, config]);
+  if (!camp) return null;
+  const total = Object.values(sel).reduce((a, b) => a + b, 0);
+  // formation counters, troop counters and slot bonuses are all included here (same maths as the server)
+  const preview = campPreview(sel, camp, config);
+  const rawPower = Object.entries(sel).reduce((sum, [id, n]) => sum + n * pwr(id), 0);
+  const myPower = preview ? preview.myPower : rawPower;
+  const foePower = preview ? preview.foePower : camp.power;
+  const dist = home ? Math.hypot(camp.tileX - home.tileX, camp.tileY - home.tileY) : 0;
+  const oneWay = rules ? Math.max(rules.marchMinMs, dist * rules.marchMsPerTile) : 0;
+  const full = rules && activeCount >= rules.maxActive;
+  const ratio = foePower > 0 ? myPower / foePower : 0;
+  // [style, icon, headline, advice]
+  const verdict = total === 0 ? ["none", "?", "Choose troops to send", "Tap Recommended and we pick them for you."]
+    : ratio >= 1.25 ? ["good", "\u2713", "You should win", "Your army is clearly stronger than the camp."]
+    : ratio >= 0.9 ? ["warn", "!", "Too close to call", "Send more troops, or bring troop types that counter theirs."]
+    : ["bad", "\u2715", "You will probably lose", "Send more troops, or pick an easier camp."];
+  const split = Math.round((myPower / ((myPower + foePower) || 1)) * 100);
+  const setN = (id, n, max) => { setMode("custom"); setSel((p) => ({ ...p, [id]: Math.max(0, Math.min(max, Math.floor(Number(n) || 0))) })); };
+  const pick = (m) => { setMode(m); if (m === "rec") setSel(recommend()); if (m === "all") setSel(sendAll()); };
+  const go = async () => { setBusy(true); const ok = await onAttack(camp, Object.fromEntries(Object.entries(sel).filter(([, n]) => n > 0))); if (!ok) setBusy(false); };
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet bt-sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("sword")),
+          e("div", null, e("h2", null, camp.name), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "Level " + camp.level), camp.formation && e("span", { className: "level-pill" }, formName(camp.formation))))),
+        e("button", { className: "close-btn", onClick: onClose, "aria-label": "Close" }, Icon("close"))),
+      e("p", { className: "bt-sub" }, "Defended by " + troopsText(camp.army)),
+      owned.length === 0 ? e("div", { className: "bt2-empty" }, e("div", { className: "big" }, Icon("barracks")), e("b", null, "You have no troops yet"), e("p", null, "Train some in the Barracks first, then come back.")) : e(React.Fragment, null,
+        /* 1. the answer: will I win? */
+        e("div", { className: "bt2-verdict " + verdict[0], role: "status" },
+          e("span", { className: "vi" }, e("span", null, verdict[1])),
+          e("div", null, e("b", null, verdict[2]), e("small", null, verdict[3]))),
+        e("div", { className: "bt2-vs" }, e("span", null, "You", e("br"), e("b", null, fmt(Math.round(myPower)))), e("span", { className: "foe" }, "Camp", e("br"), e("b", null, fmt(foePower)))),
+        e("div", { className: "bt-split" }, e("i", { style: { width: split + "%" } }), e("i", { style: { width: (100 - split) + "%" } })),
+        /* 2. the matchup: which formation we use and what counters what */
+        e(BattleUI.CampMatchup, { preview }),
+        /* 3. what it costs / gives */
+        e("div", { className: "bt2-facts" },
+          e("div", { className: "bt2-fact" }, e("small", null, "Loot if you win"), e("b", null, lootText(camp.loot))),
+          e("div", { className: "bt2-fact" }, e("small", null, "Time to get there"), e("b", null, fmtTime(oneWay / 1000)))),
+        /* 4. who goes */
+        e("div", { className: "bt2-sec" },
+          e("div", { className: "bt2-sec-h" }, "Who goes", e("span", { className: "bt2-sec-sub" }, total + " soldiers")),
+          e("div", { className: "bt2-seg", style: { gridTemplateColumns: "repeat(3, 1fr)" }, role: "group", "aria-label": "Troops to send" },
+            [["rec", "Recommended"], ["all", "Everyone"], ["custom", "Custom"]].map(([m, label]) =>
+              e("button", { key: m, type: "button", "aria-pressed": String(mode === m), onClick: () => pick(m) }, label))),
+          mode === "custom" && owned.map(([id, n]) => e("div", { key: id, className: "bt-troop" },
+            e("div", { className: "bt-troop-row" }, e("span", null, troopName(id)), e("span", { className: "bt-have" }, n + " available")),
+            e("div", { className: "bt-ctl" },
+              e("input", { type: "range", min: 0, max: n, step: 1, value: Math.min(sel[id] || 0, n), onChange: (ev) => setN(id, ev.target.value, n), "aria-label": troopName(id) }),
+              e("input", { className: "bt-num", type: "number", inputMode: "numeric", min: 0, max: n, value: sel[id] || 0, onChange: (ev) => setN(id, ev.target.value, n) }),
+              e("button", { type: "button", className: "bt-mini", onClick: () => setN(id, n, n) }, "Max")))))),
+      full && e("p", { className: "bt-sub", style: { color: "#f08a80" } }, "All " + rules.maxActive + " armies are already out. Wait for one to come back."),
+      e("div", { className: "bt2-foot" },
+        e("div", { className: "action-row" },
+          e("button", { className: "action-btn primary bt2-go", disabled: busy || total === 0 || full, onClick: go }, Icon("sword"), busy ? "Sending…" : "Attack" + (total ? " · " + total + " soldiers" : "")),
+          e("button", { className: "action-btn secondary", onClick: onClose }, "Cancel")))));
+}
+
+// Reports of camp attacks that just came home (they are also kept in Letters & reports).
+const campTitle = (r) => r.campType === "castle" ? "Castle: " + (r.castleName || "enemy castle") : String(r.campType || "camp").replace(/^./, (c) => c.toUpperCase()) + " camp (Lv " + (r.campLevel || "?") + ")";
+function ReportSheet({ reports, onClose, onOpenAll }) {
+  if (!reports || !reports.length) return null;
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet bt-sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("scroll")), e("div", null, e("h2", null, "Battle report"), reports.length > 1 && e("div", { className: "level-row" }, e("span", { className: "level-pill" }, reports.length + " battles")))),
+        e("button", { className: "close-btn", onClick: onClose, "aria-label": "Close" }, Icon("close"))),
+      reports.map((r, i) => e("div", { key: r.id, style: { marginTop: i ? "22px" : "12px", paddingTop: i ? "16px" : 0, borderTop: i ? "1px solid var(--border-color)" : "none" } },
+        e("h4", { className: "bt-sub", style: { margin: "0 0 4px", fontWeight: 800 } }, campTitle(r)),
+        e(BattleUI.ReportView, { report: r, role: "attacker", title: campTitle(r) }))),
+      e("div", { className: "action-row", style: { marginTop: "14px" } },
+        e("button", { className: "action-btn primary", onClick: onClose }, "Done"),
+        onOpenAll && e("button", { className: "action-btn secondary", onClick: onOpenAll }, Icon("mail"), "All reports"))));
+}
+
+// ---------- Battle / Marches Sheet (War Room) ----------
+function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, unreadReports, onOpenDefense, onOpenMap, onOpenReports, onOpenGuide }) {
+  if (!open) return null;
+  const list = expeds || [];
+  const out = marches.length + list.length;
+  const row = (icon, title, text, onClick, badge) => e("button", { type: "button", className: "bt-row-btn", onClick },
+    e("span", { className: "ic" }, Icon(icon)),
+    e("span", { style: { flex: 1 } }, e("strong", null, title), e("small", null, text)),
+    badge > 0 && e("span", { className: "mp-dot" }, badge));
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet bt-sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("sword")),
+          e("div", null, e("h2", null, "War Room"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, out === 0 ? "All armies home" : out + (out === 1 ? " army out" : " armies out"))))),
+        e("button", { className: "close-btn", onClick: onClose, "aria-label": "Close" }, Icon("close"))),
+      e("div", { className: "bt2-hero", style: { marginTop: "12px" } },
+        e("div", { className: "bt2-stat" }, e("small", null, "Armies out"), e("b", null, list.length + " / " + (maxActive || 3))),
+        e("div", { className: "bt2-stat" }, e("small", null, "New reports"), e("b", null, unreadReports || 0))),
+      out > 0
+        ? e("div", { className: "bt2-sec" },
+          e("div", { className: "bt2-sec-h" }, "On the march"),
+          list.map((x) => {
+            const t = serverNow();
+            const leg = Math.max(1, x.returnAt - x.arriveAt);
+            const going = t < x.arriveAt, coming = !going && t < x.returnAt;
+            const isCastle = x.kind === "castle";
+            const title = going ? (isCastle ? "Marching to attack " + (x.targetName || "a castle") : "Marching to a " + x.campType + " camp") : coming ? "Coming home" : "Home, collecting loot";
+            const sub = going ? (isCastle ? "The battle starts when the army arrives" : "Level " + x.campLevel + " camp") : coming ? (x.report ? (x.report.win ? "Victory. Loot is on the way" : x.report.gone ? (isCastle ? "The castle could not be attacked" : "The camp was already gone") : "Defeat") : "") : "";
+            const left = going ? x.arriveAt - t : coming ? x.returnAt - t : 0;
+            const prog = going ? 1 - left / leg : coming ? 1 - left / leg : 1;
+            return e("div", { key: "x" + x.id, className: "bt2-army" },
+              e("div", { className: "bt2-army-top" }, e("div", null, e("b", null, title), sub && e("small", null, sub)), going || coming ? e("span", { className: "t" }, fmtTime(left / 1000)) : null),
+              e("div", { className: "bt2-timer" }, e("i", { style: { width: Math.max(4, Math.min(100, prog * 100)) + "%" } })));
+          }),
+          marches.map((m) => e("div", { key: m.id, className: "bt2-army" },
+            e("div", { className: "bt2-army-top" }, e("b", null, m.title), e("span", { className: "t" }, Math.max(0, Math.ceil(m.timeLeft)) + "s")))))
+        : e("div", { className: "bt2-empty" },
+          e("div", { className: "big" }, Icon("map")),
+          e("b", null, "No armies out"),
+          e("p", null, "To attack, open the map and tap an enemy camp or another player\u2019s castle.")),
+      e("div", { className: "bt2-sec" },
+        row("map", "Open world map", "Pick a camp or a castle to attack.", onOpenMap),
+        row("shield", "Castle defense", "How your troops stand when you are attacked. They arrange themselves if you skip it.", onOpenDefense),
+        row("scroll", "Battle reports", "Every fight, with what decided it.", onOpenReports, unreadReports),
+        row("help", "Battle guide", "Positions, formations and what counters what.", onOpenGuide)),
+      e("button", { type: "button", className: "bt2-more", onClick: onClose }, "Close")));
+}
+
+// ---------- Rankings Sheet ----------
+function RankingsSheet({ open, onClose, culture, buildingsByCulture }) {
+  if (!open) return null;
+  const ranks = CULTURE_ORDER.map(c => {
+    const list = buildingsByCulture[c] || [];
+    const power = list.reduce((sum, b) => sum + b.level * 450, 25000);
+    return { id: c, name: CAPITALS[c].name, power };
+  }).sort((a,b) => b.power - a.power);
+
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("trophy")),
+          e("div", null, e("h2", null, "Civilization Rankings"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "Global Power")))),
+        e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+      e("div", { style: { marginTop: "14px", display: "flex", flexDirection: "column", gap: "8px" } },
+        ranks.map((r, i) => e("div", { key: r.id, className: "prod-row", style: { border: r.id === culture ? "1.5px solid var(--highlight-color)" : "1px solid var(--border-color)" } },
+          e("div", { className: "prod-info" }, e("b", { style: { width: "20px" } }, "#" + (i+1)), r.name),
+          e("div", { className: "prod-amount" }, fmt(r.power) + " Power")))),
+      e("div", { className: "action-row", style: { marginTop: "16px" } }, e("button", { className: "action-btn secondary", onClick: onClose }, "Close"))
+    ));
+}
+
+// ---------- Menu Sheet ----------
+function MenuSheet({ open, onClose, soundEnabled, onToggleSound, username, saveState, onLogout }) {
+  if (!open) return null;
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet" },
+      e("div", { className: "sheet-head" }, e("h2", null, "Settings & Realm Menu"), e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+      e("div", { className: "menu-list" },
+        e("div", { className: "menu-item", style: { cursor: "default" } }, Icon("crown"), "Account: " + username + "  ·  Progress: " + (saveState === "saved" ? "saved" : saveState === "saving" ? "saving..." : "NOT saved (retrying)")),
+        e("button", { className: "menu-item", onClick: onToggleSound }, Icon("gear"), "Sound FX: " + (soundEnabled ? "Enabled (ON)" : "Muted (OFF)")),
+        e("button", { className: "menu-item", onClick: () => alert("Kingdom Strategy Client v2.0 - Fully connected with Baked Isometric Streaming Map") }, Icon("shield"), "Client Version & Engine Info"),
+        e("button", { className: "menu-item", onClick: onLogout }, Icon("close"), "Log out"),
+        e("button", { className: "menu-item", onClick: onClose }, Icon("close"), "Return to Game"))));
+}
+
+// ==========================================
+// WORLD MAP  (Phaser scene + React overlay)
+// ==========================================
+// The map itself (terrain streaming, mountains/trees, castles, camera, input)
+// is a Phaser scene. React only draws what sits on top of it: radar, zoom
+// buttons, territory label and the "dispatch scout" popup.
+//
+// Files used (served by Vite from public/):
+//   /map.json, /terrain/*, /objects/*, /minimap.png   <- written by "Bake map"
+//   /assets/objects/castles/<civ>.png                 <- castle images (see CASTLE_ASSET_BASE)
+
+const MAP_BASE_URL = '/';                              // folder that contains map.json
+const CASTLE_ASSET_BASE = '/assets/objects/castles/';  // public/assets/objects/castles/
+const MIN_ZOOM = 0.08;
+const MAX_ZOOM = 1.4;
+// Phones have 2-3x pixel density: the canvas is drawn at (up to) 2x so the map is sharp, not blurry.
+let DPR = Math.min(window.devicePixelRatio || 1, 2);
+// A slow phone lowers this by itself (see WorldScene._checkPerf) and remembers it for the next visit.
+try { const saved = parseFloat(localStorage.getItem('kingdoms.dpr')); if (saved >= 1 && saved < DPR) DPR = saved; } catch { /* storage blocked */ }
+
+// runtime/civilizations.js ids  ->  culture keys used in this file
+const CIV_TO_CULTURE = { persia: 'persian', mongol: 'mongol', arab: 'arabian', japan: 'japanese', rome: 'roman', viking: 'viking' };
+const CULTURE_TO_CIV = Object.fromEntries(Object.entries(CIV_TO_CULTURE).map(([k, v]) => [v, k]));
+const cssHex = (n) => '#' + n.toString(16).padStart(6, '0');
+
+class WorldScene extends Phaser.Scene {
+  constructor(bridge) {
+    super('world');
+    this.bridge = bridge;                              // React <-> Phaser callbacks
+    this.map = null;                                   // BakedMap (after loading)
+    this.session = null;                               // { player, npcs, layer, civ } (after the join screen)
+    this.focus = { x: 0, y: 19200, zoom: 0.18 };       // what the camera shows now
+    this.goal = { x: 0, y: 19200, zoom: 0.18 };        // where it is moving to (smoothed)
+    this.marker = null;                                // tapped spot on the terrain
+    this._drag = null;
+    this._viewT = 0;
+  }
+
+  preload() {
+    // Whole-world picture drawn under the streamed tiles (cheap far-zoom view).
+    this.load.image('world_minimap', '/minimap.png');
+  }
+
+  create() {
+    const cam = this.cameras.main;
+    cam.setBackgroundColor('#060a0f');
+    this.dpr = DPR;                      // layers divide the camera zoom by this to get the on-screen zoom
+    cam.setZoom(this.focus.zoom * DPR);
+    cam.centerOn(this.focus.x, this.focus.y);
+
+    this.overlay = this.add.graphics().setDepth(200000); // marches + target marker
+    this._bindInput();
+
+    this._boot().catch((err) => {
+      console.error('[WorldScene] could not start the world:', err);
+      this.bridge.onError(err);
+    });
+  }
+
+  async _boot() {
+    // 1. the baked map (terrain streaming + objects)
+    this.map = await BakedMap.create(this, MAP_BASE_URL);
+    const t = this.map.manifest.terrain;
+    if (this.textures.exists('world_minimap')) {
+      this.add.image(t.origin.x, t.origin.y, 'world_minimap')
+        .setOrigin(0, 0)
+        .setDisplaySize(t.worldSize.width, t.worldSize.height)
+        .setDepth(-10);
+    }
+    this.bridge.onMapReady();
+
+    // 1b. provinces of the outer band: faint outlines, central buildings, names.
+    //     Must come BEFORE the castle session (it blocks the ground under the capitals).
+    try {
+      this.provinces = await createProvinceLayer(this, this.map, { assetBase: '/assets/provinces/' });
+      this.provinces.events.on('select', (prov) => this.bridge.onProvinceSelect && this.bridge.onProvinceSelect(prov));
+      if (this.pendingConquest) this.provinces.setConquest(this.pendingConquest);
+    } catch (err) {
+      console.warn('[WorldScene] provinces could not be created:', err);
+    }
+
+    // 2. the runtime: the logged-in account's castle + the other castles, live from the server.
+    //    The civilization was chosen once at the first login (see Root); the server's choice wins.
+    //    There is NO offline mode: progress is saved on the server, so the game needs it.
+    this.session = await startOnlineSession(this, this.map, {
+      ui: false, centerCamera: false, assetBase: CASTLE_ASSET_BASE,
+      civId: this.bridge.getCivId(),
+      onNotice: (m) => this.bridge.onNotice(m),
+      onAuthLost: () => this.bridge.onAuthLost(),
+    });
+
+    this.session.layer.events.on('select', (castle) => {
+      this.session.layer.setSelected(castle.id);
+      this.bridge.onCastleSelect(castle);
+    });
+
+    // NPC camps: tap one to open the attack sheet
+    this.session.campLayer.events.on('select', (camp) => {
+      this.session.layer.setSelected(null);
+      this.session.campLayer.setSelected(camp.id);
+      this.bridge.onCampSelect(camp, { rules: this.session.rules, home: this.session.player });
+    });
+    this.session.layer.events.on('select', () => this.session.campLayer.setSelected(null));
+
+    // 3. look at the player's castle
+    const p = this.session.player;
+    const startZoom = Math.min(0.8, Math.max(0.45, window.innerWidth / 1100));
+    this.flyTo(p.worldX, p.worldY - 120, startZoom, true);
+    this.bridge.onJoin(this.session);
+  }
+
+  // ---- camera API (called from React) -------------------------------------
+
+  flyTo(x, y, zoom, instant = false) {
+    this.goal.x = x;
+    this.goal.y = y;
+    if (zoom != null) this.goal.zoom = Phaser.Math.Clamp(zoom, MIN_ZOOM, MAX_ZOOM);
+    if (instant) Object.assign(this.focus, this.goal);
+  }
+
+  zoomBy(factor) {
+    this.goal.zoom = Phaser.Math.Clamp(this.goal.zoom * factor, MIN_ZOOM, MAX_ZOOM);
+  }
+
+  clearMarker() {
+    this.marker = null;
+  }
+
+  // ---- input ----------------------------------------------------------------
+
+  _bindInput() {
+    const input = this.input;
+
+    // Mouse: drag with Phaser's pointer. Touch is handled below with DOM pointer events (pan + pinch),
+    // because that is reliable on phones; Phaser's touch pointer only does taps / castle clicks.
+    input.on('pointerdown', (pointer) => {
+      if (pointer.wasTouch) return;
+      this._drag = { px: pointer.x, py: pointer.y, gx: this.focus.x, gy: this.focus.y, zoom: this.cameras.main.zoom };
+      this.goal.x = this.focus.x;
+      this.goal.y = this.focus.y;
+    });
+
+    input.on('pointermove', (pointer) => {
+      if (pointer.wasTouch || !this._drag || !pointer.isDown) return;
+      const d = this._drag;
+      this.goal.x = d.gx - (pointer.x - d.px) / d.zoom;
+      this.goal.y = d.gy - (pointer.y - d.py) / d.zoom;
+    });
+
+    input.on('pointerup', (pointer, over) => {
+      this._drag = null;
+      if (this._gesture) return;                       // end of a pan / pinch with fingers, not a tap
+      if (over && over.length) return;                 // a castle was clicked, not the ground
+      if (pointer.getDistance() >= (pointer.wasTouch ? 14 : 6)) return; // it was a drag, not a tap
+      const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
+      this.marker = { x: wp.x, y: wp.y };
+      this.bridge.onTerrainTap({ screenX: pointer.x / DPR, screenY: pointer.y / DPR, worldX: wp.x, worldY: wp.y });
+    });
+
+    input.on('wheel', (pointer, over, dx, dy) => this.zoomBy(dy < 0 ? 1.2 : 0.82));
+
+    this._bindTouch();
+  }
+
+  // One finger = pan, two fingers = pinch zoom (the point between the fingers stays under them).
+  _bindTouch() {
+    const el = this.game.canvas;
+    const pts = new Map(); // pointerId -> {x, y} in CSS pixels, relative to the canvas
+    let pan = null, pinch = null, clearTimer = null;
+    const at = (ev) => { const r = el.getBoundingClientRect(); return { x: ev.clientX - r.left, y: ev.clientY - r.top }; };
+    const centre = () => { const r = el.getBoundingClientRect(); return { x: r.width / 2, y: r.height / 2 }; };
+    const two = () => { const [a, b] = [...pts.values()]; return { mx: (a.x + b.x) / 2, my: (a.y + b.y) / 2, d: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) }; };
+    const startPan = () => { const [p] = [...pts.values()]; pan = { x: p.x, y: p.y, fx: this.focus.x, fy: this.focus.y }; };
+    const set = (x, y) => { this.goal.x = this.focus.x = x; this.goal.y = this.focus.y = y; };
+
+    const down = (ev) => {
+      if (ev.pointerType !== 'touch') return;
+      clearTimeout(clearTimer);
+      pts.set(ev.pointerId, at(ev));
+      try { el.setPointerCapture(ev.pointerId); } catch { /* not needed */ }
+      if (pts.size === 1) startPan();
+      else if (pts.size === 2) {
+        this._gesture = true;
+        const t = two(), c = centre(), z = this.focus.zoom;
+        pinch = { d: t.d, z, wx: this.focus.x + (t.mx - c.x) / z, wy: this.focus.y + (t.my - c.y) / z };
+        pan = null;
+      }
+    };
+    const move = (ev) => {
+      if (ev.pointerType !== 'touch' || !pts.has(ev.pointerId)) return;
+      pts.set(ev.pointerId, at(ev));
+      if (pts.size === 1 && pan) {
+        const p = pts.get(ev.pointerId);
+        if (Math.hypot(p.x - pan.x, p.y - pan.y) > 8) this._gesture = true; // moved: not a tap
+        set(pan.fx - (p.x - pan.x) / this.focus.zoom, pan.fy - (p.y - pan.y) / this.focus.zoom);
+      } else if (pts.size === 2 && pinch) {
+        const t = two(), c = centre();
+        const z = Phaser.Math.Clamp(pinch.z * (t.d / pinch.d), MIN_ZOOM, MAX_ZOOM);
+        this.goal.zoom = this.focus.zoom = z;
+        set(pinch.wx - (t.mx - c.x) / z, pinch.wy - (t.my - c.y) / z);
+      }
+      ev.preventDefault();
+    };
+    const up = (ev) => {
+      if (ev.pointerType !== 'touch') return;
+      pts.delete(ev.pointerId);
+      if (pts.size === 1) { pinch = null; startPan(); }     // one finger left after a pinch: carry on panning from here
+      if (pts.size === 0) {
+        pan = null; pinch = null;
+        // Phaser handles its own pointerup a frame later: keep the flag until then
+        clearTimer = setTimeout(() => { this._gesture = false; }, 150);
+      }
+    };
+    el.addEventListener('pointerdown', down);
+    el.addEventListener('pointermove', move, { passive: false });
+    el.addEventListener('pointerup', up);
+    el.addEventListener('pointercancel', up);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      clearTimeout(clearTimer);
+      for (const [n, f] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]]) el.removeEventListener(n, f);
+    });
+  }
+
+  /**
+   * Slow device? After a short warm-up, if the frame rate stays below ~40 fps for 3 checks in a row,
+   * draw the map at a lower pixel density (smaller canvas = much cheaper on the GPU). Steps 2 -> 1.5 -> 1.
+   * Remembered in localStorage so the next visit starts at the good setting.
+   */
+  _checkPerf(delta) {
+    this._perfAge = (this._perfAge || 0) + delta;
+    this._perfClock = (this._perfClock || 0) + delta;
+    if (this._perfAge < 8000 || this._perfClock < 1000) return; // let textures load first
+    this._perfClock = 0;
+    if (DPR <= 1) return;
+    if (this.game.loop.actualFps < 40) this._lowCount = (this._lowCount || 0) + 1; else this._lowCount = 0;
+    if (this._lowCount >= 3) {
+      this._lowCount = 0;
+      this._perfAge = 5000; // wait ~3 s before judging again
+      this.bridge.onLowFps();
+    }
+  }
+
+  // ---- per frame ------------------------------------------------------------
+
+  update(time, delta) {
+    const cam = this.cameras.main;
+
+    // Smooth camera (same feel as the old 0.1 lerp, but independent of frame rate).
+    const k = Math.min(1, 1 - Math.pow(0.9, delta / 16.667));
+    this.focus.x += (this.goal.x - this.focus.x) * k;
+    this.focus.y += (this.goal.y - this.focus.y) * k;
+    this.focus.zoom += (this.goal.zoom - this.focus.zoom) * k;
+    this.dpr = DPR;
+    cam.setZoom(this.focus.zoom * DPR);
+    cam.centerOn(this.focus.x, this.focus.y);
+
+    this._checkPerf(delta);
+    if (this.map) this.map.update();                   // streams terrain tiles in/out
+    this._drawOverlay();
+    this._reportView(time);
+  }
+
+  _dashed(g, x1, y1, x2, y2, dash) {
+    const len = Math.hypot(x2 - x1, y2 - y1);
+    if (len < 1) return;
+    const n = Math.ceil(len / (dash * 2));
+    if (n > 300) { g.lineBetween(x1, y1, x2, y2); return; }
+    const ux = (x2 - x1) / len;
+    const uy = (y2 - y1) / len;
+    for (let i = 0; i < n; i++) {
+      const a = i * dash * 2;
+      const b = Math.min(a + dash, len);
+      g.lineBetween(x1 + ux * a, y1 + uy * a, x1 + ux * b, y1 + uy * b);
+    }
+  }
+
+  // Marches and the target marker. Sizes are divided by zoom so they keep the
+  // same size on screen at every zoom level.
+  _drawOverlay() {
+    const g = this.overlay;
+    const z = this.focus.zoom;
+    g.clear();
+
+    for (const m of this.bridge.getMarches()) {
+      g.lineStyle(2 / z, 0xf0c95a, 0.7);
+      this._dashed(g, m.originX, m.originY, m.x, m.y, 4 / z);
+      g.fillStyle(0xf0c95a, 1);
+      g.fillCircle(m.x, m.y, 7 / z);
+      g.fillStyle(0x0a0d14, 1);
+      g.fillCircle(m.x, m.y, 4 / z);
+    }
+
+    // Armies on the road: against NPC camps, against castles and the rally armies of the alliance (positions come from the server's times).
+    // Each army is drawn as a few little soldiers walking in a column along the path.
+    const ex = this.bridge.getExpeditions();
+    for (const e of ex.list) {
+      const t = Date.now() + ex.offset;
+      const a = this.map.tileToWorld(e.from.tileX, e.from.tileY);
+      const b = this.map.tileToWorld(e.to.tileX, e.to.tileY);
+      const oneWay = Math.max(1, e.returnAt - e.arriveAt);
+      const out = t < e.arriveAt;
+      if (!out && (e.stays || t >= e.returnAt)) continue; // it stays in the tower / it is home
+      const f = Phaser.Math.Clamp(out ? 1 - (e.arriveAt - t) / oneWay : (t - e.arriveAt) / oneWay, 0, 1);
+      const p = out ? { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } : { x: b.x + (a.x - b.x) * f, y: b.y + (a.y - b.y) * f };
+      const color = out ? (e.rally ? 0xff9f43 : 0xe8574a) : (e.win ? 0x7bd88f : 0xb0b6c0);
+      g.lineStyle(2 / z, color, 0.55);
+      this._dashed(g, a.x, a.y, b.x, b.y, 4 / z);
+      const dx = (out ? b.x - a.x : a.x - b.x), dy = (out ? b.y - a.y : a.y - b.y), len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      const size = Object.values(e.troops || {}).reduce((s, n) => s + n, 0) || e.size || 1;
+      const count = Math.max(3, Math.min(7, 2 + Math.floor(Math.log10(size + 1) * 1.6)));
+      const time = Date.now();
+      for (let i = count - 1; i >= 0; i--) {
+        const back = i * 12 / z, side = (i === 0 ? 0 : (i % 2 ? 1 : -1) * 5 / z), bob = Math.sin(time / 130 + i * 1.7) * 1.6 / z;
+        const fx = p.x - ux * back - uy * side, fy = p.y - uy * back + ux * side + bob;
+        g.fillStyle(0x0a0d14, 0.35); g.fillEllipse(fx, fy + 4.5 / z, 8 / z, 3 / z);          // shadow
+        g.lineStyle(1.6 / z, 0x2b2118, 1); g.lineBetween(fx + ux * 5 / z, fy + uy * 5 / z - 4 / z, fx + ux * 5 / z, fy + uy * 5 / z + 4 / z); // spear
+        g.fillStyle(color, 1); g.fillRoundedRect(fx - 2.6 / z, fy - 2 / z, 5.2 / z, 6.5 / z, 1.5 / z); // body in the army's colour
+        g.fillStyle(0xf1d3b0, 1); g.fillCircle(fx, fy - 4 / z, 2.3 / z);                      // head
+        g.fillStyle(0x3a3f4a, 1); g.fillRect(fx - 2.6 / z, fy - 5.6 / z, 5.2 / z, 1.5 / z);     // helmet band
+      }
+      g.fillStyle(color, 1); g.fillTriangle(p.x + ux * 9 / z, p.y + uy * 9 / z - 10 / z, p.x + ux * 9 / z, p.y + uy * 9 / z - 4 / z, p.x + ux * 15 / z, p.y + uy * 9 / z - 7 / z); // banner
+      g.lineStyle(1.4 / z, 0x2b2118, 1); g.lineBetween(p.x + ux * 9 / z, p.y + uy * 9 / z - 11 / z, p.x + ux * 9 / z, p.y + uy * 9 / z);
+    }
+
+    if (this.marker) {
+      const { x, y } = this.marker;
+      g.lineStyle(2.5 / z, 0xf0c95a, 1);
+      g.strokeCircle(x, y, 12 / z);
+      g.lineBetween(x - 18 / z, y, x + 18 / z, y);
+      g.lineBetween(x, y - 18 / z, x, y + 18 / z);
+    }
+  }
+
+  // Tells React which tile / territory is in the middle of the screen (4x per second).
+  _reportView(time) {
+    if (!this.map || time - this._viewT < 250) return;
+    this._viewT = time;
+    const tile = this.map.worldToTile(this.focus.x, this.focus.y);
+    const tx = Math.round(tile.x);
+    const ty = Math.round(tile.y);
+    this.bridge.onView({ tileX: tx, tileY: ty, territory: this.map.territoryAt(tx, ty) });
+  }
+}
+
+function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onCastleSelect, onCampSelect, onOpenCity, onNotice, onAuthLost, marches, onAddMarch, expeds, expOffset }) {
+  const hostRef = useRef(null);
+  const radarRef = useRef(null);
+  const gameRef = useRef(null);
+  const sceneRef = useRef(null);
+  const sleptRef = useRef(false);
+  const pendingConquestRef = useRef(null);
+  const fitRef = useRef(null);
+  const marchesRef = useRef(marches);
+  const activeRef = useRef(active);
+  const cbRef = useRef({});
+  const lastCultureRef = useRef(culture);
+
+  const [mapReady, setMapReady] = useState(false);
+  const [error, setError] = useState("");
+  const [view, setView] = useState({ tileX: 0, tileY: 0, territory: 255 });
+  const [actionPop, setActionPop] = useState(null);
+  const [online, setOnline] = useState(false);
+  const showFps = useRef(new URLSearchParams(window.location.search).has('fps')).current; // add ?fps to the address
+  const [fps, setFps] = useState("");
+
+  // Always-fresh copies for the Phaser side (which is created only once).
+  marchesRef.current = marches;
+  const expRef = useRef({ list: [], offset: 0 });
+  expRef.current = { list: expeds || [], offset: expOffset || 0 };
+  activeRef.current = active;
+  cbRef.current = { onJoin, onCastleSelect, onCampSelect, onOpenCity, onNotice, onAuthLost, onProvinceSelect };
+
+  // Province Conquest: gold rings on open provinces, the owner's tag on finished ones.
+  useEffect(() => {
+    const states = conquest && conquest.provinces ? new Map(conquest.provinces.map((x) => [x.id, { state: x.state, holderTag: x.holder && x.holder.tag, ownerTag: x.owner && x.owner.tag }])) : null;
+    pendingConquestRef.current = states;
+    const sc = sceneRef.current;
+    if (sc) { sc.pendingConquest = states; if (sc.provinces && sc.provinces.setConquest) sc.provinces.setConquest(states); }
+  }, [conquest]);
+
+  // Create the Phaser game once; destroy it when the component goes away.
+  useEffect(() => {
+    const bridge = {
+      getMarches: () => marchesRef.current,
+      getExpeditions: () => expRef.current,
+      onLowFps: () => {
+        if (DPR <= 1) return;
+        DPR = Math.max(1, DPR - 0.5);
+        try { localStorage.setItem('kingdoms.dpr', String(DPR)); } catch { /* storage blocked */ }
+        if (gameRef.current) gameRef.current.scale.setZoom(1 / DPR);
+        if (fitRef.current) fitRef.current();
+      },
+      onCampSelect: (camp, extra) => { sound.playClick(); cbRef.current.onCampSelect(camp, extra); },
+      onProvinceSelect: (prov) => { sound.playClick(); if (cbRef.current.onProvinceSelect) cbRef.current.onProvinceSelect(prov); },
+      getCivId: () => CULTURE_TO_CIV[lastCultureRef.current],
+      onAuthLost: () => { if (cbRef.current.onAuthLost) cbRef.current.onAuthLost(); },
+      onMapReady: () => setMapReady(true),
+      onError: (err) => setError(String((err && err.message) || err)),
+      onView: (v) => setView((p) => (p.tileX === v.tileX && p.tileY === v.tileY && p.territory === v.territory ? p : v)),
+      onTerrainTap: (tap) => { setActionPop(tap); sound.playClick(); },
+      onJoin: (session) => {
+        const c = CIV_TO_CULTURE[session.civ.id];
+        if (c) {
+          lastCultureRef.current = c;      // the camera is already on the castle: don't fly to the capital
+          cbRef.current.onJoin(c, session.player, !!session.online);
+        }
+        setOnline(!!session.online);
+      },
+      onNotice: (msg) => { if (cbRef.current.onNotice) cbRef.current.onNotice(msg); },
+      onCastleSelect: (castle) => {
+        sound.playClick();
+        if (castle.isPlayer) {
+          const sc = sceneRef.current, cam = sc && sc.cameras.main;
+          const origin = cam ? { x: (castle.worldX - cam.worldView.x) * cam.zoom / DPR, y: (castle.worldY - cam.worldView.y) * cam.zoom / DPR } : undefined;
+          cbRef.current.onOpenCity(origin);
+        }
+        else cbRef.current.onCastleSelect(castle);
+      },
+    };
+
+    const scene = new WorldScene(bridge);
+    scene.pendingConquest = pendingConquestRef.current;
+    const game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: hostRef.current,
+      backgroundColor: '#060a0f',
+      // NONE + zoom 1/DPR: the canvas has DPR x the pixels of its CSS box (sharp on phones); fit() keeps it the size of the host.
+      scale: { mode: Phaser.Scale.NONE, width: Math.round((hostRef.current.clientWidth || window.innerWidth) * DPR), height: Math.round((hostRef.current.clientHeight || window.innerHeight) * DPR), zoom: 1 / DPR },
+      render: { antialias: true, antialiasGL: false, pixelArt: false, powerPreference: 'high-performance' }, // antialiasGL:false = no MSAA, lighter on the GPU
+      scene: [scene],
+    });
+    sceneRef.current = scene;
+    gameRef.current = game;
+
+    // The stage can change size without a window resize (HUD wraps, rotation...).
+    const fit = () => {
+      const el = hostRef.current;
+      if (!el || !el.clientWidth || !el.clientHeight) return;
+      const W = Math.round(el.clientWidth * DPR), H = Math.round(el.clientHeight * DPR);
+      if (game.scale.width !== W || game.scale.height !== H) game.scale.resize(W, H);
+    };
+    fitRef.current = fit;
+    const ro = new ResizeObserver(fit);
+    ro.observe(hostRef.current);
+
+    return () => {
+      ro.disconnect();
+      if (scene.session && scene.session.close) scene.session.close();
+      game.destroy(true);
+      gameRef.current = null;
+      sceneRef.current = null;
+    };
+  }, []);
+
+  // Hidden (City view) -> stop rendering to save battery; visible again -> resume.
+  useEffect(() => {
+    const game = gameRef.current;
+    if (!game) return;
+    if (!active) {
+      game.loop.sleep();
+      sleptRef.current = true;
+    } else if (sleptRef.current) {
+      sleptRef.current = false;
+      game.loop.wake();
+      if (fitRef.current) fitRef.current();
+    }
+  }, [active]);
+
+  // Optional frame-rate readout (open the game with ?fps in the address).
+  useEffect(() => {
+    if (!showFps) return;
+    const iv = setInterval(() => {
+      const gm = gameRef.current;
+      const sc = sceneRef.current;
+      if (gm && sc) setFps("fps " + Math.round(gm.loop.actualFps) + " · objects drawn " + (sc.map ? sc.map.visibleObjectCount() : 0));
+    }, 500);
+    return () => clearInterval(iv);
+  }, []);
+
+  // Culture tab changed by the player -> fly to that territory.
+  useEffect(() => {
+    if (culture === lastCultureRef.current) return;
+    lastCultureRef.current = culture;
+    const scene = sceneRef.current;
+    const cap = CAPITALS[culture];
+    if (!scene || !cap) return;
+    scene.flyTo(cap.x, cap.y, 0.32);
+    if (activeRef.current) sound.playFly();
+  }, [culture]);
+
+  // Radar (10 fps): minimap image + camera rectangle + castle dots.
+  useEffect(() => {
+    if (!active || !mapReady) return;
+    const mini = new Image();
+    mini.src = '/minimap.png';
+    let raf = 0;
+    let last = 0;
+    const draw = (ts) => {
+      raf = requestAnimationFrame(draw);
+      if (ts - last < 100) return;
+      last = ts;
+      const scene = sceneRef.current;
+      const radar = radarRef.current;
+      if (!scene || !scene.map || !radar) return;
+      const ctx = radar.getContext('2d');
+      const rw = radar.clientWidth;
+      const rh = radar.clientHeight;
+      if (radar.width !== rw) radar.width = rw;
+      if (radar.height !== rh) radar.height = rh;
+      ctx.clearRect(0, 0, rw, rh);
+
+      const t = scene.map.manifest.terrain;
+      const W = t.worldSize.width;
+      const H = t.worldSize.height;
+      if (mini.complete && mini.naturalWidth > 0) ctx.drawImage(mini, 0, 0, rw, rh);
+
+      // Castles
+      if (scene.session) {
+        for (const c of scene.session.layer.getCastles()) {
+          const civ = civById(c.civId);
+          const cx = ((c.worldX - t.origin.x) / W) * rw;
+          const cy = ((c.worldY - t.origin.y) / H) * rh;
+          ctx.fillStyle = c.isPlayer ? '#ffd34d' : cssHex(civ ? civ.color : 0xffffff);
+          ctx.beginPath();
+          ctx.arc(cx, cy, c.isPlayer ? 4 : 2.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (c.isPlayer) { ctx.strokeStyle = '#000'; ctx.lineWidth = 1; ctx.stroke(); }
+        }
+      }
+
+      // NPC camps (red squares)
+      if (scene.session && scene.session.campLayer) {
+        ctx.fillStyle = '#e8574a';
+        for (const c of scene.session.campLayer.getCamps()) {
+          const cx = ((c.worldX - t.origin.x) / W) * rw;
+          const cy = ((c.worldY - t.origin.y) / H) * rh;
+          ctx.fillRect(cx - 2, cy - 2, 4, 4);
+        }
+      }
+
+      // Camera rectangle
+      const v = scene.cameras.main.worldView;
+      ctx.strokeStyle = '#fff';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(((v.x - t.origin.x) / W) * rw, ((v.y - t.origin.y) / H) * rh, (v.width / W) * rw, (v.height / H) * rh);
+    };
+    raf = requestAnimationFrame(draw);
+    return () => cancelAnimationFrame(raf);
+  }, [active, mapReady]);
+
+  const zoomIn = () => { const s = sceneRef.current; if (s) s.zoomBy(1.3); sound.playClick(); };
+  const zoomOut = () => { const s = sceneRef.current; if (s) s.zoomBy(0.75); sound.playClick(); };
+  const resetCamera = () => {
+    const s = sceneRef.current;
+    if (!s) return;
+    const p = s.session && s.session.player;
+    if (p) s.flyTo(p.worldX, p.worldY - 120, 0.45);
+    else if (CAPITALS[culture]) s.flyTo(CAPITALS[culture].x, CAPITALS[culture].y, 0.28);
+    sound.playFly();
+  };
+
+  // Minimap click teleport
+  const handleRadarClick = (ev) => {
+    const s = sceneRef.current;
+    if (!s || !s.map) return;
+    const rect = radarRef.current.getBoundingClientRect();
+    const t = s.map.manifest.terrain;
+    s.flyTo(
+      t.origin.x + ((ev.clientX - rect.left) / rect.width) * t.worldSize.width,
+      t.origin.y + ((ev.clientY - rect.top) / rect.height) * t.worldSize.height
+    );
+    sound.playFly();
+  };
+
+  // Map tile under a tap (world pixels are meaningless to players).
+  const tapTile = (pop) => {
+    const m = sceneRef.current && sceneRef.current.map;
+    return m ? m.worldToTile(pop.worldX, pop.worldY) : { x: 0, y: 0 };
+  };
+
+  // Scouts leave from the player's castle (or the culture's capital before joining).
+  const dispatchScout = () => {
+    if (!actionPop) return;
+    const s = sceneRef.current;
+    const p = s && s.session && s.session.player;
+    const cap = CAPITALS[culture];
+    const ox = p ? p.worldX : cap.x;
+    const oy = p ? p.worldY : cap.y;
+    onAddMarch({
+      id: Date.now(),
+      title: "Scout to (" + Math.round(tapTile(actionPop).x) + ", " + Math.round(tapTile(actionPop).y) + ")",
+      originX: ox,
+      originY: oy,
+      x: ox,
+      y: oy,
+      targetX: actionPop.worldX,
+      targetY: actionPop.worldY,
+      speed: 300,
+      timeLeft: 12
+    });
+    setActionPop(null);
+    if (s) s.clearMarker();
+    sound.playUpgrade();
+  };
+
+  const terr = view.territory === 255 ? null : civByTerritory(view.territory);
+
+  return e("div", { className: "world-map-wrap", style: active ? undefined : { visibility: "hidden", pointerEvents: "none" } },
+    e("div", { className: "phaser-host", ref: hostRef }),
+
+    !mapReady && !error && e("div", { className: "world-loading" }, "Loading baked isometric world & objects..."),
+    error && e("div", { className: "world-loading", style: { color: "#f08a8a" } }, "Couldn't start the world: " + error),
+
+    // Minimap Radar
+    e("div", { className: "minimap-radar", onClick: handleRadarClick },
+      e("canvas", { ref: radarRef }),
+      e("div", { className: "minimap-label" }, "WORLD RADAR")),
+
+    // World Map Controls
+    e("div", { className: "world-controls" },
+      e("button", { className: "world-btn", onClick: zoomIn, "aria-label": "Zoom in" }, Icon("plus")),
+      e("button", { className: "world-btn", onClick: zoomOut, "aria-label": "Zoom out" }, Icon("minus")),
+      e("button", { className: "world-btn", onClick: resetCamera, "aria-label": "Center my castle" }, Icon("locate"))),
+
+    // Territory Info HUD (territory under the middle of the screen)
+    e("div", { className: "territory-hud" },
+      e("span", { className: "territory-dot", style: { background: terr ? cssHex(terr.color) : "#8a94a3" } }),
+      terr ? terr.name : "Neutral Territory",
+      e("span", { style: { opacity: 0.6 } }, "· Tile: " + view.tileX + ", " + view.tileY),
+      online && e("span", { style: { color: "#6fe3a1", fontWeight: 700 } }, "· ONLINE")),
+
+    showFps && e("div", { style: { position: "absolute", left: 6, top: 6, zIndex: 5, padding: "2px 6px", background: "rgba(0,0,0,.65)", color: "#7cfc9a", font: "12px monospace", pointerEvents: "none" } }, fps),
+
+    // Action popup on map click
+    actionPop && e("div", { className: "action-target-pop", style: { left: actionPop.screenX + "px", top: actionPop.screenY + "px" } },
+      e("b", null, "Uncharted Terrain"),
+      e("span", { className: "coord" }, "Tile " + Math.round(tapTile(actionPop).x) + ", " + Math.round(tapTile(actionPop).y)),
+      e("button", { className: "march-btn", onClick: dispatchScout }, Icon("sword"), "Dispatch Scout"),
+      e("button", { className: "action-btn secondary", style: { padding: "4px", fontSize: "10px" }, onClick: () => { setActionPop(null); if (sceneRef.current) sceneRef.current.clearMarker(); } }, "Cancel"))
+  );
+}
+
+// ==========================================
+// ROOT APP COMPONENT
+// ==========================================
+function App({ account, onLogout, onAuthLost }) {
+  // The civilization is chosen once at the first login and never changes (server-side rule too).
+  const culture = account.save.culture;
+  const [viewMode, setViewMode] = useState("world"); // "city" or "world"
+  const [selectedId, setSelectedId] = useState(null);
+  const [mailOpen, setMailOpen] = useState(false);
+  const [allyOpen, setAllyOpen] = useState(false);       // alliance sheet (members, rallies)
+  const [eventsHubOpen, setEventsHubOpen] = useState(false); // the events page (round button under the resources)
+  const [eventsOpen, setEventsOpen] = useState(false);   // the two individual events of days 1-3
+  const [conquestOpen, setConquestOpen] = useState(false); // Province Conquest sheet
+  const [conquestInitial, setConquestInitial] = useState(null); // province tapped on the map
+  const [conquestSum, setConquestSum] = useState(null);
+  const [elephantOpen, setElephantOpen] = useState(false); // the alliance hunt (War Elephant)
+  const [elephantSum, setElephantSum] = useState(null);    // GET /alliance/elephant answer (+ _at), for the card under the HUD
+  const [eventsSum, setEventsSum] = useState(null);      // GET /events answer, for the strip under the HUD
+  const [allyBadge, setAllyBadge] = useState(0);         // join requests + rallies you have not joined
+  const [socialTick, setSocialTick] = useState(0);       // +1 on every live alliance / rally / event message
+  const [rallyReports, setRallyReports] = useState(null);
+  const [mailTab, setMailTab] = useState("report");   // report | letter | chat
+  const [mailFocus, setMailFocus] = useState(null);   // report to open straight away
+  const [mailUnread, setMailUnread] = useState({ report: 0, letter: 0 });
+  const [mailTick, setMailTick] = useState(0);        // bumps when a new letter/report arrives while the panel is open
+  const [guideOpen, setGuideOpen] = useState(false);
+  const [battleCfg, setBattleCfg] = useState(null);
+  const [storageOpen, setStorageOpen] = useState(false);
+  const [battleOpen, setBattleOpen] = useState(false);
+  const [ranksOpen, setRanksOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [soundEnabled, setSoundEnabled] = useState(() => !(account.save.settings && account.save.settings.sound === false));
+  const [toast, setToast] = useState("");
+  const [hintVisible, setHintVisible] = useState(true);
+  const [pops, setPops] = useState([]);
+  const [mapH, setMapH] = useState(600);
+  const [marches, setMarches] = useState(() => account.save.marches || []);
+
+  const toastTimer = useRef(null), scrollerRef = useRef(null), stageRef = useRef(null), popId = useRef(0);
+
+  // Buildings, resources and army start from what the SERVER saved for this account
+  // (first time ever: the starting values). Nothing is kept in the browser anymore.
+  const [bByC, setBByC] = useState(() => {
+    const m = {};
+    const initData = window.__BUILDINGS__ || {};
+    CULTURE_ORDER.forEach((c) => {
+      m[c] = (initData[c] || []).map((b) => ({ ...b, stored: 0, readyAt: 0 }));
+    });
+    const saved = account.save.buildings && account.save.buildings[culture];
+    if (saved && saved.length) {
+      const byId = new Map(saved.map((b) => [b.id, b]));
+      // saved progress (level, stored ...) on top of the current building list
+      m[culture] = m[culture].length ? m[culture].map((d) => (byId.has(d.id) ? { ...d, ...byId.get(d.id) } : d)) : saved;
+    }
+    return m;
+  });
+
+  const [rByC, setRByC] = useState(() => {
+    const m = {};
+    CULTURE_ORDER.forEach((c) => { m[c] = { food: 120, wood: 150, stone: 100, iron: 50, coin: 250 }; });
+    const saved = account.save.resources && account.save.resources[culture];
+    if (saved) m[culture] = { ...m[culture], ...saved };
+    return m;
+  });
+
+  // Troops: { troops: {culture: {troopId: count}}, queue: {culture: [{id, troopId, count, endsAt}]} }
+  const [army, setArmy] = useState(() => {
+    const a = account.save.army;
+    return a && a.troops && a.queue ? { troops: a.troops, queue: a.queue } : { troops: {}, queue: {} };
+  });
+  // (finished training batches / upgrades are applied by the SERVER; the tick below asks for the new state when one is due)
+
+  useEffect(() => { sound.enabled = soundEnabled; }, [soundEnabled]);
+
+  const themes = window.__THEMES__ || {};
+  const theme = themes[culture] || {
+    name: "Persian", kingdomName: "The Persian Empire", panel: "#14233a", panelDeep: "#0d1a2b",
+    ink: "#eef2f8", inkSoft: "#9bb0c8", accent: "#21879e", accent2: "#155f72", highlight: "#f0c95a",
+    border: "#2a405c", plateBg1: "#f2ead4", plateBg2: "#e0d3b0", plateBorder: "#1f6f86",
+    plateInk: "#1f2a3a", plateSub: "#8a6a1f", plateFont: "'Cinzel', serif", plateRadius: "2px",
+    resourceNames: { food: "Grain", wood: "Timber", stone: "Stone", iron: "Iron" },
+    labels: {}
+  };
+
+  const buildings = bByC[culture] || [];
+  const resources = rByC[culture] || { food: 0, wood: 0, stone: 0, iron: 0, coin: 0 };
+  const selected = buildings.find((b) => b.id === selectedId) || null;
+  const available = { ...resources };
+  for (const b of buildings) if (b.produces) available[b.produces] = (available[b.produces] || 0) + Math.floor(b.stored || 0);
+  const hallLevel = (buildings.find((b) => b.id === "main_hall") || { level: 1 }).level;
+
+  const vars = {
+    "--panel-color": theme.panel, "--paneldeep-color": theme.panelDeep, "--ink-color": theme.ink, "--inksoft-color": theme.inkSoft,
+    "--accent-color": theme.accent, "--accent2-color": theme.accent2, "--highlight-color": theme.highlight, "--border-color": theme.border,
+    "--plate-bg1": theme.plateBg1, "--plate-bg2": theme.plateBg2, "--plate-border": theme.plateBorder, "--plate-ink": theme.plateInk,
+    "--plate-sub": theme.plateSub, "--plate-font": theme.plateFont, "--plate-radius": theme.plateRadius
+  };
+
+  const showToast = useCallback((msg) => {
+    setToast(msg);
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(""), 2200);
+  }, []);
+
+  // ===== SAVE TO THE SERVER =====
+  // Autosave every 30 s, shortly after important actions (collect / upgrade / train),
+  // and when the tab is hidden or closed. The server rejects an old tab that would
+  // overwrite newer progress (version check) -> the "opened elsewhere" screen below.
+  const [saveState, setSaveState] = useState("saved"); // saved | saving | error
+  const [conflict, setConflict] = useState(false);
+  const [conflictMsg, setConflictMsg] = useState("");
+  const snapRef = useRef(null);
+  snapRef.current = { bByC, rByC, army, marches, soundEnabled };
+  const verRef = useRef(account.save.version);
+  const lastRaidRef = useRef(0);    // when our castle was last attacked (the save version changes without our own save)
+  const revRef = useRef(0);        // counts changes of the game state
+  const savedRevRef = useRef(1);   // last change that reached the server (1 = the mount itself is not a change)
+  const inflightRef = useRef(false);
+  const againRef = useRef(false);
+  const stoppedRef = useRef(false);
+  const flushedRef = useRef(false);
+  const soonTimer = useRef(null);
+  const errShownRef = useRef(false);
+
+  useEffect(() => { revRef.current++; }, [marches, soundEnabled]);
+
+  // Live messages from the server: admin messages, "an admin changed your data", account opened elsewhere
+  useEffect(() => {
+    const onSrv = (ev) => {
+      const m = ev.detail || {};
+      if (m.type === "admin_message") showToast("Admin: " + m.text);
+      else if (m.type === "save_changed") { stoppedRef.current = true; setConflictMsg("An admin changed your account data. Reload to continue with the updated data."); setConflict(true); }
+      else if (m.type === "replaced") { stoppedRef.current = true; setConflictMsg(""); setConflict(true); }
+    };
+    window.addEventListener("kingdoms:server", onSrv);
+    return () => window.removeEventListener("kingdoms:server", onSrv);
+  }, [showToast]);
+
+  const buildSave = useCallback(() => {
+    const s = snapRef.current, c = culture;
+    // only marches + settings: buildings, resources and army belong to the server
+    return {
+      marches: s.marches,
+      settings: { sound: s.soundEnabled },
+    };
+  }, [culture]);
+
+  const saveNow = useCallback(async () => {
+    if (stoppedRef.current) return;
+    if (inflightRef.current) { againRef.current = true; return; }
+    if (revRef.current === savedRevRef.current) return; // nothing new
+    inflightRef.current = true;
+    const myRev = revRef.current;
+    setSaveState("saving");
+    try {
+      const res = await api.putSave(buildSave(), verRef.current);
+      verRef.current = res.version;
+      savedRevRef.current = myRev;
+      errShownRef.current = false;
+      setSaveState("saved");
+    } catch (err) {
+      if (err.status === 409 && err.data && err.data.code === "stale") {
+        // our castle was just attacked: the raid handler is catching up with the server's new version, save again soon
+        if (Date.now() - lastRaidRef.current < 15000) setTimeout(saveNow, 1500);
+        else { stoppedRef.current = true; setConflict(true); }
+      }
+      else if (err.status === 401) { stoppedRef.current = true; onAuthLost(); }
+      else {
+        setSaveState("error");
+        if (!errShownRef.current) { errShownRef.current = true; showToast("Cannot save right now - will keep trying"); }
+      }
+    } finally {
+      inflightRef.current = false;
+      if (againRef.current && !stoppedRef.current) { againRef.current = false; saveNow(); }
+    }
+  }, [buildSave, onAuthLost]);
+
+  const saveSoon = useCallback(() => {
+    clearTimeout(soonTimer.current);
+    soonTimer.current = setTimeout(saveNow, 1500);
+  }, [saveNow]);
+
+  useEffect(() => {
+    const iv = setInterval(saveNow, 30000);
+    return () => clearInterval(iv);
+  }, [saveNow]);
+
+  useEffect(() => {
+    // Tab hidden / page closing: send the save in a request that survives the page.
+    const flush = () => {
+      if (stoppedRef.current || inflightRef.current || revRef.current === savedRevRef.current) return;
+      flushedRef.current = true;
+      api.flushSave({ ...buildSave(), baseVersion: verRef.current });
+    };
+    // Back on the tab: find out whether that flush reached the server (it changes the version by +1).
+    const reconcile = async () => {
+      if (!flushedRef.current || stoppedRef.current) return;
+      flushedRef.current = false;
+      try {
+        const { save } = await api.getSave();
+        if (save.version === verRef.current + 1) { verRef.current = save.version; savedRevRef.current = revRef.current; }
+        else if (save.version !== verRef.current) { stoppedRef.current = true; setConflict(true); }
+      } catch (err) { if (err.status === 401) onAuthLost(); }
+    };
+    const onVis = () => (document.visibilityState === "hidden" ? flush() : reconcile());
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", flush);
+    return () => { document.removeEventListener("visibilitychange", onVis); window.removeEventListener("pagehide", flush); };
+  }, [buildSave, onAuthLost]);
+
+  const logout = async () => {
+    clearTimeout(soonTimer.current);
+    await saveNow();
+    for (let i = 0; i < 30 && inflightRef.current; i++) await new Promise((r) => setTimeout(r, 100));
+    stoppedRef.current = true;
+    onLogout();
+  };
+
+  // ===== NPC CAMPS: attacks are decided by the SERVER =====
+  // The game saves first, then asks the server; the server takes the troops from the saved army and later
+  // hands back survivors + loot. We adopt what it answers (troops, resources, version).
+  const [expeds, setExpeds] = useState([]);
+  const expOffsetRef = useRef(0);               // serverNow - Date.now()
+  const [expOffset, setExpOffset] = useState(0);
+  const [campSel, setCampSel] = useState(null); // { camp, home, rules }
+  const [reports, setReports] = useState(null);
+  const expBusyRef = useRef(false);
+  const lastFetchRef = useRef(0);
+  const serverNow = useCallback(() => Date.now() + expOffsetRef.current, []);
+  useEffect(() => { if (account.state) { expOffsetRef.current = account.state.now - Date.now(); setExpOffset(expOffsetRef.current); } }, []);
+  const syncClock = (now) => { if (now) { expOffsetRef.current = now - Date.now(); setExpOffset(expOffsetRef.current); } };
+
+  const flushSaved = useCallback(async () => {
+    for (let i = 0; i < 50; i++) {
+      if (stoppedRef.current) return false;
+      if (!inflightRef.current && revRef.current === savedRevRef.current) return true;
+      if (!inflightRef.current) await saveNow(); else await new Promise((r) => setTimeout(r, 100));
+    }
+    return false;
+  }, [saveNow]);
+
+  const adoptServer = useCallback((save) => {
+    verRef.current = save.version;
+    setArmy((prev) => ({ ...prev, troops: { ...prev.troops, [culture]: save.troops } }));
+    if (save.resources) setRByC((prev) => ({ ...prev, [culture]: { ...(prev[culture] || {}), ...save.resources } }));
+  }, [culture]);
+
+  // The server's answer to GET /state, /collect, /upgrade, /train: the whole economy (buildings + timers, resources, army).
+  const adoptState = useCallback((st, announce) => {
+    syncClock(st.now);
+    if (!inflightRef.current) verRef.current = st.version;
+    const byId = new Map(st.buildings.map((b) => [b.id, b]));
+    if (announce) {
+      for (const old of (snapRef.current.bByC[culture] || [])) {
+        const nb = byId.get(old.id);
+        if (nb && nb.level > old.level) showToast((theme.labels[old.id] || { name: old.id }).name + " → Level " + nb.level);
+      }
+    }
+    setBByC((prev) => ({ ...prev, [culture]: (prev[culture] || []).map((d) => (byId.has(d.id) ? { ...d, ...byId.get(d.id) } : d)) }));
+    setRByC((prev) => ({ ...prev, [culture]: { ...(prev[culture] || {}), ...st.resources } }));
+    setArmy({ troops: { ...snapRef.current.army.troops, [culture]: (st.army.troops || {})[culture] || {} }, queue: { ...snapRef.current.army.queue, [culture]: (st.army.queue || {})[culture] || [] } });
+  }, [culture, showToast, theme]);
+
+  const refreshBusyRef = useRef(false);
+  const refreshState = useCallback(async () => {
+    if (refreshBusyRef.current || stoppedRef.current) return;
+    refreshBusyRef.current = true;
+    try { adoptState(await api.getState(), true); }
+    catch (err) { if (err.status === 401) onAuthLost(); }
+    finally { refreshBusyRef.current = false; }
+  }, [adoptState, onAuthLost]);
+
+  // every economy action: save pending marches first (so the version matches), ask the server, adopt its answer. One at a time.
+  const econChain = useRef(Promise.resolve());
+  const econ = useCallback((fn) => {
+    const run = econChain.current.then(async () => {
+      if (!(await flushSaved())) throw Object.assign(new Error("Saving… try again in a moment"), { status: 0 });
+      const st = await fn();
+      adoptState(st);
+      return st;
+    });
+    econChain.current = run.catch(() => {});
+    return run;
+  }, [flushSaved, adoptState]);
+
+  const handleApiError = useCallback((err) => {
+    if (err.status === 401) { stoppedRef.current = true; onAuthLost(); }
+    else if (err.status === 409 && err.data && err.data.code === "stale") { stoppedRef.current = true; setConflict(true); }
+    else showToast(err.message || "Something went wrong");
+  }, [onAuthLost, showToast]);
+
+  const refreshExpeds = useCallback(async () => {
+    lastFetchRef.current = Date.now();
+    try { const r = await api.getExpeditions(); syncClock(r.now); setExpeds(r.expeditions); } catch (err) { if (err.status === 401) onAuthLost(); }
+  }, [onAuthLost]);
+
+  const claimHome = useCallback(async () => {
+    if (expBusyRef.current || stoppedRef.current) return;
+    expBusyRef.current = true;
+    try {
+      if (!(await flushSaved())) return;
+      const r = await api.claimExpeditions(verRef.current);
+      syncClock(r.now);
+      if (r.reports.length) {
+        adoptServer(r.save);
+        setReports(r.reports);
+        const won = r.reports.filter((x) => x.win).length;
+        showToast(won ? "Victory! Loot has been added to your storage" : "Your army is back");
+        await refreshExpeds();
+      }
+    } catch (err) { handleApiError(err); } finally { expBusyRef.current = false; }
+  }, [flushSaved, adoptServer, showToast, refreshExpeds, handleApiError]);
+
+  const attackCamp = useCallback(async (camp, troops) => {
+    if (expBusyRef.current) return false;
+    expBusyRef.current = true;
+    try {
+      if (!(await flushSaved())) { showToast("Saving… try again in a moment"); return false; }
+      const r = await api.attackCamp({ campId: camp.id, troops, baseVersion: verRef.current });
+      syncClock(r.now);
+      adoptServer(r.save);
+      setExpeds((prev) => [...prev, r.expedition]);
+      setCampSel(null);
+      showToast("Army sent to " + camp.name);
+      return true;
+    } catch (err) { handleApiError(err); return false; } finally { expBusyRef.current = false; }
+  }, [flushSaved, adoptServer, showToast, handleApiError]);
+
+  // ===== PLAYER VS PLAYER: attack another castle, set the castle defense, get raided =====
+  // A castle attack is instant and decided by the SERVER (like the camps: save first, send the save version, adopt the answer).
+  // The defense formation is kept on the server too; it is checked against the SAVED army, so we save before we open it.
+  const [castleSel, setCastleSel] = useState(null);   // another player's castle that was tapped on the map
+  const [fm, setFm] = useState(null);                 // open formation editor: { mode, config, castle?, initial?, army?, key }
+  const [fmBusy, setFmBusy] = useState(false);
+  const [castleReport, setCastleReport] = useState(null);
+  const [raid, setRaid] = useState(null);             // "your castle was attacked" message from the server
+  const pvpBusyRef = useRef(false);
+  const battleCfgRef = useRef(null);
+
+  const loadBattleConfig = useCallback(async () => {
+    if (!battleCfgRef.current) battleCfgRef.current = await api.getBattleConfig();
+    return battleCfgRef.current;
+  }, []);
+
+  // the battle numbers (caps, bonuses, counters) are needed by the camp sheet and the guide too
+  useEffect(() => { loadBattleConfig().then(setBattleCfg).catch(() => {}); }, [loadBattleConfig]);
+
+  // Letters + reports: unread counter, live notices
+  const openMail = useCallback((tab, focus) => { setMailTab(tab || "report"); setMailFocus(focus || null); setMailOpen(true); setBattleOpen(false); setRaid(null); }, []);
+  useEffect(() => { battleApi.getMail(null, 1).then((r) => setMailUnread(r.unread)).catch(() => {}); }, []);
+  useEffect(() => {
+    const onSrv = (ev) => {
+      const m = ev.detail || {};
+      if (m.type !== "mail" || !m.mail) return;
+      setMailUnread((u) => ({ ...u, [m.mail.kind]: (u[m.mail.kind] || 0) + 1 }));
+      setMailTick((n) => n + 1);
+      if (m.mail.kind === "letter") showToast("New letter from " + (m.mail.fromName || "a player"));
+    };
+    window.addEventListener("kingdoms:server", onSrv);
+    return () => window.removeEventListener("kingdoms:server", onSrv);
+  }, [showToast]);
+
+  // ---- alliances, rallies, events (runtime/ui/SocialUI.js) ----
+  const socialError = useCallback((err) => {
+    if (err.status === 409 && err.data && err.data.code === "stale") { refreshState(); showToast("Your army just changed. Try again."); }
+    else handleApiError(err);
+  }, [handleApiError, refreshState, showToast]);
+
+  // calls that change your troops / resources: save first, send the version, take the server's new numbers
+  const socialCall = useCallback(async (name, body) => {
+    if (!(await flushSaved())) throw Object.assign(new Error("Saving… try again in a moment"), { status: 0 });
+    const r = await socialApi[name]({ ...body, baseVersion: verRef.current });
+    if (r.save && r.save.troops) adoptServer(r.save);
+    return r;
+  }, [flushSaved, adoptServer]);
+
+  // the formation editor for the alliance screens: a rally's battle plan, a tower's defence ({ army, initial, title, subtitle, submitLabel, onSave(layout) })
+  const openCustomFormation = useCallback(async (o) => {
+    try {
+      const config = await loadBattleConfig();
+      setFm({ mode: "custom", config, army: o.army || {}, initial: o.initial || null, title: o.title, subtitle: o.subtitle, submitLabel: o.submitLabel, onSave: o.onSave, key: "c" + Date.now() });
+    } catch (err) { handleApiError(err); }
+  }, [loadBattleConfig, handleApiError]);
+
+  const socialCtx = useMemo(() => {
+    const byLevel = { 1: 10, 2: 22, 3: 45, 4: 90 };
+    const power = (battleCfg && battleCfg.power) || Object.fromEntries(Object.keys(TROOP_BY_ID).map((id) => [id, byLevel[TROOP_BY_ID[id].level] || 10]));
+    return { serverNow, troops: army.troops[culture] || {}, resources, power, call: socialCall, toast: showToast, onError: socialError, refreshKey: socialTick, openFormation: openCustomFormation };
+  }, [serverNow, army, culture, resources, battleCfg, socialCall, showToast, socialError, socialTick, openCustomFormation]);
+
+  const [rallyMarches, setRallyMarches] = useState([]); // armies of the alliance's rallies that are walking (drawn on the map like expeditions)
+  const mapExpeds = useMemo(() => [...expeds, ...rallyMarches], [expeds, rallyMarches]);
+  const refreshSocial = useCallback(async () => {
+    try {
+      const [ev, al] = await Promise.all([socialApi.getEvents(), socialApi.getAlliance()]);
+      setEventsSum(ev);
+      let badge = 0;
+      if (al.alliance) {
+        const rl = await socialApi.getRallies(), tnow = Date.now();
+        const legs = [...(rl.marching || []), ...(rl.recent || [])].filter((r) => r.march || (r.report && r.report.march)).map((r) => {
+          const m = r.march || r.report.march, stays = !!(r.report && r.report.province && r.report.province.captured);
+          return { id: "rally" + r.id, rally: true, from: m.from, to: m.to, arriveAt: m.arriveAt, returnAt: stays ? m.arriveAt + 1 : m.returnAt, stays, win: !!(r.report && r.report.win), size: r.troops || 50, troops: r.army || null };
+        }).filter((x) => x.stays ? tnow < x.arriveAt : tnow < x.returnAt);
+        setRallyMarches(legs);
+        badge += (al.alliance.requests || []).length; badge += rl.rallies.filter((r) => !r.mine && r.target.type !== "elephant").length;
+        try { setElephantSum({ ...(await socialApi.getElephant()).elephant, _at: Date.now() }); } catch { /* the cards just stay as they were */ }
+      } else { setElephantSum(null); setRallyMarches([]); }
+      try { setConquestSum({ ...(await socialApi.getConquest()).conquest, _at: Date.now() }); } catch { /* the card just stays as it was */ }
+      setAllyBadge(badge);
+    } catch (err) { if (err.status === 401) onAuthLost(); }
+  }, [onAuthLost]);
+
+  // the troops and loot of rallies that ended come home like returning expeditions
+  const claimRally = useCallback(async (retry = true) => {
+    if (stoppedRef.current) return;
+    try {
+      if (!(await flushSaved())) return;
+      const r = await socialApi.claimRally(verRef.current);
+      if (r.reports.length || r.returns) { adoptServer(r.save); if (r.reports.length) setRallyReports(r.reports); else showToast("Troops are back from the tower"); }
+    } catch (err) {
+      if (err.status === 409 && err.data && err.data.code === "stale" && retry) { await refreshState(); return claimRally(false); }
+      if (err.status === 401) onAuthLost();
+    }
+  }, [flushSaved, adoptServer, refreshState, onAuthLost, showToast]);
+
+  useEffect(() => { claimRally(); }, []);
+  useEffect(() => { refreshSocial(); }, [refreshSocial, socialTick]);
+  useEffect(() => { const iv = setInterval(refreshSocial, 60000); return () => clearInterval(iv); }, [refreshSocial]);
+  useEffect(() => {
+    const onSrv = (ev) => {
+      const m = ev.detail || {};
+      if (m.type === "alliance") { setSocialTick((n) => n + 1); if (m.why === "kicked") showToast("You were removed from the alliance"); if (m.why === "disbanded") showToast("Your alliance was closed"); if (m.why === "accepted") showToast("Your request was accepted. Welcome!"); }
+      else if (m.type === "rally") {
+        setSocialTick((n) => n + 1);
+        if (m.phase === "new") showToast((m.by || "A member") + " started a rally: " + (m.target || "join in!"));
+        if (m.phase === "march") showToast("The rally army marches out. The fight starts when it arrives");
+        if (m.phase === "done") { showToast(m.cancelled ? "A rally ended. Your troops are coming back" : m.win ? "Your rally won! The survivors walk home" : "Your rally lost the battle. The survivors walk home"); claimRally(); }
+        if (m.phase === "home") { showToast("Your rally troops are home"); claimRally(); }
+      }
+      else if (m.type === "event") setSocialTick((n) => n + 1);
+      else if (m.type === "conquest") {
+        setSocialTick((n) => n + 1);
+        if (m.phase === "captured") showToast("[" + m.by + "] took the " + m.name + " tower");
+        if (m.phase === "lost") showToast("Your alliance lost the " + m.name + " tower to [" + m.by + "]!");
+        if (m.phase === "won") showToast("Your alliance won the province " + m.name + "!");
+        if (m.phase === "defended") showToast("Your tower " + m.name + " beat the attackers!");
+        if (m.phase === "overrun") showToast("The " + m.name + " tower fell. Your troops walk home");
+        if (m.phase === "closed" && !m.winner) showToast(m.name + " closed: nobody took it");
+      }
+      else if (m.type === "elephant") {
+        setSocialTick((n) => n + 1);
+        if (m.phase === "start") showToast("The War Elephant has arrived! Call a rally.");
+        if (m.phase === "scheduled") showToast("Your alliance scheduled the War Elephant hunt");
+        if (m.phase === "ended") showToast("The War Elephant hunt is over. Collect your rewards!");
+      }
+    };
+    window.addEventListener("kingdoms:server", onSrv);
+    return () => window.removeEventListener("kingdoms:server", onSrv);
+  }, [showToast, claimRally]);
+
+  const openAttackEditor = useCallback(async (castle) => {
+    try {
+      const config = await loadBattleConfig();
+      setCastleSel(null);
+      setFm({ mode: "attack", config, castle, key: "a" + Date.now() });
+    } catch (err) { handleApiError(err); }
+  }, [loadBattleConfig, handleApiError]);
+
+  const openDefenseEditor = useCallback(async () => {
+    if (pvpBusyRef.current) return;
+    pvpBusyRef.current = true;
+    try {
+      if (!(await flushSaved())) { showToast("Saving… try again in a moment"); return; }
+      const [config, d] = await Promise.all([loadBattleConfig(), api.getDefense()]);
+      setBattleOpen(false);
+      setRaid(null);
+      setFm({ mode: "defense", config, initial: d.layout, army: d.army, key: "d" + Date.now() });
+    } catch (err) { handleApiError(err); } finally { pvpBusyRef.current = false; }
+  }, [flushSaved, loadBattleConfig, showToast, handleApiError]);
+
+  const submitFormation = useCallback(async (layout) => {
+    if (!fm || pvpBusyRef.current) return;
+    pvpBusyRef.current = true;
+    setFmBusy(true);
+    try {
+      if (fm.mode === "custom") { await fm.onSave(layout); setFm(null); }
+      else if (fm.mode === "defense") {
+        await api.setDefense(layout);
+        setFm(null);
+        showToast("Defense saved");
+      } else {
+        if (!(await flushSaved())) { showToast("Saving… try again in a moment"); return; }
+        const r = await api.attackCastle({ castleId: fm.castle.id, layout, baseVersion: verRef.current });
+        syncClock(r.now);
+        adoptServer(r.save);
+        setExpeds((prev) => [...prev, r.expedition]);
+        setFm(null);
+        showToast("Army marching to " + fm.castle.name + ". The battle starts when it arrives");
+      }
+    } catch (err) { handleApiError(err); } finally { pvpBusyRef.current = false; setFmBusy(false); }
+  }, [fm, flushSaved, adoptServer, showToast, handleApiError]);
+
+  // Somebody attacked OUR castle. The server already took the losses and the loot out of our save (it owns troops and
+  // resources), so we only show the notice and take the server's new numbers.
+  const onAttacked = useCallback(async (m) => {
+    if (stoppedRef.current) return;
+    lastRaidRef.current = Date.now();
+    setRaid(m);
+    showToast((m.by || "Someone") + " attacked your castle" + (m.win ? " and was beaten back" : ""));
+    await refreshState();
+  }, [showToast, refreshState]);
+
+  useEffect(() => {
+    const onSrv = (ev) => { const m = ev.detail || {}; if (m.type === "attacked") onAttacked(m); };
+    window.addEventListener("kingdoms:server", onSrv);
+    return () => window.removeEventListener("kingdoms:server", onSrv);
+  }, [onAttacked]);
+
+  useEffect(() => { refreshExpeds(); }, [refreshExpeds]);
+  useEffect(() => {
+    const onEvt = () => { refreshExpeds().then(claimHome); };
+    window.addEventListener("kingdoms:expedition", onEvt);
+    return () => window.removeEventListener("kingdoms:expedition", onEvt);
+  }, [refreshExpeds, claimHome]);
+  // 1 s: an army that is home is collected; one that has just arrived gets its report; slow fallback poll
+  const [, setClockTick] = useState(0);
+  useEffect(() => {
+    const iv = setInterval(() => {
+      setClockTick((n) => n + 1);
+      const t = serverNow();
+      const list = expedsRef.current;
+      if (list.some((x) => t >= x.returnAt + 500)) claimHome();
+      else if (list.some((x) => t >= x.arriveAt + 1500 && !x.report) && Date.now() - lastFetchRef.current > 3000) refreshExpeds();
+      else if (Date.now() - lastFetchRef.current > 30000) refreshExpeds();
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [serverNow, claimHome, refreshExpeds]);
+  const expedsRef = useRef([]);
+  expedsRef.current = expeds;
+
+  // City image dimensions calculation
+  useEffect(() => {
+    const el = stageRef.current; if (!el) return;
+    const update = () => setMapH(Math.max(el.clientHeight, el.clientWidth / (3174 / 1344)));
+    update();
+    const ro = new ResizeObserver(update); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Production tick (1s) & Marches update
+  useEffect(() => {
+    const iv = setInterval(() => {
+      // 1. Resources: only the display moves here (the server calculates the real amount from timestamps)
+      setBByC((prev) => {
+        const next = { ...prev };
+        [culture].forEach((c) => {
+          next[c] = (next[c] || []).map((b) => {
+            if (!b.produces || !b.ratePerSec) return b;
+            const stored = Math.min((b.stored || 0) + b.ratePerSec, b.cap);
+            return stored === b.stored ? b : { ...b, stored };
+          });
+        });
+        return next;
+      });
+      // an upgrade or a training batch is finished -> get the real state from the server
+      const snap = snapRef.current, tnow = Date.now() + expOffsetRef.current;
+      if ((snap.bByC[culture] || []).some((b) => b.upgrading && b.upgrading.endsAt <= tnow) || ((snap.army.queue[culture] || []).some((j) => j.endsAt <= tnow))) refreshState();
+
+      // 2. Marches
+      setMarches((prev) => {
+        return prev.map(m => {
+          const timeLeft = m.timeLeft - 1;
+          const progress = Math.min(1, 1 - (timeLeft / 12));
+          const x = m.originX + (m.targetX - m.originX) * progress;
+          const y = m.originY + (m.targetY - m.originY) * progress;
+          return { ...m, x, y, timeLeft };
+        }).filter(m => {
+          if (m.timeLeft <= 0) {
+            showToast("Scout expedition arrived at destination!");
+            return false;
+          }
+          return true;
+        });
+      });
+    }, 1000);
+    return () => clearInterval(iv);
+  }, [showToast, culture, refreshState]);
+
+  const spawnPop = (id, text, icon) => {
+    const pid = ++popId.current;
+    setPops((p) => [...p, { id: pid, bid: id, text, icon }]);
+    setTimeout(() => setPops((p) => p.filter((x) => x.id !== pid)), 950);
+  };
+
+  const collect = (building, srcEl) => {
+    const amount = Math.floor(building.stored || 0);
+    if (amount < 1) return;
+    sound.playCollect();
+    flyCollect(srcEl, building.produces, amount);
+    // show it at once; the server's answer then replaces these numbers
+    setBByC((prev) => ({ ...prev, [culture]: prev[culture].map((b) => b.id === building.id ? { ...b, stored: (b.stored || 0) - amount } : b) }));
+    setRByC((prev) => ({ ...prev, [culture]: { ...prev[culture], [building.produces]: prev[culture][building.produces] + amount } }));
+    spawnPop(building.id, "+" + fmt(amount), RES_ICON[building.produces]);
+    showToast("+" + fmt(amount) + " " + theme.resourceNames[building.produces]);
+    econ(() => api.collect(building.id)).catch((err) => { handleApiError(err); refreshState(); });
+  };
+
+  const collectAll = () => {
+    econ(() => api.collect()).then(() => { sound.playCollect(); showToast("Collected everything"); }).catch(handleApiError);
+  };
+
+  const upgrade = (building) => {
+    econ(() => api.upgrade(building.id)).then(() => {
+      sound.playUpgrade();
+      setSelectedId(null);
+      showToast((theme.labels[building.id] || { name: building.id }).name + ": upgrade to Level " + (building.level + 1) + " started");
+    }).catch((err) => { handleApiError(err); refreshState(); });
+  };
+
+  const train = (troop, count) => {
+    econ(() => api.train(troop.id, count)).then(() => {
+      sound.playUpgrade();
+      showToast("Training " + count + " × " + troop.name);
+    }).catch((err) => { handleApiError(err); refreshState(); });
+  };
+
+  const toggleSound = () => {
+    const next = !soundEnabled;
+    sound.enabled = next;
+    setSoundEnabled(next);
+    showToast(next ? "Sound FX Enabled" : "Sound Muted");
+  };
+
+  // Animated switch between the World Map and the City (see runtime/ui/ViewTransition.js).
+  const goView = (mode, origin) => {
+    if (mode === viewMode) return;
+    sound.playFly();
+    switchView({
+      stage: stageRef.current, from: viewMode, to: mode, origin,
+      apply: (m) => ReactDOM.flushSync(() => setViewMode(m)),
+    });
+  };
+
+  const now = Date.now();
+  const resKeys = ["food", "wood", "stone", "iron"];
+
+  return e("div", { style: { height: "100%", display: "flex", flexDirection: "column", ...vars } },
+    // Top HUD
+    e("div", { className: "hud-top" },
+      e("div", { className: "hud-row1" },
+        e("div", { className: "player-chip" },
+          e("div", { className: "realm-crest" }, Icon("crown")),
+          e("div", { className: "player-meta" },
+            e("b", null, account.user.username),
+            e("span", null, (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture))),
+        e("button", { className: "menu-toggle", onClick: () => { sound.playClick(); setMenuOpen(true); }, "aria-label": "Menu" }, Icon("menu"))),
+      // All five resources are always visible (no sideways scrolling)
+      e("div", { className: "ledger", role: "button", tabIndex: 0, "aria-label": "Open storage", onClick: () => { sound.playClick(); setStorageOpen(true); }, onKeyDown: (ev) => { if (ev.key === "Enter") setStorageOpen(true); } },
+        resKeys.map((r) => e("div", { key: culture + "-" + r, className: "ledger-cell", "data-res": r, title: theme.resourceNames[r] }, Icon(RES_ICON[r]), e("b", null, e(CountNum, { value: resources[r], res: r })))),
+        e("div", { key: culture + "-coin", className: "ledger-cell coin", "data-res": "coin", title: "Coins" }, Icon("coin"), e("b", null, e(CountNum, { value: resources.coin, res: "coin" })))),
+      e(SocialUI.EventsButton, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onOpen: () => { sound.playClick(); setEventsHubOpen(true); } })),
+
+    // Main Stage Area (Dual View)
+    e("div", { className: "stage", ref: stageRef },
+      // The world map stays mounted (hidden) while you are in the city, so the
+      // castles and the map don't reload every time you switch views.
+      e(WorldMapView, {
+        active: viewMode === "world",
+        culture,
+        onJoin: (c, player) => { showToast("Welcome, " + player.name + "!"); },
+        onNotice: showToast,
+        onAuthLost,
+        onCastleSelect: (castle) => setCastleSel(castle),
+        onCampSelect: (camp, extra) => setCampSel({ camp, home: extra.home, rules: extra.rules }),
+        conquest: conquestSum,
+        onProvinceSelect: (prov) => { setConquestInitial(prov.id); setConquestOpen(true); },
+        expeds: mapExpeds, expOffset,
+        onOpenCity: (origin) => goView("city", origin),
+        marches,
+        onAddMarch: (m) => setMarches((prev) => [...prev, m])
+      }),
+      viewMode === "city" &&
+        e("div", { className: "city-container", ref: scrollerRef, onScroll: () => setHintVisible(false) },
+          e("div", { className: "city-inner", style: { "--u": (mapH / 100) + "px", height: mapH + "px" } },
+            e("img", { src: `./kingdom_art/${culture}.jpg`, alt: theme.kingdomName, draggable: false }),
+            buildings.map((b) => e(Hotspot, {
+              key: culture + "-" + b.id, b, theme,
+              showCollect: !!b.produces && (b.stored || 0) >= 1,
+              active: selectedId === b.id,
+              upgradeLeft: b.upgrading ? fmtTime((b.upgrading.endsAt - serverNow()) / 1000) : "",
+              onSelect: (bb) => setSelectedId(bb.id),
+              onCollect: collect
+            })),
+            pops.map((p) => {
+              const b = buildings.find((x) => x.id === p.bid); if (!b) return null;
+              return e("div", { key: p.id, className: "float-pop", style: { left: (b.x + b.w / 2) + "%", top: (b.y + b.h * 0.5) + "%" } }, Icon(p.icon), p.text);
+            })),
+          e("div", { className: "scroll-hint" + (hintVisible ? "" : " hide") }, Icon("drag"), "DRAG TO EXPLORE CITY"))
+    ),
+
+    // Bottom Navigation HUD
+    e("div", { className: "hud-bottom" },
+      e("button", { className: "nav-btn" + (viewMode === "city" ? " active" : ""), onClick: () => { sound.playClick(); goView("city"); } }, e("div", { className: "nic" }, Icon("hall")), e("span", null, "City")),
+      e("button", { className: "nav-btn" + (viewMode === "world" ? " active" : ""), onClick: () => { sound.playClick(); goView("world"); } }, e("div", { className: "nic" }, Icon("map")), e("span", null, "Map")),
+      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setBattleOpen(true); } },
+        (marches.length + expeds.length) > 0 && e("span", { className: "badge" }, marches.length + expeds.length),
+        e("div", { className: "nic" }, Icon("sword")), e("span", null, "Battle")),
+      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setAllyOpen(true); } },
+        allyBadge > 0 && e("span", { className: "badge" }, allyBadge),
+        e("div", { className: "nic" }, Icon("alliance")), e("span", null, "Alliance")),
+      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); openMail(mailUnread.report > 0 || mailUnread.letter === 0 ? "report" : "letter"); } },
+        (mailUnread.report + mailUnread.letter) > 0 && e("span", { className: "badge" }, mailUnread.report + mailUnread.letter),
+        e("div", { className: "nic" }, Icon("mail")), e("span", null, "Letters")),
+      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setRanksOpen(true); } }, e("div", { className: "nic" }, Icon("trophy")), e("span", null, "Ranks"))),
+
+    // Sheets & Overlays
+    e(DetailSheet, { building: selected && selected.category !== "barracks" ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => setSelectedId(null), onCollect: collect, onUpgrade: upgrade }),
+    e(BarracksSheet, { open: !!selected && selected.category === "barracks", building: selected, culture, theme, resources: available, army, onClose: () => setSelectedId(null), onTrain: train }),
+    e(MailUI.MailPanel, {
+      open: mailOpen, tab: mailTab, onTab: setMailTab, focusId: mailFocus, refreshKey: mailTick, unread: mailUnread, onUnread: setMailUnread,
+      onClose: () => { setMailOpen(false); setMailFocus(null); }, onToast: showToast,
+      renderChat: () => e(ChatView, { me: account.user.username, active: mailOpen && mailTab === "chat" })
+    }),
+    guideOpen && battleCfg && e(BattleUI.GuideSheet, { config: battleCfg, onClose: () => setGuideOpen(false) }),
+    allyOpen && e(SocialUI.AllianceSheet, { ctx: socialCtx, me: account.user.id, onClose: () => { setAllyOpen(false); refreshSocial(); } }),
+    eventsHubOpen && e(SocialUI.EventsHub, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onClose: () => setEventsHubOpen(false), onEvents: () => { sound.playClick(); setEventsOpen(true); }, onConquest: () => { sound.playClick(); setConquestInitial(null); setConquestOpen(true); }, onElephant: () => { sound.playClick(); setElephantOpen(true); } }),
+    eventsOpen && e(SocialUI.EventsSheet, { ctx: socialCtx, onChanged: setEventsSum, onClose: () => { setEventsOpen(false); refreshSocial(); } }),
+    conquestOpen && e(SocialUI.ConquestSheet, { ctx: socialCtx, me: account.user.id, initial: conquestInitial, onChanged: (x) => setConquestSum({ ...x, _at: Date.now() }), onClose: () => { setConquestOpen(false); refreshSocial(); } }),
+    elephantOpen && e(SocialUI.ElephantSheet, { ctx: socialCtx, me: account.user.id, onChanged: (x) => setElephantSum({ ...x, _at: Date.now() }), onClose: () => { setElephantOpen(false); refreshSocial(); } }),
+    e(SocialUI.RallyReportSheet, { reports: rallyReports, onClose: () => setRallyReports(null) }),
+    e(StorageSheet, { open: storageOpen, onClose: () => setStorageOpen(false), resources, buildings, theme, onCollectAll: collectAll }),
+    e(BattleSheet, { open: battleOpen, onClose: () => setBattleOpen(false), marches, expeds, serverNow, maxActive: (campSel && campSel.rules && campSel.rules.maxActive) || 3, unreadReports: mailUnread.report, onOpenDefense: openDefenseEditor, onOpenMap: () => { setBattleOpen(false); goView("world"); }, onOpenReports: () => openMail("report"), onOpenGuide: () => { setBattleOpen(false); setGuideOpen(true); } }),
+    e(CampSheet, {
+      camp: campSel && campSel.camp, home: campSel && campSel.home, rules: campSel && campSel.rules,
+      troops: army.troops[culture] || {}, config: battleCfg, activeCount: expeds.length,
+      onClose: () => setCampSel(null), onAttack: attackCamp
+    }),
+    e(ReportSheet, { reports, onClose: () => setReports(null), onOpenAll: () => { setReports(null); openMail("report"); } }),
+    castleSel && e(BattleUI.CastleSheet, { castle: castleSel, civName: (civById(castleSel.civId) || {}).name, onClose: () => setCastleSel(null), onAttack: openAttackEditor }),
+    fm && e(BattleUI.FormationSheet, {
+      key: fm.key, mode: fm.mode === "attack" ? "attack" : "defense", config: fm.config,
+      army: fm.mode === "attack" ? (army.troops[culture] || {}) : fm.army,
+      initial: fm.initial,
+      title: fm.mode === "custom" ? fm.title : fm.mode === "defense" ? "Castle defense" : "Attack " + fm.castle.name,
+      subtitle: fm.mode === "custom" ? fm.subtitle : fm.mode === "defense"
+        ? "This is how your troops stand when another player attacks your castle. Your troops are not used up."
+        : "We arranged your troops for you. Choose how many to send, then attack. The army walks to the castle and the battle is decided when it arrives.",
+      submitLabel: fm.mode === "custom" ? fm.submitLabel : fm.mode === "defense" ? "Save defense" : "Attack",
+      busy: fmBusy,
+      onClose: () => { if (!fmBusy) setFm(null); },
+      onSubmit: submitFormation
+    }),
+    e(BattleUI.ReportSheet, { report: castleReport, role: "attacker", title: castleReport && castleReport.castleName, onClose: () => setCastleReport(null) }),
+    e(BattleUI.RaidSheet, { raid, onClose: () => setRaid(null), onOpenDefense: openDefenseEditor, onOpenReport: (r) => openMail("report", r.mailId) }),
+    e(RankingsSheet, { open: ranksOpen, onClose: () => setRanksOpen(false), culture, buildingsByCulture: bByC }),
+    e(MenuSheet, { open: menuOpen, onClose: () => setMenuOpen(false), soundEnabled, onToggleSound: toggleSound, username: account.user.username, saveState, onLogout: logout }),
+    e("div", { className: "toast" + (toast ? " show" : "") }, toast),
+    conflict && e("div", { className: "auth-screen", style: { position: "fixed", zIndex: 9999 } },
+      e("div", { className: "auth-card" },
+        e("h1", null, conflictMsg ? "Your data was updated" : "Opened somewhere else"),
+        e("p", { className: "auth-sub" }, conflictMsg || "This account was saved from another tab or device. To keep your newest progress safe, this tab stopped saving."),
+        e("button", { className: "auth-btn", onClick: () => location.reload() }, "Reload with latest progress")))
+  );
+}
+
+// ==========================================
+// LOGIN + START (Root)
+// ==========================================
+function AuthScreen({ onDone, notice }) {
+  const [mode, setMode] = useState("login");
+  const [name, setName] = useState("");
+  const [pw, setPw] = useState("");
+  const [pw2, setPw2] = useState("");
+  const [remember, setRemember] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState(notice || "");
+
+  const submit = async (ev) => {
+    ev.preventDefault();
+    if (busy) return;
+    const username = name.trim();
+    if (mode === "register") {
+      if (!/^[A-Za-z0-9_]{3,16}$/.test(username)) return setErr("Username: 3-16 letters, digits or _");
+      if (pw.length < 8) return setErr("Password: at least 8 characters");
+      if (pw !== pw2) return setErr("The two passwords are different");
+    } else if (!username || !pw) return setErr("Enter your username and password");
+    setBusy(true); setErr("");
+    try {
+      if (mode === "register") await api.register(username, pw, remember); else await api.login(username, pw, remember);
+      onDone();
+    } catch (error) {
+      setErr(error.status === 0 ? "Cannot reach the game server" : error.message);
+      setBusy(false);
+    }
+  };
+
+  const field = (label, value, set, type, auto) => e("label", { className: "auth-field" }, label,
+    e("input", { type, value, onChange: (ev) => set(ev.target.value), autoComplete: auto, spellCheck: false, autoCapitalize: "off", disabled: busy }));
+
+  return e("div", { className: "auth-screen" },
+    e("form", { className: "auth-card", onSubmit: submit },
+      e("h1", null, "Kingdoms: Realm & World"),
+      e("p", { className: "auth-sub" }, mode === "login" ? "Log in to continue your kingdom" : "Create an account to found your kingdom"),
+      e("div", { className: "auth-tabs" },
+        e("button", { type: "button", className: mode === "login" ? "on" : "", onClick: () => { setMode("login"); setErr(""); } }, "Log in"),
+        e("button", { type: "button", className: mode === "register" ? "on" : "", onClick: () => { setMode("register"); setErr(""); } }, "Register")),
+      field("Username", name, setName, "text", "username"),
+      field("Password", pw, setPw, "password", mode === "login" ? "current-password" : "new-password"),
+      mode === "register" && field("Repeat password", pw2, setPw2, "password", "new-password"),
+      e("label", { className: "auth-check" }, e("input", { type: "checkbox", checked: remember, onChange: (ev) => setRemember(ev.target.checked), disabled: busy }), "Remember me on this device"),
+      err && e("div", { className: "auth-err", role: "alert" }, err),
+      e("button", { type: "submit", className: "auth-btn", disabled: busy }, busy ? "Please wait..." : mode === "login" ? "Log in" : "Create account")));
+}
+
+function Root() {
+  const [phase, setPhase] = useState("boot"); // boot | down | login | game
+  const [message, setMessage] = useState("");
+  const [account, setAccount] = useState(null);
+
+  const enter = useCallback(async (notice) => {
+    setPhase("boot");
+    try {
+      if (!(await api.probeServer())) { setMessage("Cannot reach the game server. Start it (npm run server) and try again."); setPhase("down"); return; }
+      if (!api.getToken()) { setMessage(notice || ""); setPhase("login"); return; }
+      let me;
+      try { me = await api.me(); }
+      catch (err) { if (err.status === 401) { api.clearToken(); setMessage("Please log in again"); setPhase("login"); return; } throw err; }
+      if (!me.culture) {
+        // first login of this account: choose the civilization (ONCE - the server refuses any later change)
+        const choice = await showJoinScreen({ assetBase: CASTLE_ASSET_BASE, fixedName: me.user.username });
+        await api.join(choice.civId);
+      }
+      const { save } = await api.getSave();
+      const state = await api.getState(); // creates the economy on the first visit; the server owns buildings / resources / army
+      const c = save.culture;
+      setAccount({ user: me.user, state, save: { ...save, version: state.version, buildings: { [c]: state.buildings }, resources: { [c]: state.resources }, army: state.army } });
+      setPhase("game");
+    } catch (err) {
+      setMessage(err.status === 0 ? "Cannot reach the game server. Start it (npm run server) and try again." : "Could not start: " + err.message);
+      setPhase("down");
+    }
+  }, []);
+
+  useEffect(() => { enter(); }, [enter]);
+
+  const logout = async () => { await api.logout(); location.reload(); };
+  const authLost = useCallback(() => { api.clearToken(); location.reload(); }, []);
+
+  if (phase === "game") return e(App, { account, onLogout: logout, onAuthLost: authLost });
+  if (phase === "login") return e(AuthScreen, { onDone: () => enter(), notice: message });
+  if (phase === "down") return e("div", { className: "auth-screen" }, e("div", { className: "auth-card" },
+    e("h1", null, "Connection problem"), e("p", { className: "auth-sub" }, message),
+    e("button", { className: "auth-btn", onClick: () => enter() }, "Try again")));
+  return e("div", { style: { height: "100%", display: "flex", alignItems: "center", justifyContent: "center", color: "#9fb3c2", font: "600 14px Inter,sans-serif" } }, "Loading kingdom & world...");
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(e(Root));
+</script>
+</body>
+</html>
