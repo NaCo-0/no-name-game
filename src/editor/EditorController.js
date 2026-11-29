@@ -65,7 +65,7 @@ export class EditorController {
     this.armedTypeId = null;
 
     /** Global light for cast shadows: screen-space shadow direction per unit of height. */
-    this.light = { dx: -0.7, dy: 0.1, blur: 2 };
+    this.light = { dx: -0.7, dy: -0.4, blur: 2 };
 
     /** Passages (ring gaps, wall entrances) that forests must leave open. tag -> [{x,y,r}] */
     this.corridors = new Map();

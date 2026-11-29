@@ -14,7 +14,7 @@
 import Phaser from 'phaser';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
 
-export const CAMP_DISPLAY_WIDTH = 85;
+export const CAMP_DISPLAY_WIDTH = 140;
 const DEPTH_BASE = 1000;
 const LABEL_DEPTH = 100000;
 export const CAMP_TYPES = ['nomad', 'outlaw', 'bandit', 'ronin', 'raider', 'barbarian'];
@@ -76,9 +76,9 @@ export class CampLayer {
     const scale = CAMP_DISPLAY_WIDTH / src.width;
     const displayH = src.height * scale;
 
-    let shadow = null;
+    let shadow = this.map.castShadow ? this.map.castShadow(key, 0.5, 0.9, world.x, world.y, scale, { alpha: 0.5, lift: 0.06 }) : null;
     const shadowKey = (this.map.prefix ?? 'baked_') + 'shadow';
-    if (scene.textures.exists(shadowKey)) {
+    if (!shadow && scene.textures.exists(shadowKey)) {
       shadow = scene.add.image(world.x, world.y, shadowKey);
       shadow.setBlendMode(Phaser.BlendModes.MULTIPLY);
       shadow.setDisplaySize(CAMP_DISPLAY_WIDTH * 0.9, CAMP_DISPLAY_WIDTH * 0.34);

@@ -251,8 +251,8 @@ export class ProvinceLayer {
       const w = bld.width;
       const scale = w / src.width;
 
-      let shadow = null;
-      if (scene.textures.exists(shadowKey)) {
+      let shadow = this.map.castShadow ? this.map.castShadow(key, 0.5, anchorY, world.x, world.y, scale, { alpha: 0.5, lift: 0.06 }) : null;
+      if (!shadow && scene.textures.exists(shadowKey)) {
         shadow = scene.add.image(world.x, world.y, shadowKey).setBlendMode(Phaser.BlendModes.MULTIPLY);
         shadow.setDisplaySize(w * 0.95, w * 0.38).setAlpha(0.55).setDepth(1);
       }

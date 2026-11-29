@@ -17,7 +17,7 @@ import { CIVILIZATIONS, civById } from './civilizations.js';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
 
 /** Castle width on screen at zoom 1, in pixels (a mountain is ~730px wide). */
-export const CASTLE_DISPLAY_WIDTH = 150;
+export const CASTLE_DISPLAY_WIDTH = 170;
 /** Must match INSTANCE_DEPTH_BASE in the editor / exporter. */
 const DEPTH_BASE = 1000;
 const LABEL_DEPTH = 100000;
@@ -116,10 +116,10 @@ export class CastleLayer {
     const scale = CASTLE_DISPLAY_WIDTH / src.width;
     const displayH = src.height * scale;
 
-    // Soft ground shadow (reuses the map's shadow texture when it has one).
-    let shadow = null;
+    // Ground shadow: the castle's own silhouette in the map's light, like the baked trees and mountains (falls back to a soft blob).
+    let shadow = this.map.castShadow ? this.map.castShadow(key, 0.5, civ.anchorY, world.x, world.y, scale, { alpha: 0.5, lift: 0.06 }) : null;
     const shadowKey = (this.map.prefix ?? 'baked_') + 'shadow';
-    if (scene.textures.exists(shadowKey)) {
+    if (!shadow && scene.textures.exists(shadowKey)) {
       shadow = scene.add.image(world.x, world.y, shadowKey);
       shadow.setBlendMode(Phaser.BlendModes.MULTIPLY);
       shadow.setDisplaySize(CASTLE_DISPLAY_WIDTH * 0.95, CASTLE_DISPLAY_WIDTH * 0.38);

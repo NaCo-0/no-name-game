@@ -26,6 +26,7 @@ import Phaser from 'phaser';
 /** All ground shadows share this depth (above terrain = 0, below every object >= 1000),
  *  so the MULTIPLY blend mode is switched once per frame instead of once per object. */
 export const SHADOW_DEPTH = 1;
+import { getCastShadow, DEFAULT_LIGHT } from './CastShadow.js';
 /** Below this zoom, shadows are skipped (invisible at that size anyway). */
 const SHADOW_MIN_ZOOM = 0.12;
 /** Terrain tiles kept (hidden) after they leave the screen. */
@@ -146,6 +147,28 @@ export class BakedMap {
   }
 
   // ---- objects --------------------------------------------------------------
+
+  /** The light the map was baked with (manifest.light) - the editor's default for older bakes. */
+  get light() { return this.manifest.light || DEFAULT_LIGHT; }
+
+  /**
+   * A silhouette ground shadow for a sprite that is NOT part of the baked objects (a castle, an NPC camp, a province building),
+   * made with the same light as the baked trees and mountains. Place it at the sprite's base point; destroy it with the sprite.
+   * @param {string} textureKey  the sprite's texture
+   * @param {number} anchorX @param {number} anchorY  the sprite's origin (0..1)
+   * @param {number} x @param {number} y  world position of the base point
+   * @param {number} scale  the sprite's scale
+   * @returns {Phaser.GameObjects.Image|null}
+   */
+  castShadow(textureKey, anchorX, anchorY, x, y, scale, { alpha = 0.45, lift = 0.1, flipX = false } = {}) {
+    try {
+      if (!this.scene.textures.exists(textureKey)) return null;
+      const c = getCastShadow(this.scene, textureKey, anchorX, anchorY, this.light, lift, flipX);
+      const sh = this.scene.add.image(x, y, c.key);
+      sh.setOrigin(c.originX, c.originY).setScale(scale * c.k).setBlendMode(Phaser.BlendModes.MULTIPLY).setAlpha(alpha).setDepth(SHADOW_DEPTH);
+      return sh;
+    } catch (err) { console.warn('[shadow]', err.message); return null; }
+  }
 
   _loadImages(list) {
     // list: [{key, url}] — resolves when all are in the texture cache.

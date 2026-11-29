@@ -376,6 +376,7 @@ export async function bakeExport(
       minimap: mini ? { file: 'minimap.png', worldWidth: worldW, worldHeight: worldH } : null,
     },
     shadowTexture: shadowFile,
+    light: { dx: editor.light.dx, dy: editor.light.dy, blur: editor.light.blur }, // the runtime shadows of castles, camps and province buildings use the same light
     objectTypes,
     objects, // sorted by depth ascending; draw in order (or setDepth(depth))
     data: {
