@@ -231,7 +231,7 @@ test('admin: server time moves only the event clock, audit logged, superadmin on
   assert.equal(g.json.elephant.cycles[1].startHour, 192);
   assert.equal(g.json.conquest.startHour, 152); // server day 7, 08:00
   assert.equal(g.json.conquest.slots, 8);
-  assert.equal(g.json.conquest.endHour, 152 + 10.5 + 1); // 8 pairs, one every 1.5 hours (1 hour open + 30 min break): the last opens 10.5 hours later and stays one hour
+  assert.equal(g.json.conquest.endHour, 272 + 10.5 + 1); // the last round is day 12 08:00 (hour 272): 8 pairs, one every 1.5 hours (1 hour open + 30 min break), the last opens 10.5 hours later and stays one hour
   assert.equal((await call('POST', '/server-time', mod, { shiftMs: 3600000 })).status, 403);
   const a = await call('POST', '/server-time', root, { shiftMs: 6 * 3600000 });
   assert.equal(a.status, 200);

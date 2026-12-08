@@ -118,3 +118,13 @@ export const TroopReturn = sequelize.define('TroopReturn', {
   why: { type: DataTypes.STRING(16), allowNull: false, defaultValue: 'tower' },
   claimed: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
 }, { indexes: [{ fields: ['playerId', 'claimed'] }] });
+
+/** The season score: what an alliance earned from each finished Province Conquest round (pct = share of the whole season's points). */
+export const SeasonScore = sequelize.define('SeasonScore', {
+  roundId: { type: DataTypes.STRING(12), allowNull: false },
+  allianceId: { type: DataTypes.INTEGER, allowNull: false },
+  tag: { type: DataTypes.STRING(8), allowNull: false },
+  name: { type: DataTypes.STRING(40), allowNull: false },
+  wins: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },   // provinces won in the round
+  pct: { type: DataTypes.DOUBLE, allowNull: false, defaultValue: 0 },
+}, { indexes: [{ unique: true, fields: ['roundId', 'allianceId'] }] });

@@ -10,14 +10,16 @@ import { Player, GameSave, sequelize } from '../models.js';
 import { httpError } from '../httpError.js';
 import * as live from '../live.js';
 import { serverStart, serverDay, serverNow, DAY_MS, HOUR_MS } from './clock.js';
+import { CALENDAR, PHASES, ROUNDS, SEASON_DAYS } from './season.js';
 import { loadRow, resOf, addRes, withState, writeRow, staleCheck, troopsOf } from './saves.js';
 
 export const CAMP_POINTS = { 1: 10, 2: 25, 3: 60 };
 export const BUILD_POINTS_PER_LEVEL = 25;
 export const CLAIM_GRACE_DAYS = 7; // rewards can be taken until this many days after the event ends
 
-// Timetable, in hours after the server started: Grand Builder runs on server day 2, Bandit Hunter on day 3 (the next day).
-export const SCHEDULE = { grand_builder: { startHour: 24, endHour: 48 }, bandit_hunter: { startHour: 48, endHour: 72 } };
+// Timetable, in hours after the server started (the season calendar, see season.js): Grand Builder on server days 1-2, Bandit Hunter on days 3-4
+// and again on days 13-14 ("Wandering NPC armies 1 and 2").
+export const SCHEDULE = { grand_builder: { startHour: 0, endHour: 48 }, bandit_hunter: { startHour: 48, endHour: 96 }, bandit_hunter_2: { startHour: 288, endHour: 336 } };
 
 export const EVENTS = [
   {
@@ -43,6 +45,9 @@ export const EVENTS = [
     ],
   },
 ];
+// The second run of the Bandit Hunter (days 13-14): the same rules, its own points, leaderboard and rewards.
+const first = EVENTS.find((e) => e.id === 'bandit_hunter');
+EVENTS.push({ ...first, id: 'bandit_hunter_2', name: 'Bandit Hunter II', ...SCHEDULE.bandit_hunter_2, desc: 'The wandering armies are back, stronger than before. Every camp you defeat scores points again.', tiers: first.tiers.map((t) => ({ points: Math.round(t.points * 1.5), reward: Object.fromEntries(Object.entries(t.reward).map(([k, v]) => [k, Math.round(v * 1.5)])) })) });
 const byId = new Map(EVENTS.map((e) => [e.id, e]));
 
 async function windowOf(def, now = null) {
@@ -80,10 +85,10 @@ async function addPoints(playerId, eventId, pts) {
 export async function record(playerId, kind, info = {}) {
   try {
     if (kind === 'camp_win') {
-      const def = byId.get('bandit_hunter');
-      if ((await windowOf(def)).state !== 'active') return;
-      const pts = CAMP_POINTS[info.level] || 10;
-      await addPoints(playerId, def.id, pts);
+      for (const def of EVENTS.filter((e) => e.id.startsWith('bandit_hunter'))) {
+        if ((await windowOf(def)).state !== 'active') continue;
+        await addPoints(playerId, def.id, CAMP_POINTS[info.level] || 10);
+      }
     }
   } catch (err) { console.error('[events] record failed', err.message); }
 }
@@ -128,7 +133,8 @@ export async function eventsFor(player, now = null) {
       top: top.map((r, i) => ({ rank: i + 1, username: r.username, points: r.points, you: r.playerId === player.id })),
     });
   }
-  return { now, serverDay: await serverDay(now), events: out };
+  const calendar = { days: SEASON_DAYS, phases: PHASES, entries: CALENDAR.map((e) => ({ ...e, share: e.round ? ROUNDS.find((r) => r.id === e.round)?.share ?? null : null })) };
+  return { now, serverDay: await serverDay(now), events: out, calendar };
 }
 
 /** POST /events/claim { eventId, tier, baseVersion } -> reward goes into the save. */

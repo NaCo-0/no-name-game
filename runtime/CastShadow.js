@@ -9,7 +9,7 @@
  * The silhouette is drawn at reduced size (the longest side is at most MAX_SIDE pixels): a blurred shadow does not need
  * more, and it keeps video memory small on phones. Results are cached per texture / anchor / light.
  */
-export const DEFAULT_LIGHT = { dx: -0.4, dy: -0.6, blur: 2 }; // the editor's default light (EditorController.light)
+export const DEFAULT_LIGHT = { dx: -0.7, dy: 0.1, blur: 2 }; // the editor's default light (EditorController.light)
 const MAX_SIDE = 384;
 const cache = new Map(); // id -> { key, originX, originY, k }
 

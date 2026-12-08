@@ -125,6 +125,26 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   }
 
   // ---------------------------------------------------------------- one rally card
+  /** The season calendar: the 31 days in three phases, what happens when, and how much each conquest round is worth. */
+  function SeasonSheet({ ctx, onClose }) {
+    const [data, setData] = useState(null);
+    useEffect(() => { let on = true; api.getEvents().then((d) => { if (on) setData(d); }).catch((e) => ctx.onError(e)); return () => { on = false; }; }, []);
+    if (!data || !data.calendar) return h(Sheet, { title: 'Season calendar', sub: '31 days', icon: I('clock'), onClose }, h('p', { className: 'so1-sub' }, 'Loading...'));
+    const day = data.serverDay, cal = data.calendar;
+    const kindIcon = { conquest: 'hall', elephant: 'sword', npc: 'target', build: 'home', train: 'shield', gates: 'map', info: 'crown' };
+    return h(Sheet, { title: 'Season calendar', sub: 'Server day ' + day + ' of ' + cal.days, icon: I('clock'), onClose },
+      cal.phases.map((ph) => h('div', { key: ph.id, className: 'so2-sec' },
+        h('div', { className: 'so2-sec-h' }, ph.name, h('span', { className: 'so2-sec-sub' }, ph.share + '% of the points')),
+        cal.entries.filter((e) => e.phase === ph.id).map((e, i) => {
+          const to = e.to || e.day, state = day > to ? 'past' : day >= e.day ? 'now' : 'next';
+          return h('div', { key: i, className: 'so-cal ' + state },
+            h('span', { className: 'so-cal-day' }, e.to ? 'Days ' + e.day + '-' + e.to : 'Day ' + e.day),
+            h('span', { className: 'so-cal-name' }, I(kindIcon[e.kind] || 'crown'), e.name),
+            e.share != null && h('b', { className: 'so-cal-share' }, e.share + '%'));
+        }))),
+      h('p', { className: 'so1-sub' }, 'The percentages are shares of the whole season: each conquest round is split between the alliances by the provinces they win.'));
+  }
+
   /** A rally whose army is on the road: it walks from the host's castle, the fight happens when it arrives. */
   function MarchCard({ r, ctx }) {
     useTicker();
@@ -500,7 +520,9 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
       x.state === 'open' && h('span', { className: 'so-prov-go' }, 'Open'));
     return h(Sheet, { title: 'Province Conquest', sub: status, icon: I('hall'), onClose },
       ev.state === 'none' ? h(Empty, { icon: I('hall'), title: 'Not available', text: 'The provinces are not ready yet.' }) : [
-        h('p', { key: 'i', className: 'so1-sub' }, 'Every province is open to every alliance. On server day ' + cfg.startDay + ' at ' + String(cfg.startHour).padStart(2, '0') + ':00 two neighbouring provinces of each land open for ' + cfg.windowMin + ' minutes; after a ' + cfg.breakMin + ' minute break the next two follow. Take the tower with a rally and keep it: the alliance with the most points at the end of the hour gets the province.'),
+        h('p', { key: 'i', className: 'so1-sub' }, 'Every province is open to every alliance. The conquest comes in rounds (see the season calendar). In the outer layers two neighbouring provinces of each land open for ' + cfg.windowMin + ' minutes, then a ' + cfg.breakMin + ' minute break and the next two; in the inner layers they open together. Take a tower with a rally and keep it: the alliance with the most points when its time is over gets the province, and every round is worth a share of the season score.'),
+        data.season && data.event && data.event.round && h('div', { key: 'rd', className: 'so-card' },
+          h('b', null, data.event.round.name), h('small', { style: { display: 'block', opacity: .85 } }, data.event.round.share + '% of the season' + (data.event.round.state === 'upcoming' ? ' \u00b7 starts in ' + dhm((data.event.round.startsAt - vnow) / 1000) : data.event.round.state === 'live' ? ' \u00b7 live now' : ' \u00b7 finished'))),
         h('div', { key: 'n', className: 'so-cm-stat' }, h('span', null, h('b', null, openNow), ' open now'), isFinite(next) && h('span', null, 'Next wave in ', h('b', null, dhm(next / 1000)))),
         pic ? h(ConquestMap, { key: 'm', data, pic, lap, sel: peek, onPick: (id) => setPeek(id) }) : h('div', { key: 'm', className: 'so-list' }, data.provinces.map(row)),
         pk && h('button', { key: 'pk', type: 'button', className: 'so-prov so-cm-peek ' + pkSt, onClick: () => { setSel(pk.id); setView('home'); } },
@@ -509,6 +531,8 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
           h('span', { className: 'so-prov-go' }, pkSt === 'open' ? 'Attack' : 'Details')),
         ranking.length > 0 && h('div', { key: 'r', className: 'so2-sec' }, h('div', { className: 'so2-sec-h' }, 'Who controls what'),
           h('div', { className: 'so-cm-legend' }, ranking.map((t) => h('span', { key: t.allianceId, className: 'so-cm-chip' }, h('i', { style: { background: allianceColor(t.allianceId) } }), '[' + t.tag + '] ', h('b', null, t.n))))),
+        data.season && data.season.top.length > 0 && h('div', { key: 'ss', className: 'so2-sec' }, h('div', { className: 'so2-sec-h' }, 'Season score', h('span', { className: 'so2-sec-sub' }, 'of 100 points')),
+          h('div', { className: 'so-cm-legend' }, data.season.top.map((t) => h('span', { key: t.allianceId, className: 'so-cm-chip' + (t.you ? ' you' : '') }, '#' + t.rank + ' [' + t.tag + '] ', h('b', null, t.pct))))),
       ]);
   }
 
@@ -593,7 +617,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
     }
 
     // ---- home
-    const status = st === 'locked' ? 'Arrives on server day ' + cfg.unlockDay : st === 'over' ? 'Season over' : st === 'idle' ? 'Hunt ' + data.cycle.number + ' of ' + data.cycle.total + ' · ready' : st === 'scheduled' ? 'Starts soon' : st === 'active' ? 'Live now' : 'Hunt finished';
+    const status = st === 'locked' ? 'Arrives on server day ' + (data.cycle.nextDay || cfg.unlockDay) : st === 'over' ? 'Season over' : st === 'idle' ? 'Hunt ' + data.cycle.number + ' of ' + data.cycle.total + ' · ready' : st === 'scheduled' ? 'Starts soon' : st === 'active' ? 'Live now' : 'Hunt finished';
     const my = hunt ? hunt.me : null;
     const pend = data.pending || { count: 0, total: {} };
     const periodLeft = data.cycle && data.cycle.phase === 'open' ? (data.cycle.endsAt - vnow) / 1000 : 0;
@@ -613,7 +637,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
         h('div', { className: 'so-ele-hpl' }, h('b', null, num(hunt.damage)), h('span', null, ' damage · ' + Math.round(hunt.pct * 100) + '% of its strength'), hunt.allianceTier > 0 && h('em', null, 'Alliance reward ' + hunt.allianceTier + '/' + cfg.allianceTiers.length))),
 
       // waiting for the first day
-      st === 'locked' && h('div', { className: 'so-card' }, h('b', null, 'The elephant is on its way'), h('p', { className: 'so1-sub', style: { marginTop: '6px' } }, 'It arrives in ' + dhm((data.cycle.unlockAt - vnow) / 1000) + ' (server day ' + cfg.unlockDay + '). Then your alliance can hunt it once every ' + cfg.cycleDays + ' days, ' + cfg.cycles + ' times this season.')),
+      st === 'locked' && h('div', { className: 'so-card' }, h('b', null, 'The elephant is on its way'), h('p', { className: 'so1-sub', style: { marginTop: '6px' } }, 'It arrives in ' + dhm((data.cycle.unlockAt - vnow) / 1000) + ' (server day ' + (data.cycle.nextDay || cfg.unlockDay) + '). It comes ' + cfg.cycles + ' times this season: on server days ' + cfg.huntDays.join(', ') + '.')),
       st === 'over' && h(Empty, { icon: I('sword'), title: 'No more hunts', text: 'The season has ended. Collect any rewards you still have below.' }),
 
       // rewards waiting
@@ -632,7 +656,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
       st === 'idle' && (isLead
         ? h('div', { className: 'so-card' },
           h('b', null, 'Wake the elephant'),
-          h('p', { className: 'so1-sub', style: { margin: '6px 0 10px' } }, 'It stays for ' + cfg.durationMin + ' minutes. Your alliance can start only one hunt per ' + cfg.cycleDays + '-day period (' + dhm(periodLeft) + ' left in this one). Pick a start time so everybody can be online.'),
+          h('p', { className: 'so1-sub', style: { margin: '6px 0 10px' } }, 'It stays for ' + cfg.durationMin + ' minutes. Your alliance can start only one hunt per War Elephant day (' + dhm(periodLeft) + ' left today). Pick a start time so everybody can be online.'),
           h(Seg, { label: 'Start', value: delay, onChange: setDelay, options: [[0, 'Now'], [5, '5 min'], [15, '15 min'], [30, '30 min']] }),
           confirm
             ? h(Confirm, { text: delay === 0 ? 'Start the hunt right now?' : 'Start the hunt in ' + delay + ' minutes?', yes: 'Start', onYes: async () => { setConfirm(false); const r = await guard(() => api.elephantStart({ minutes: delay }), delay === 0 ? 'The War Elephant has arrived!' : 'The hunt is scheduled'); if (r) { apply(r); load(); } }, onNo: () => setConfirm(false) })
@@ -667,7 +691,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
       h('div', { className: 'so2-sec' },
         h('div', { className: 'so2-sec-h' }, 'How it works'),
         h('ul', { className: 'so-how' },
-          h('li', null, 'Opens on server day ' + cfg.unlockDay + ', then your alliance can hunt every ' + cfg.cycleDays + ' days. Each hunt lasts ' + cfg.durationMin + ' minutes.'),
+          h('li', null, 'It comes on server days ' + cfg.huntDays.join(', ') + ', and your alliance can hunt it once on each of them. Each hunt lasts ' + cfg.durationMin + ' minutes.'),
           h('li', null, 'The leader or an officer starts it. Members call and join rallies. Nobody loses troops.'),
           h('li', null, 'Spears hit hardest (x' + cfg.classMult.spear + '), swords and archers normal, cavalry weakest (x' + cfg.classMult.cav + ').'),
           h('li', null, 'Each extra member in a rally adds +' + cfg.rallyBonusPer + '% damage (up to +' + cfg.rallyBonusMax + '%). Trap levels add +' + cfg.enhanceBonus + '% each.'),
@@ -778,15 +802,16 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   }
 
   /** The events page: every live / coming event as a card; tapping one opens it. */
-  function EventsHub({ summary, elephant, conquest, onClose, onEvents, onElephant, onConquest }) {
+  function EventsHub({ summary, elephant, conquest, onClose, onEvents, onElephant, onConquest, onSeason }) {
     useTicker(15000);
     const pick = (fn) => () => { onClose(); fn && fn(); };
     const cards = buildEventCards({ summary, elephant, conquest, onClick: pick(onEvents), onElephant: pick(onElephant), onConquest: pick(onConquest) });
     return h(Sheet, { title: 'Events', sub: cards.length ? cards.length + (cards.length === 1 ? ' event' : ' events') : 'Nothing right now', icon: I('trophy'), onClose },
+      onSeason && h('button', { type: 'button', className: 'action-btn secondary', style: { width: '100%', marginBottom: '10px' }, onClick: pick(onSeason) }, I('clock'), 'Season calendar'),
       cards.length ? h('div', { className: 'so-evbar hub', role: 'group', 'aria-label': 'Events' }, cards) : h('p', { className: 'so1-sub' }, 'No event is live or coming up right now.'));
   }
 
-  return { MarchCard, AllianceSheet, EventsSheet, EventsButton, EventsHub, RallyReportSheet, ElephantSheet, ConquestSheet };
+  return { SeasonSheet, MarchCard, AllianceSheet, EventsSheet, EventsButton, EventsHub, RallyReportSheet, ElephantSheet, ConquestSheet };
 }
 
 export function injectSocialCss() {
@@ -1004,6 +1029,14 @@ const SOCIAL_CSS = `
 .so-evc-ic.img { overflow: hidden; background: rgba(0,0,0,.3); }
 .so-evc-ic.img img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 52%; transform: scale(1.5); }
 /* events panel under the resource bar */
+.so-cal { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
+.so-cal.now { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 18%, transparent); }
+.so-cal.past { opacity: .55; }
+.so-cal-day { flex: none; min-width: 74px; font-weight: 800; font-size: 12px; }
+.so-cal-name { flex: 1; display: flex; align-items: center; gap: 8px; font-size: 13px; }
+.so-cal-name svg, .so-cal-name .icon { width: 16px; height: 16px; flex: none; }
+.so-cal-share { flex: none; padding: 2px 8px; border-radius: 999px; background: var(--highlight-color); color: #1a1405; font-size: 12px; }
+.so-cm-chip.you { border-color: var(--highlight-color); }
 .so-cm { position: relative; margin: 8px 0; }
 .so-cm-scroll { overflow: auto; max-height: 62vh; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--accent-color) 40%, transparent); background: #10141b; -webkit-overflow-scrolling: touch; }
 .so-cm-inner { position: relative; }

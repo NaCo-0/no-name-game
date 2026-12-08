@@ -31,7 +31,72 @@ const defaultCanvas = (w, h) => {
   return c;
 };
 
-// ---------- cartoon clouds in the game's art style ----------
+// ---------- the hand-painted clouds (public/assets/clouds/cloud_0..2.png) ----------
+const CLOUD_FILES = ['cloud_0.png', 'cloud_1.png', 'cloud_2.png'];
+let cloudImages = null;
+/** Starts (once) the download of the three cloud pictures; resolves to the images, or null if one could not be loaded. */
+export function loadCloudImages(base = '/assets/clouds/') {
+  if (!cloudImages) {
+    cloudImages = Promise.all(CLOUD_FILES.map((f) => new Promise((res) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => res(null); i.src = base + f; })))
+      .then((a) => (a.every(Boolean) ? a : null));
+  }
+  return cloudImages;
+}
+if (typeof Image !== 'undefined') loadCloudImages(); // so they are ready long before the first switch
+
+/**
+ * The cloud layer made of the painted clouds, covering the WHOLE screen (W x H = the viewport, HUD included).
+ * draw(ctx, k): k = 0 -> clear, k = 1 -> completely covered. The clouds roll in from every side and meet in the middle.
+ */
+export function createImageCloudPainter(W, H, imgs) {
+  const rand = mulberry32(20261208);
+  const b = Math.max(W, H * 0.75);                                // size unit: big on a desktop, still big on a tall phone
+  const defs = [{ img: imgs[0], w: 1.0 }, { img: imgs[1], w: 0.78 }, { img: imgs[2], w: 0.3 }];
+  const cx = W / 2, cy = H / 2, far = Math.hypot(W, H) * 0.75;
+  const puffs = [];
+  // Two layers of clouds: a dense BACK layer of big clouds (no gaps, so no flat background ever shows through)
+  // and the FRONT layer on top of it, which gives the fluffy, uneven look.
+  const addLayer = (layer, stepX, stepY, pick, scale) => {
+    let row = 0;
+    for (let y = -stepY * 1.5; y <= H + stepY * 2.5; y += stepY, row++) {
+      for (let x = -stepX * 1.5 + (row % 2) * stepX * 0.5; x <= W + stepX * 1.5; x += stepX) {
+        const tx = x + (rand() - 0.5) * stepX * 0.5, ty = y + (rand() - 0.5) * stepY * 0.6;
+        const d = pick(rand());
+        const w = b * d.w * scale * (0.7 + rand() * 0.3), h = w * d.img.height / d.img.width;
+        let dx = tx - cx, dy = ty - cy, len = Math.hypot(dx, dy);
+        if (len < 1) { const a = rand() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); len = 1; }
+        const dist = far * (0.75 + rand() * 0.5);
+        puffs.push({ layer, img: d.img, w, h, flip: rand() < 0.5, tx, ty, sx: tx + (dx / len) * dist, sy: ty + (dy / len) * dist, delay: rand() * 0.3 });
+      }
+    }
+  };
+  addLayer(0, b * 0.3, H * 0.085, (r) => (r < 0.5 ? defs[0] : defs[1]), 1.1);                   // back: dense and big
+  addLayer(1, b * 0.5, H * 0.16, (r) => (r < 0.32 ? defs[0] : r < 0.68 ? defs[1] : defs[2]), 1); // front: varied
+  puffs.sort((a, c) => (a.layer - c.layer) || (a.ty - c.ty));     // back layer first; lower clouds in front of higher ones
+  return {
+    draw(ctx, k) {
+      ctx.clearRect(0, 0, W, H);
+      // No semi-transparent colour veil any more (that is what looked like a white background over the screen).
+      // The clouds themselves cover everything; this solid fill only closes any last pixel gap at the very end.
+      const fill = smooth(0.97, 1, k);
+      if (fill > 0) { ctx.globalAlpha = fill; ctx.fillStyle = '#e9dcc6'; ctx.fillRect(0, 0, W, H); }
+      for (const p of puffs) {
+        const t = clamp01((k - p.delay) / 0.6);
+        if (t <= 0) continue;
+        const e = easeOut(t), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e;
+        ctx.globalAlpha = Math.min(1, t * 4);
+        ctx.save();
+        ctx.translate(x, y);
+        if (p.flip) ctx.scale(-1, 1);
+        ctx.drawImage(p.img, -p.w / 2, -p.h / 2, p.w, p.h);
+        ctx.restore();
+      }
+      ctx.globalAlpha = 1;
+    },
+  };
+}
+
+// ---------- the old drawn clouds (only used if the pictures could not be loaded) ----------
 // Same look as the trees and castles: a dark outline, flat 2-3 tone cel shading, scalloped silhouette.
 // They are drawn as vector shapes at the screen's real resolution (devicePixelRatio), so they stay crisp.
 const OUTLINE = '#34405c';
@@ -160,14 +225,14 @@ const nextFrames = (n = 2) => new Promise((res) => {
   requestAnimationFrame(step);
 });
 
-function makeCloudCanvas(rect, dpr) {
+/** A canvas over the WHOLE screen (above the top bar, the bottom bar and every sheet), so the clouds hide the interface too. */
+function makeCloudCanvas(W, H, dpr) {
   const c = document.createElement('canvas');
-  c.width = Math.round(rect.width * dpr);
-  c.height = Math.round(rect.height * dpr);
+  c.width = Math.round(W * dpr);
+  c.height = Math.round(H * dpr);
   Object.assign(c.style, {
-    position: 'fixed', left: rect.left + 'px', top: rect.top + 'px',
-    width: rect.width + 'px', height: rect.height + 'px',
-    zIndex: '45', pointerEvents: 'auto',                    // blocks taps while animating
+    position: 'fixed', left: '0px', top: '0px', width: W + 'px', height: H + 'px',
+    zIndex: '3000', pointerEvents: 'auto',                  // above the HUD (50), sheets (90-95) and toasts; blocks taps while animating
   });
   document.body.appendChild(c);
   return c;
@@ -192,11 +257,13 @@ export async function switchView({ stage, from, to, origin, apply, outMs = 750, 
   const W = rect.width, H = rect.height;
   const ox = origin && Number.isFinite(origin.x) ? origin.x : W / 2;
   const oy = origin && Number.isFinite(origin.y) ? origin.y : H / 2;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const canvas = makeCloudCanvas(rect, dpr);
+  const VW = window.innerWidth, VH = window.innerHeight;     // the clouds cover the whole screen, not just the stage
+  const dpr = Math.min(window.devicePixelRatio || 1, 1.5);   // soft clouds do not need more: keeps phones fast
+  const imgs = await loadCloudImages();
+  const canvas = makeCloudCanvas(VW, VH, dpr);
   const ctx = canvas.getContext('2d');
   ctx.scale(dpr, dpr);
-  const clouds = createCloudPainter(W, H, undefined, dpr);
+  const clouds = imgs ? createImageCloudPainter(VW, VH, imgs) : createCloudPainter(VW, VH, undefined, dpr);
   const reset = (el) => { if (el) { el.style.transform = ''; el.style.transformOrigin = ''; el.style.willChange = ''; } };
 
   try {

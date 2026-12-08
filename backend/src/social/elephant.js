@@ -19,7 +19,7 @@ import { serverStart, serverNow, DAY_MS, HOUR_MS } from './clock.js';
 import { loadRow, troopsOf, resOf, withState, writeRow, staleCheck, addRes, RES } from './saves.js';
 
 export const CFG = {
-  unlockDay: 5, cycleDays: 4, serverDays: 31,
+  huntDays: [5, 10, 18, 24], serverDays: 31, // the season calendar: War Elephant 1..4 on these server days (one day each)
   durationMin: 30, maxDelayMin: 120,
   damagePerPower: 3,            // damage of one troop = its power x this x class multiplier
   poolHits: 4,                  // the elephant's health = the whole alliance's army power x damagePerPower x this ("4 full hits of everybody")
@@ -53,11 +53,11 @@ export const CFG = {
   },
 };
 
-export const UNLOCK_MS = (CFG.unlockDay - 1) * DAY_MS;
-export const CYCLE_MS = CFG.cycleDays * DAY_MS;
+export const UNLOCK_MS = (CFG.huntDays[0] - 1) * DAY_MS;
+export const CYCLE_MS = DAY_MS; // every hunt day is one day long
 export const SERVER_MS = CFG.serverDays * DAY_MS;
 export const DURATION_MS = CFG.durationMin * 60000;
-export const CYCLES = Math.ceil((SERVER_MS - UNLOCK_MS) / CYCLE_MS);
+export const CYCLES = CFG.huntDays.length;
 
 const err = (status, code, msg, extra = {}) => httpError(status, msg, { code, ...extra });
 const sum = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
@@ -66,10 +66,14 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 // ---------------------------------------------------------------- the calendar (event clock = real time + admin offset)
 export async function cycleAt(vnow) {
   const start = await serverStart(), t = vnow - start;
-  if (t < UNLOCK_MS) return { phase: 'locked', unlockAt: start + UNLOCK_MS };
+  const days = CFG.huntDays, begin = (i) => start + (days[i] - 1) * DAY_MS;
   if (t >= SERVER_MS) return { phase: 'over' };
-  const index = Math.floor((t - UNLOCK_MS) / CYCLE_MS), startsAt = start + UNLOCK_MS + index * CYCLE_MS;
-  return { phase: 'open', index, number: index + 1, total: CYCLES, startsAt, endsAt: Math.min(startsAt + CYCLE_MS, start + SERVER_MS) };
+  for (let i = 0; i < days.length; i++) {
+    if (vnow >= begin(i) && vnow < begin(i) + CYCLE_MS) return { phase: 'open', index: i, number: i + 1, total: CYCLES, startsAt: begin(i), endsAt: begin(i) + CYCLE_MS };
+  }
+  const next = days.findIndex((_, i) => begin(i) > vnow);
+  if (next < 0) return { phase: 'over' };
+  return { phase: 'locked', unlockAt: begin(next), nextDay: days[next], nextNumber: next + 1, total: CYCLES };
 }
 
 /** For the admin panel. */
@@ -77,8 +81,8 @@ export async function schedule(vnow) {
   const start = await serverStart(), cur = await cycleAt(vnow);
   return {
     unlockHour: UNLOCK_MS / HOUR_MS, cycleHours: CYCLE_MS / HOUR_MS, serverHours: SERVER_MS / HOUR_MS,
-    cycles: Array.from({ length: CYCLES }, (_, i) => {
-      const startsAt = start + UNLOCK_MS + i * CYCLE_MS, endsAt = Math.min(startsAt + CYCLE_MS, start + SERVER_MS);
+    cycles: CFG.huntDays.map((day, i) => {
+      const startsAt = start + (day - 1) * DAY_MS, endsAt = startsAt + CYCLE_MS;
       return { index: i, number: i + 1, startHour: (startsAt - start) / HOUR_MS, endHour: (endsAt - start) / HOUR_MS, startsAt, endsAt, state: vnow < startsAt ? 'upcoming' : vnow < endsAt ? 'open' : 'past' };
     }),
     current: cur.phase === 'open' ? cur.index : null,
@@ -197,7 +201,7 @@ export async function applyRally(huntId, joins, now = Date.now()) {
 export function publicConfig(members = 1) {
   const lvl = trapLevel(0, members);
   return {
-    durationMin: CFG.durationMin, maxDelayMin: CFG.maxDelayMin, unlockDay: CFG.unlockDay, cycleDays: CFG.cycleDays, serverDays: CFG.serverDays, cycles: CYCLES,
+    durationMin: CFG.durationMin, maxDelayMin: CFG.maxDelayMin, huntDays: CFG.huntDays, unlockDay: CFG.huntDays[0], serverDays: CFG.serverDays, cycles: CYCLES,
     classMult: CFG.classMult, rallyBonusPer: Math.round(CFG.rallyBonusPer * 100), rallyBonusMax: Math.round(CFG.rallyBonusMax * 100),
     enhanceBonus: Math.round(CFG.enhanceBonus * 100), enhanceThresholds: lvl.thresholds, enhanceWeight: CFG.enhanceWeight, refundShare: Math.round(CFG.refundShare * 100),
     phaseAt: CFG.phaseAt, personalTiers: CFG.personalTiers, allianceTiers: CFG.allianceTiers, rankBonus: CFG.rankBonus, cycleBonus: Math.round(CFG.cycleBonus * 100),
@@ -256,10 +260,10 @@ export function createElephant(world) {
   const start = (player, body = {}) => serial(async () => {
     const m = await mustBeMember(player); mustLead(m);
     const cyc = await cycleAt(await serverNow());
-    if (cyc.phase === 'locked') throw err(409, 'locked', `the War Elephant arrives on server day ${CFG.unlockDay}`);
+    if (cyc.phase === 'locked') throw err(409, 'locked', `the War Elephant arrives on server day ${cyc.nextDay}`);
     if (cyc.phase === 'over') throw err(409, 'server_over', 'the server season is over');
     let hunt = await findHunt(m.allianceId, cyc.index);
-    if (hunt && hunt.status !== 'prep') throw err(409, 'already_used', 'your alliance already used its hunt for this period. The next one opens in a few days.');
+    if (hunt && hunt.status !== 'prep') throw err(409, 'already_used', 'your alliance already used its hunt for today. The next War Elephant comes on a later day of the calendar.');
     const minutes = Math.min(CFG.maxDelayMin, Math.max(0, Math.floor(Number(body.minutes)) || 0));
     const now = Date.now(), startsAt = now + minutes * 60000;
     if (!hunt) hunt = await ElephantHunt.create({ allianceId: m.allianceId, cycle: cyc.index, status: 'prep' });

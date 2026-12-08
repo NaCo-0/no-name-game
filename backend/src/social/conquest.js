@@ -15,7 +15,8 @@
  * All numbers are in CFG.
  */
 import { Op } from 'sequelize';
-import { ProvinceState, Alliance, TowerTroops, TroopReturn } from './models.js';
+import { ProvinceState, Alliance, TowerTroops, TroopReturn, SeasonScore } from './models.js';
+import { ROUNDS, PHASES, inRound, roundStart } from './season.js';
 import { GameSave, Meta, Castle } from '../models.js';
 import { armyPower, simulate, bestAutoLayout, pickCounterFormation, fitLayout, normalizeLayout } from '../battle.js';
 import * as C from '../battleConfig.js';
@@ -111,15 +112,92 @@ export function createConquest(world, { spawner }) {
     return (plan = { key, byId, civs, groups, slots });
   }
 
+  // ---------------------------------------------------------------- the rounds (see season.js): which provinces fight when
+  /** How long a round lasts from its start: 'pairs' = all the pairs of the outer band one after the other, 'together' = one window. */
+  function roundLength(r) {
+    if (r.mode === 'together') return r.windowHours * HOUR_MS;
+    let slots = 0; for (const p of load().byId.values()) if (inRound(r, p)) slots = Math.max(slots, (p.slot ?? 0) + 1);
+    return Math.max(0, slots - 1) * STEP_MS + WINDOW_MS;
+  }
+  /** The round a province is in right now: the latest one that has started (or its first one, before any has). */
+  async function roundFor(info, vnow) {
+    const mine = ROUNDS.filter((r) => inRound(r, info));
+    if (!mine.length) return null;
+    const start = await serverStart();
+    let cur = mine[0];
+    for (const r of mine) if (roundStart(r, start) <= vnow) cur = r;
+    return { round: cur, start: roundStart(cur, start) };
+  }
   async function times(info, vnow) {
-    const start = (await serverStart()) + (CFG.startDay - 1) * DAY_MS + CFG.startHour * HOUR_MS;
-    const opensAt = start + info.slot * STEP_MS, closesAt = opensAt + WINDOW_MS;
-    return { opensAt, closesAt, state: vnow < opensAt ? 'closed' : vnow < closesAt ? 'open' : 'over' };
+    const rf = await roundFor(info, vnow);
+    if (!rf) return { opensAt: Infinity, closesAt: Infinity, state: 'closed', round: null };
+    const r = rf.round, opensAt = rf.start + (r.mode === 'pairs' ? (info.slot ?? 0) * STEP_MS : 0);
+    const closesAt = opensAt + (r.mode === 'pairs' ? WINDOW_MS : r.windowHours * HOUR_MS);
+    return { opensAt, closesAt, state: vnow < opensAt ? 'closed' : vnow < closesAt ? 'open' : 'over', round: r.id };
+  }
+  async function roundsJson(vnow) {
+    const P = load(), start = await serverStart();
+    return ROUNDS.filter((r) => [...P.byId.values()].some((p) => inRound(r, p))).map((r) => {
+      const startsAt = roundStart(r, start), endsAt = startsAt + roundLength(r);
+      return { id: r.id, phase: r.phase, name: r.name, share: r.share, day: r.day, days: r.days, provinces: [...P.byId.values()].filter((p) => inRound(r, p)).length, startsAt, endsAt, state: vnow < startsAt ? 'upcoming' : vnow < endsAt ? 'live' : 'over' };
+    });
   }
   async function eventSpan(vnow) {
-    const P = load(), start = (await serverStart()) + (CFG.startDay - 1) * DAY_MS + CFG.startHour * HOUR_MS;
-    const endsAt = start + Math.max(0, P.slots - 1) * STEP_MS + WINDOW_MS;
-    return { startsAt: start, endsAt, state: !P.byId.size ? 'none' : vnow < start ? 'upcoming' : vnow < endsAt ? 'live' : 'over' };
+    const P = load(), rounds = await roundsJson(vnow);
+    if (!P.byId.size || !rounds.length) return { startsAt: 0, endsAt: 0, state: 'none', round: null };
+    const startsAt = rounds[0].startsAt, endsAt = Math.max(...rounds.map((r) => r.endsAt));
+    const cur = rounds.find((r) => r.state === 'live') || rounds.find((r) => r.state === 'upcoming') || rounds[rounds.length - 1];
+    return { startsAt, endsAt, state: vnow < startsAt ? 'upcoming' : vnow < endsAt ? 'live' : 'over', round: cur };
+  }
+
+  // ---------------------------------------------------------------- the season score
+  const readMeta = async (key, fallback) => { const m = await Meta.findByPk(key); try { return m && m.value ? JSON.parse(m.value) : fallback; } catch { return fallback; } };
+  const writeMeta = (key, v) => Meta.upsert({ key, value: JSON.stringify(v) });
+
+  /** Every second (from tick): score rounds that are over, and wipe the old state of provinces whose next round has started. */
+  async function rollRounds(vnow, now) {
+    const P = load(), start = await serverStart();
+    const owner = await readMeta('conquest:rounds', {});   // provinceId -> the round its ProvinceState belongs to
+    const scored = new Set(await readMeta('season:scored', []));
+    let dirty = false, sdirty = false;
+    for (const r of ROUNDS) {
+      if (scored.has(r.id)) continue;
+      const provs = [...P.byId.values()].filter((p) => inRound(r, p));
+      if (!provs.length || vnow < roundStart(r, start) + roundLength(r)) continue;
+      const wins = new Map(), names = {};
+      for (const p of provs) {
+        const st = await ProvinceState.findOne({ where: { provinceId: p.id } });
+        if (!st || owner[p.id] !== r.id) continue;
+        if (st.status === 'open') { await accrue(st, now); await close(st, p); await st.reload(); }
+        if (st.ownerId) { wins.set(st.ownerId, (wins.get(st.ownerId) || 0) + 1); names[st.ownerId] = st.names[st.ownerId] || { name: '?', tag: '?' }; }
+      }
+      for (const [aid, w] of wins) {
+        await SeasonScore.upsert({ roundId: r.id, allianceId: aid, tag: names[aid].tag, name: names[aid].name, wins: w, pct: (r.share * w) / provs.length });
+        await notify(aid, { type: 'conquest', phase: 'season', round: r.name, pct: Math.round((r.share * w / provs.length) * 10) / 10 });
+      }
+      scored.add(r.id); sdirty = true;
+    }
+    for (const p of P.byId.values()) {
+      const rf = await roundFor(p, vnow);
+      if (!rf || vnow < rf.start || owner[p.id] === rf.round.id) continue;
+      if (owner[p.id] !== undefined) { // the province fought in an earlier round: the old result is already in the score, start fresh
+        for (const row of await garrisonRows(p.id)) { await sendHome(row.playerId, p.id, row.troops, 'closed'); await row.destroy(); }
+        await ProvinceState.destroy({ where: { provinceId: p.id } });
+        await Meta.destroy({ where: { key: towerKey(p.id) } });
+      }
+      owner[p.id] = rf.round.id; dirty = true;
+    }
+    if (dirty) await writeMeta('conquest:rounds', owner);
+    if (sdirty) await writeMeta('season:scored', [...scored]);
+  }
+
+  /** The season ranking: the points every alliance has from the finished rounds. */
+  async function seasonRanking(m) {
+    const rows = await SeasonScore.findAll();
+    const by = new Map();
+    for (const r of rows) { const e = by.get(r.allianceId) || { allianceId: r.allianceId, tag: r.tag, name: r.name, pct: 0, wins: 0 }; e.pct += r.pct; e.wins += r.wins; e.tag = r.tag; e.name = r.name; by.set(r.allianceId, e); }
+    const all = [...by.values()].sort((a, b) => b.pct - a.pct).map((e, i) => ({ ...e, rank: i + 1, pct: Math.round(e.pct * 10) / 10, you: !!m && e.allianceId === m.allianceId }));
+    return { top: all.slice(0, 10), mine: all.find((e) => e.you) || null, phases: PHASES };
   }
 
   // ---------------------------------------------------------------- the garrison (troops that stay in a tower)
@@ -273,6 +351,7 @@ export function createConquest(world, { spawner }) {
     if (!P.byId.size) return;
     const vnow = await serverNow();
     if ((await eventSpan(vnow)).state === 'upcoming') return;
+    await rollRounds(vnow, now);
     for (const st of await ProvinceState.findAll({ where: { status: 'open' } })) {
       const info = P.byId.get(st.provinceId); if (!info) continue;
       const t = await times(info, vnow);
@@ -301,7 +380,7 @@ export function createConquest(world, { spawner }) {
         const owner = st && st.ownerId ? { allianceId: st.ownerId, ...(st.names[st.ownerId] || { name: '?', tag: '?' }) } : null;
         const state = st && st.status === 'done' ? 'done' : t.state === 'over' ? 'done' : t.state;
         provinces.push({
-          id, civId: info.civId, layer: info.layer || 'outer', local: info.local, name: info.name, slot: info.slot, partner: group.ids.find((x) => x !== id) ?? null, capital: info.capital,
+          id, round: t.round, civId: info.civId, layer: info.layer || 'outer', local: info.local, name: info.name, slot: info.slot, partner: group.ids.find((x) => x !== id) ?? null, capital: info.capital,
           state, opensAt: t.opensAt, closesAt: t.closesAt, msToOpen: Math.max(0, t.opensAt - vnow), msLeft: state === 'open' ? Math.max(0, t.closesAt - vnow) : 0,
           holder, holdSecs: holder && st.holdSince ? Math.floor((now - st.holdSince) / 1000) : 0, owner, captures: st ? st.captures : 0,
           garrisonPower: Math.round(armyPower(sumT(totalOf(stationed.get(id) || [])) > 0 ? totalOf(stationed.get(id)) : garrisonFor(info.tier ?? info.local), {})),
@@ -314,7 +393,8 @@ export function createConquest(world, { spawner }) {
         });
       }
     }
-    return { conquest: { now, serverNow: vnow, event: span, civId, inAlliance: !!m, canRally: !!m, provinces, config: { holdPointsPerSec: CFG.holdPointsPerSec, capturePoints: CFG.capturePoints, stepMin: CFG.windowMin + CFG.breakMin, breakMin: CFG.breakMin, windowMin: CFG.windowMin, startDay: CFG.startDay, startHour: CFG.startHour } } };
+    const season = { rounds: await roundsJson(vnow), ...(await seasonRanking(m)) };
+    return { conquest: { now, serverNow: vnow, event: span, season, civId, inAlliance: !!m, canRally: !!m, provinces, config: { holdPointsPerSec: CFG.holdPointsPerSec, capturePoints: CFG.capturePoints, stepMin: CFG.windowMin + CFG.breakMin, breakMin: CFG.breakMin, windowMin: CFG.windowMin, startDay: CFG.startDay, startHour: CFG.startHour } } };
   }
 
   // ---------------------------------------------------------------- the tower: garrison, formation, reinforcements, withdrawing (each one its own world.serial step)
@@ -396,7 +476,7 @@ export function createConquest(world, { spawner }) {
   /** For the admin panel. */
   async function schedule(vnow) {
     const P = load(), start = (await serverStart()), span = await eventSpan(vnow);
-    return { startHour: (span.startsAt - start) / HOUR_MS, endHour: (span.endsAt - start) / HOUR_MS, startsAt: span.startsAt, endsAt: span.endsAt, state: span.state, slots: P.slots, stepMin: CFG.windowMin + CFG.breakMin, windowMin: CFG.windowMin };
+    return { startHour: (span.startsAt - start) / HOUR_MS, endHour: (span.endsAt - start) / HOUR_MS, startsAt: span.startsAt, endsAt: span.endsAt, state: span.state, rounds: await roundsJson(vnow), slots: P.slots, stepMin: CFG.windowMin + CFG.breakMin, windowMin: CFG.windowMin };
   }
 
   return { checkTarget, battle, tick, status, schedule, load, map, tileOf, station, releasePlayer, releaseAlliance, tower, setTowerLayout, reinforce, withdraw };

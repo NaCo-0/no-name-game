@@ -1972,6 +1972,7 @@ function App({ account, onLogout, onAuthLost }) {
   const [selectedId, setSelectedId] = useState(null);
   const [mailOpen, setMailOpen] = useState(false);
   const [allyOpen, setAllyOpen] = useState(false);       // alliance sheet (members, rallies)
+  const [seasonOpen, setSeasonOpen] = useState(false); // the 31-day season calendar
   const [eventsHubOpen, setEventsHubOpen] = useState(false); // the events page (round button under the resources)
   const [eventsOpen, setEventsOpen] = useState(false);   // the two individual events of days 1-3
   const [conquestOpen, setConquestOpen] = useState(false); // Province Conquest sheet
@@ -2687,7 +2688,8 @@ function App({ account, onLogout, onAuthLost }) {
     }),
     guideOpen && battleCfg && e(BattleUI.GuideSheet, { config: battleCfg, onClose: () => setGuideOpen(false) }),
     allyOpen && e(SocialUI.AllianceSheet, { ctx: socialCtx, me: account.user.id, onClose: () => { setAllyOpen(false); refreshSocial(); } }),
-    eventsHubOpen && e(SocialUI.EventsHub, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onClose: () => setEventsHubOpen(false), onEvents: () => { sound.playClick(); setEventsOpen(true); }, onConquest: () => { sound.playClick(); setConquestInitial(null); setConquestOpen(true); }, onElephant: () => { sound.playClick(); setElephantOpen(true); } }),
+    eventsHubOpen && e(SocialUI.EventsHub, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onClose: () => setEventsHubOpen(false), onEvents: () => { sound.playClick(); setEventsOpen(true); }, onConquest: () => { sound.playClick(); setConquestInitial(null); setConquestOpen(true); }, onElephant: () => { sound.playClick(); setElephantOpen(true); }, onSeason: () => { sound.playClick(); setSeasonOpen(true); } }),
+    seasonOpen && e(SocialUI.SeasonSheet, { ctx: socialCtx, onClose: () => setSeasonOpen(false) }),
     eventsOpen && e(SocialUI.EventsSheet, { ctx: socialCtx, onChanged: setEventsSum, onClose: () => { setEventsOpen(false); refreshSocial(); } }),
     conquestOpen && e(SocialUI.ConquestSheet, { ctx: socialCtx, me: account.user.id, initial: conquestInitial, onChanged: (x) => setConquestSum({ ...x, _at: Date.now() }), onClose: () => { setConquestOpen(false); refreshSocial(); } }),
     elephantOpen && e(SocialUI.ElephantSheet, { ctx: socialCtx, me: account.user.id, onChanged: (x) => setElephantSum({ ...x, _at: Date.now() }), onClose: () => { setElephantOpen(false); refreshSocial(); } }),
