@@ -632,9 +632,90 @@
   .barracks .bk-hero { width: auto; height: 100%; max-height: 100%; max-width: none; flex: 0 0 auto; object-fit: contain; object-position: center bottom; }
   .barracks .bk-panel { margin: auto auto 0; min-height: var(--bk-panel-h); }
   .barracks .bk-queue { max-height: 96px; overflow-y: auto; }
+  /* ===== Civilization nav dock (icons: ./ui/<set>_<tab>.png) =====
+     Responsive: everything scales with the dock width (container query units). */
+  /* floats over the map/city (no black strip); --dock-h is set from JS so overlays can sit above it */
+  #root { position: relative; }
+  .gn-dock { position: absolute; left: 0; right: 0; bottom: 0; z-index: 50; width: min(100%, 640px); margin-inline: auto; container-type: inline-size;
+    padding: 8px 8px calc(6px + env(safe-area-inset-bottom, 0px)); pointer-events: none; }
+  .gn-dock::before { content: ""; position: absolute; left: -50vw; right: -50vw; bottom: 0; height: 100%; pointer-events: none; z-index: -1;
+    background: linear-gradient(to top, rgba(5,7,10,.55), rgba(5,7,10,0)); }
+  .gn-bar { pointer-events: auto; }
+  .gn-bar { --gn-ink: #1b1f24; --gn-cream: #f2e6c9;
+    --gn-h: clamp(50px, 15cqw, 78px);           /* bar height */
+    --gn-icon: clamp(24px, 7.4cqw, 40px);       /* tab icon */
+    --gn-fs: clamp(8.5px, 2.6cqw, 13px);       /* label size */
+    --gn-bw: clamp(2px, .75cqw, 3px);           /* outline */
+    --gn-city: clamp(74px, 22cqw, 128px);       /* city blob width */
+    --gn-overlap: calc(var(--gn-city) * .27);
+    --gn-spring: cubic-bezier(.34, 1.45, .55, 1); --gn-soft: cubic-bezier(.4, 0, .2, 1);
+    position: relative; display: flex; align-items: stretch; height: var(--gn-h); }
+  .gn-city { position: relative; z-index: 2; width: var(--gn-city); flex: none; margin-right: calc(var(--gn-overlap) * -1); cursor: pointer; color: var(--gn-cream);
+    background: none; border: var(--gn-bw) solid var(--gn-ink); border-radius: 48% 42% 46% 40% / 60% 50% 50% 45%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px;
+    box-shadow: none;
+    font: 600 var(--gn-fs)/1 'Inter', sans-serif; transition: box-shadow .35s var(--gn-soft); }
+  .gn-items { flex: 1; min-width: 0; display: flex; background: none; border: 0;
+    padding: 0 calc(var(--gn-h) * .14); position: relative; z-index: 1; }
+  .gn-item { flex: 1; min-width: 0; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer;
+    background: none; border: 0; padding: 0; color: var(--gn-cream); font: 600 var(--gn-fs)/1 'Inter', sans-serif; outline: none; }
+  .gn-item + .gn-item::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: 1px; background: rgba(242,230,201,.2); transition: opacity .25s var(--gn-soft); }
+  .gn-item.active::before, .gn-item.active + .gn-item::before { opacity: 0; }
+  .gn-item span:not(.gn-badge), .gn-city span:not(.gn-badge) { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .gn-item img, .gn-city img { width: var(--gn-icon); height: var(--gn-icon); object-fit: contain; display: block; pointer-events: none; will-change: transform;
+    filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+  .gn-city img { width: calc(var(--gn-icon) * 1.12); height: calc(var(--gn-icon) * 1.12); }
+
+  /* smooth state changes: icon lifts with a soft spring, label fades, indicator grows */
+  .gn-item > img, .gn-city > img { transition: transform .38s var(--gn-spring), filter .25s var(--gn-soft); }
+  .gn-item > span:not(.gn-badge), .gn-city > span:not(.gn-badge) { transition: opacity .25s var(--gn-soft), transform .38s var(--gn-spring); }
+  .gn-item > span:not(.gn-badge) { opacity: .72; }
+  .gn-item.active > img { transform: translateY(-2px) scale(1.1); }
+  .gn-item.active > span:not(.gn-badge) { opacity: 1; }
+  .gn-city.active > img { transform: scale(1.08); }
+
+  /* press feedback (short in, soft out) */
+  .gn-item:active > img, .gn-city:active > img { transform: scale(.9); transition-duration: .08s; }
+  .gn-item:active > span:not(.gn-badge), .gn-city:active > span:not(.gn-badge) { transform: scale(.94); transition-duration: .08s; }
+  @media (hover: hover) {
+    .gn-item:hover > img, .gn-city:hover > img { filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)) brightness(1.18); }
+    .gn-item:hover > span:not(.gn-badge) { opacity: 1; }
+  }
+  .gn-item:focus-visible, .gn-city:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 1px; border-radius: 12px; }
+
+  .gn-badge { position: absolute; top: calc(var(--gn-h) * .1); right: calc(50% - var(--gn-icon) * .8); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px;
+    background: #e0453a; color: #fff; border: 1.5px solid #5a1410; font: 700 9.5px/13px 'Inter', sans-serif; text-align: center; z-index: 1;
+    animation: gn-pop .4s var(--gn-spring); }
+  .gn-city .gn-badge { top: 8%; right: 12%; }
+  @keyframes gn-pop { from { transform: scale(.4); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+
+  @container (max-width: 340px) { .gn-bar { --gn-city: 70px; } .gn-badge { min-width: 14px; height: 14px; font-size: 8.5px; line-height: 11px; } }
+  @media (prefers-reduced-motion: reduce) {
+    .gn-item *, .gn-city, .gn-city *, .gn-item::after, .gn-badge { transition-duration: .01ms !important; animation: none !important; }
+  }
+  /* keep bottom-anchored overlays above the floating dock */
+  .world-controls { bottom: calc(var(--dock-h, 0px) + 12px) !important; }
+  .territory-hud, .scroll-hint { bottom: calc(var(--dock-h, 0px) + 12px) !important; }
+  .toast { bottom: calc(var(--dock-h, 0px) + 14px) !important; }
+
+  /* ONE silhouette: the bar and the selected "bump" are drawn together and outlined once (SVG filter #gn-outline) */
+  .gn-bar { --gn-ring-ease: cubic-bezier(.3, 1.2, .5, 1); }
+  .gn-shape { position: absolute; inset: 0; pointer-events: none; z-index: 0; filter: url(#gn-outline); }
+  .gn-s-bar { position: absolute; left: 3px; right: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--panel-color); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25); }
+  .gn-ring { position: absolute; left: 0; top: 0; width: 0; height: 0; box-sizing: border-box; border-radius: 48% 42% 46% 40% / 60% 50% 50% 45%; background: var(--accent-color); opacity: 0;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.2);
+    transition: left .42s var(--gn-ring-ease), top .42s var(--gn-ring-ease), width .42s var(--gn-ring-ease), height .42s var(--gn-ring-ease), opacity .25s var(--gn-soft); }
+  @media (prefers-reduced-motion: reduce) { .gn-ring { transition-duration: .01ms !important; } }
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gn-outline" x="-10%" y="-80%" width="120%" height="260%" color-interpolation-filters="sRGB">
+  <feGaussianBlur in="SourceAlpha" stdDeviation="2" result="b"/>
+  <feComponentTransfer in="b" result="d"><feFuncA type="linear" slope="14" intercept="-0.9"/></feComponentTransfer>
+  <feFlood flood-color="#1b1f24" result="ink"/><feComposite in="ink" in2="d" operator="in" result="outline"/>
+  <feOffset in="d" dy="3" result="sh"/><feFlood flood-color="#000" flood-opacity=".3"/><feComposite in2="sh" operator="in" result="shadow"/>
+  <feMerge><feMergeNode in="shadow"/><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge>
+</filter></svg>
 <div id="root"><div style="height:100%;display:flex;align-items:center;justify-content:center;color:#9fb3c2;font:600 14px Inter,sans-serif">Loading kingdom & world...</div></div>
 
 <script type="module">
@@ -656,6 +737,53 @@ const { useState, useEffect, useRef, useCallback, useMemo } = React;
 const e = React.createElement;
 
 const CULTURE_ORDER = ["viking", "roman", "japanese", "arabian", "mongol", "persian"];
+// Nav dock: icon-set prefix per culture (files: ./ui/<set>_<tab>.png)
+const NAV_ICON_SET = { persian: "persia", mongol: "steppe", arabian: "sultanate", japanese: "edo", roman: "rome", viking: "frost" };
+function NavDock(p) {
+  const set = NAV_ICON_SET[p.culture] || "persia";
+  const dockRef = useRef(null);
+  const barRef = useRef(null), ringRef = useRef(null), ringInit = useRef(false);
+  const placeRing = (animate) => {
+    const bar = barRef.current, ring = ringRef.current; if (!bar || !ring) return;
+    const act = bar.querySelector(".gn-item.active");
+    if (!act) { ring.style.opacity = "0"; return; }
+    const br = bar.getBoundingClientRect(), r = act.getBoundingClientRect();
+    const dx = 3, dy = 3;
+    if (!animate) ring.style.transition = "none";
+    ring.style.left = (r.left - br.left - dx) + "px"; ring.style.top = (r.top - br.top - dy) + "px";
+    ring.style.width = (r.width + 2 * dx) + "px"; ring.style.height = (r.height + 2 * dy) + "px";
+    ring.style.opacity = "1";
+    if (!animate) { void ring.offsetWidth; ring.style.transition = ""; }
+  };
+  useEffect(() => { placeRing(ringInit.current); ringInit.current = true; }, [p.viewMode, p.culture]);
+  useEffect(() => {
+    const bar = barRef.current; if (!bar) return;
+    const ro = new ResizeObserver(() => placeRing(false)); ro.observe(bar);
+    return () => ro.disconnect();
+  }, []);
+  useEffect(() => {
+    const el = dockRef.current; if (!el) return;
+    const sync = () => document.documentElement.style.setProperty("--dock-h", el.offsetHeight + "px");
+    sync();
+    const ro = new ResizeObserver(sync); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const img = (tab) => e("img", { alt: "", draggable: false, src: `./ui/${set}_${tab}.png` });
+  const badge = (n) => n > 0 && e("span", { className: "gn-badge" }, n > 99 ? "99+" : n);
+  const item = (tab, label, onClick, active, count) =>
+    e("button", { key: tab, className: "gn-item" + (active ? " active" : ""), onClick }, img(tab), e("span", null, label), badge(count));
+  return e("div", { className: "gn-dock", ref: dockRef },
+    e("div", { className: "gn-bar", ref: barRef },
+      e("div", { className: "gn-shape", "aria-hidden": "true" }, e("i", { className: "gn-s-bar" }), e("div", { className: "gn-ring", ref: ringRef })),
+      e("div", { className: "gn-items" },
+        item("city", "City", p.onCity, p.viewMode === "city", 0),
+        item("map", "Map", p.onMap, p.viewMode === "world", 0),
+        item("army", "Army", p.onArmy, false, p.armyCount),
+        item("alliance", "Alliance", p.onAlliance, false, p.allyBadge),
+        item("letters", "Letters", p.onMail, false, p.mailCount),
+        item("more", "More", p.onMore, false, 0))));
+}
+
 const COLLECT_ICON_MS = 20000;
 
 // World map capital coordinates & colors matching the baked 6 territories
@@ -2664,19 +2792,16 @@ function App({ account, onLogout, onAuthLost }) {
     ),
 
     // Bottom Navigation HUD
-    e("div", { className: "hud-bottom" },
-      e("button", { className: "nav-btn" + (viewMode === "city" ? " active" : ""), onClick: () => { sound.playClick(); goView("city"); } }, e("div", { className: "nic" }, Icon("hall")), e("span", null, "City")),
-      e("button", { className: "nav-btn" + (viewMode === "world" ? " active" : ""), onClick: () => { sound.playClick(); goView("world"); } }, e("div", { className: "nic" }, Icon("map")), e("span", null, "Map")),
-      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setBattleOpen(true); } },
-        (marches.length + expeds.length) > 0 && e("span", { className: "badge" }, marches.length + expeds.length),
-        e("div", { className: "nic" }, Icon("sword")), e("span", null, "Battle")),
-      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setAllyOpen(true); } },
-        allyBadge > 0 && e("span", { className: "badge" }, allyBadge),
-        e("div", { className: "nic" }, Icon("alliance")), e("span", null, "Alliance")),
-      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); openMail(mailUnread.report > 0 || mailUnread.letter === 0 ? "report" : "letter"); } },
-        (mailUnread.report + mailUnread.letter) > 0 && e("span", { className: "badge" }, mailUnread.report + mailUnread.letter),
-        e("div", { className: "nic" }, Icon("mail")), e("span", null, "Letters")),
-      e("button", { className: "nav-btn", onClick: () => { sound.playClick(); setRanksOpen(true); } }, e("div", { className: "nic" }, Icon("trophy")), e("span", null, "Ranks"))),
+    e(NavDock, {
+      culture, viewMode,
+      armyCount: marches.length + expeds.length, allyBadge, mailCount: mailUnread.report + mailUnread.letter,
+      onCity: () => { sound.playClick(); goView("city"); },
+      onMap: () => { sound.playClick(); goView("world"); },
+      onArmy: () => { sound.playClick(); setBattleOpen(true); },
+      onAlliance: () => { sound.playClick(); setAllyOpen(true); },
+      onMail: () => { sound.playClick(); openMail(mailUnread.report > 0 || mailUnread.letter === 0 ? "report" : "letter"); },
+      onMore: () => { sound.playClick(); setRanksOpen(true); }
+    }),
 
     // Sheets & Overlays
     e(DetailSheet, { building: selected && selected.category !== "barracks" ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => setSelectedId(null), onCollect: collect, onUpgrade: upgrade }),
