@@ -25,6 +25,20 @@ export const Icon = ({ n, size = 18, className = '' }) => (
   </svg>
 );
 
+/** Player picture: photo, one of the game's emblems, or the first letter of the name. `src` is what the API sends in `avatar`. */
+export function Avatar({ src, name = '?', size = 32, className = '' }) {
+  const emblem = typeof src === 'string' && /^emblem:[a-z_]+$/.test(src);
+  const photo = typeof src === 'string' && src.startsWith('/api/avatar/');
+  return (
+    <span className={`inline-grid shrink-0 place-items-center overflow-hidden rounded-full border border-line bg-raised text-xs font-semibold text-mute ${className}`}
+      style={{ width: size, height: size, fontSize: Math.max(11, size * 0.4) }} aria-hidden="true">
+      {emblem ? <img alt="" className="h-[72%] w-[72%] object-contain" src={`${import.meta.env.BASE_URL}emblems/${src.slice(7)}.png`} />
+        : photo ? <img alt="" className="h-full w-full object-cover" src={src} loading="lazy" />
+        : (Array.from(name)[0] || '?').toUpperCase()}
+    </span>
+  );
+}
+
 export const Spinner = ({ label = 'در حال بارگذاری…' }) => (
   <div className="flex items-center justify-center gap-3 py-16 text-mute text-sm">
     <span className="h-4 w-4 rounded-full border-2 border-line border-t-signal animate-spin" />

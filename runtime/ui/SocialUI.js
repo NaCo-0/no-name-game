@@ -17,6 +17,13 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   const RES_ICON = { food: 'wheat', wood: 'wood', stone: 'stone', iron: 'iron', coin: 'coin' };
   const RES_NAME = { food: 'Food', wood: 'Wood', stone: 'Stone', iron: 'Iron', coin: 'Coins' };
   const ROLE_NAME = { leader: 'Leader', officer: 'Officer', member: 'Member' };
+  // Player picture (the server sends null | "emblem:<name>" | "/api/avatar/<id>?v=<n>"); no picture -> first letter of the name.
+  const avatarOf = (m) => {
+    const v = m.avatar;
+    const emblem = typeof v === 'string' && /^emblem:[a-z_]+$/.test(v);
+    const photo = typeof v === 'string' && v.startsWith('/api/avatar/');
+    return h('span', { className: 'so-av' + (emblem ? ' emblem' : '') }, emblem ? h('img', { alt: '', src: './ui/' + v.slice(7) + '.png' }) : photo ? h('img', { alt: '', src: v }) : (m.username ? m.username[0] : '?'));
+  };
   const sumVals = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
   function useTicker(ms = 1000) {
@@ -279,6 +286,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
         return h('div', { key: m.id, className: 'so-card so-member' + (openMember === m.id ? ' open' : '') },
           h('button', { type: 'button', className: 'so-row', onClick: () => canAct && setOpenMember(openMember === m.id ? null : m.id), 'aria-expanded': canAct ? String(openMember === m.id) : undefined },
             h('span', { className: 'so-presence' + (m.online ? ' on' : ''), title: m.online ? 'online' : 'offline' }),
+            avatarOf(m),
             h('span', { className: 'so-row-main' }, h('b', null, m.username + (mine ? ' (you)' : '')), h('small', null, ROLE_NAME[m.role])),
             m.role !== 'member' && h('span', { className: 'so-role ' + m.role }, m.role === 'leader' ? I('crown') : h(Glyph, { d: ICON.star, size: 14 }))),
           openMember === m.id && canAct && h('div', { className: 'so-actions' },
@@ -942,6 +950,11 @@ const SOCIAL_CSS = `
 .so-res-tag.win { color: #7bd88f; background: color-mix(in srgb, #7bd88f 14%, transparent); }
 .so-res-tag.lose { color: #f08a80; background: color-mix(in srgb, #e8574a 14%, transparent); }
 .so-member { padding: 4px 12px; }
+.so-av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; font-weight: 700; font-size: 14px; color: var(--ink-color);
+  background: var(--paneldeep-color); border: 2px solid var(--border-color); }
+.so-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.so-av.emblem { background: var(--accent-color); border-color: #1b1f24; }
+.so-av.emblem img { object-fit: contain; width: 74%; height: 74%; }
 .so-member.open { border-color: color-mix(in srgb, var(--accent-color) 60%, transparent); }
 .so-member .so-actions { padding-bottom: 8px; }
 .so-presence { width: 10px; height: 10px; border-radius: 50%; flex: none; background: rgba(255,255,255,.25); }

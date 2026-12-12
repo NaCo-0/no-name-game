@@ -38,6 +38,7 @@ export const ACTION_FA = {
   'player.kick': 'اخراج از بازی', 'player.delete': 'حذف بازیکن', 'territory.update': 'ویرایش قلمرو',
   'server.time': 'تغییر زمان سرور', 'message.broadcast': 'پیام به همه', 'message.player': 'پیام به بازیکن',
   'player.mute': 'بی‌صدا کردن در چت', 'player.unmute': 'رفع بی‌صدایی', 'chat.delete': 'حذف پیام چت',
+  'player.avatar_remove': 'حذف عکس پروفایل', 'player.avatar_block': 'مسدود کردن تغییر عکس', 'player.avatar_unblock': 'رفع مسدودی تغییر عکس',
 };
 
 export function useAsync(fn, deps = []) {

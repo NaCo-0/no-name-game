@@ -47,6 +47,7 @@ const MESSAGES = {
   empty: 'متن خالی است.',
   invalid_save: 'داده‌ی بازی با قواعد بازی نمی‌خواند.',
   wrong_culture: 'داده‌ی تمدن دیگری را نمی‌شود برای این بازیکن نوشت.',
+  no_avatar: 'این بازیکن عکسی ندارد.',
 };
 export const errText = (e) => {
   const code = e?.body?.error;

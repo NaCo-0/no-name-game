@@ -158,6 +158,10 @@ export const attackCastle = (a) => request('POST', '/api/game/attack-castle', a)
 export const getChat = (channel = 'global', limit = 50) => request('GET', `/api/game/chat?channel=${encodeURIComponent(channel)}&limit=${limit}`);
 export const sendChat = (channel, text) => request('POST', '/api/game/chat', { channel, text });
 
+/** Player picture. avatar: null (civilization crest) | "emblem:<name>" | "data:image/webp;base64,..." (max 40 KB).
+ *  -> { ok, avatar } where avatar is the reference the game shows: null | "emblem:<name>" | "/api/avatar/<id>?v=<n>". */
+export const setAvatar = (avatar) => request('PUT', '/api/game/avatar', { avatar });
+
 /** Live connection (ws://host/ws?token=...): castle, camp, campGone, expedition, presence, chat, chat_deleted, save_changed, admin_message, kicked. */
 export const socketUrl = () => {
   const loc = window.location;

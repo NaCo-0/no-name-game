@@ -4,7 +4,7 @@ import { api, errText } from '../api.js';
 import { useApp, useCiv } from '../ctx.jsx';
 import { JsonTree } from '../jsontree.jsx';
 import { CULTURES, can, clone, fmtDate, fmtNum, fmtRel, same, useAsync } from '../lib.js';
-import { CivBadge, Empty, ErrorBox, Field, Icon, Modal, OnlineDot, Pill, Section, Spinner, Tabs } from '../ui.jsx';
+import { Avatar, CivBadge, Empty, ErrorBox, Field, Icon, Modal, OnlineDot, Pill, Section, Spinner, Tabs } from '../ui.jsx';
 import { AuditTable } from './Audit.jsx';
 
 const KNOWN = ['resources', 'buildings', 'army'];
@@ -124,11 +124,13 @@ export default function PlayerDetail() {
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
           <div className="flex flex-wrap items-center gap-3">
+            <Avatar src={p.avatar} name={p.username} size={48} />
             <OnlineDot on={p.online} />
             <h1 className="text-xl font-semibold ltr">{p.username}</h1>
             <CivBadge culture={p.culture} />
             {p.banned && <Pill tone="danger">مسدود</Pill>}
             {p.muted && <Pill tone="signal">بی‌صدا در چت</Pill>}
+            {p.avatarBlocked && <Pill tone="signal">تغییر عکس مسدود</Pill>}
           </div>
           <p className="mt-1.5 text-sm text-mute">شناسه {p.id} · ثبت‌نام {fmtDate(p.createdAt)} · <Link to={chatLink} className="text-signal hover:underline">پیام‌های چت این بازیکن</Link></p>
         </div>
@@ -149,6 +151,18 @@ export default function PlayerDetail() {
             {tab === 'summary' && (
               <div className="grid gap-x-10 gap-y-6 md:grid-cols-2">
                 <dl className="divide-y divide-line">
+                  <Info k="عکس پروفایل">
+                    <span className="inline-flex flex-wrap items-center gap-3">
+                      <Avatar src={p.avatar} name={p.username} size={64} />
+                      <span className="flex flex-col items-start gap-1">
+                        <span className="text-xs text-mute">{p.avatarKind === 'photo' ? 'عکس آپلودی' : p.avatarKind === 'emblem' ? 'نشان آماده' : 'پیش‌فرض (نشان تمدن)'}</span>
+                        {canEdit && p.avatar && <button className="text-xs text-danger" onClick={() => open('avatar')}>حذف عکس</button>}
+                        {canEdit && (p.avatarBlocked
+                          ? <button className="text-xs text-signal" onClick={() => act(() => api(`/players/${id}/avatar-block`, { method: 'POST', body: { blocked: false } }), 'مسدودی تغییر عکس برداشته شد.')}>رفع مسدودی تغییر عکس</button>
+                          : <button className="text-xs text-signal" onClick={() => act(() => api(`/players/${id}/avatar-block`, { method: 'POST', body: { blocked: true } }), 'تغییر عکس برای این بازیکن مسدود شد.')}>مسدود کردن تغییر عکس</button>)}
+                      </span>
+                    </span>
+                  </Info>
                   <Info k="ایمیل"><span className="ltr">{p.email || '—'}</span> {canEdit && <button className="ms-2 text-xs text-signal" onClick={() => open('email', p.email || '')}>ویرایش</button>}</Info>
                   <Info k="تمدن"><CivBadge culture={save.culture} /></Info>
                   <Info k="بایوم">{data.territory ? <span className="ltr">{data.territory.biome}</span> : '—'}</Info>
@@ -225,6 +239,14 @@ export default function PlayerDetail() {
         <Modal title="رفع مسدودی" onClose={() => setDlg(null)}>
           <p className="mb-5 text-sm text-mute">مسدودی {p.username} برداشته شود؟</p>
           <button className="btn-primary w-full" disabled={busy} onClick={() => act(() => api(`/players/${id}`, { method: 'PATCH', body: { banned: false } }), 'مسدودی برداشته شد.')}>بله</button>
+        </Modal>
+      )}
+      {dlg?.type === 'avatar' && (
+        <Modal title={`حذف عکس ${p.username}`} onClose={() => setDlg(null)}>
+          <div className="mb-4 flex justify-center"><Avatar src={p.avatar} name={p.username} size={120} /></div>
+          <p className="mb-3 text-sm text-mute">عکس برداشته می‌شود و نشان تمدن جایش می‌آید. بازیکن اگر آنلاین باشد بلافاصله خبردار می‌شود.</p>
+          <label className="mb-4 flex items-center gap-2 text-sm"><input type="checkbox" checked={val === 'block'} onChange={(e) => setVal(e.target.checked ? 'block' : '')} />تغییر عکس هم برای این بازیکن مسدود شود</label>
+          <button className="btn-danger w-full" disabled={busy} onClick={() => act(() => api(`/players/${id}/avatar${val === 'block' ? '?block=1' : ''}`, { method: 'DELETE' }), 'عکس حذف شد.')}>حذف عکس</button>
         </Modal>
       )}
       {dlg?.type === 'message' && (

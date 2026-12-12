@@ -13,6 +13,7 @@ import * as alliance from '../social/alliance.js';
 import * as clock from '../social/clock.js';
 import * as socialEvents from '../social/events.js';
 import * as elephant from '../social/elephant.js';
+import { avatarRef, avatarKind } from '../avatar.js';
 
 const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: Number(process.env.ADMIN_LOGIN_LIMIT || 15), standardHeaders: true, legacyHeaders: false });
 const viewer = adminAuth('viewer'), mod = adminAuth('moderator'), root = adminAuth('superadmin');
@@ -26,6 +27,7 @@ const pubPlayer = (p) => ({
   id: p.id, username: p.username, email: p.email, banned: p.banned, banReason: p.banReason, muted: p.muted,
   lastLoginAt: p.lastLoginAt, createdAt: p.createdAt, culture: p.gameSave?.culture ?? null,
   revision: p.gameSave?.revision ?? 0, saveUpdatedAt: p.gameSave?.updatedAt ?? null, online: live.isOnline(p.id),
+  avatar: avatarRef(p), avatarKind: avatarKind(p), avatarBlocked: !!p.avatarBlocked,
 });
 const wrap = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)).catch(next);
 
@@ -89,6 +91,7 @@ r.get('/players', viewer, wrap(async (req, res) => {
   if (banned === '1') where.banned = true;
   if (banned === '0') where.banned = false;
   if (online === '1') where.id = live.onlineIds();
+  if (req.query.photo === '1') where.avatar = { [Op.like]: 'data:image/%' };
   const direction = dir === 'asc' ? 'ASC' : 'DESC';
   const order = sort === 'culture' ? [[{ model: GameSave, as: 'gameSave' }, 'culture', direction]]
     : [[['username', 'lastLoginAt', 'createdAt'].includes(sort) ? sort : 'createdAt', direction]];
@@ -98,6 +101,46 @@ r.get('/players', viewer, wrap(async (req, res) => {
     include: [{ model: GameSave, as: 'gameSave', attributes: ['culture', 'revision', 'updatedAt'], where: saveWhere, required: !!saveWhere }],
   });
   res.json({ items: rows.map(pubPlayer), total: count, page, pageSize: size });
+}));
+
+// ---------- player pictures ----------
+// Gallery of every uploaded photo (emblems are not listed: they are the game's own images).
+r.get('/avatars', viewer, wrap(async (req, res) => {
+  const { page, size, offset } = pageOf(req.query, 24);
+  const where = { avatar: { [Op.like]: 'data:image/%' } };
+  if (req.query.q) where.username = { [Op.like]: `%${req.query.q}%` };
+  if (req.query.blocked === '1') where.avatarBlocked = true;
+  const { rows, count } = await Player.findAndCountAll({ where, order: [['avatarVer', 'DESC'], ['id', 'DESC']], limit: size, offset, attributes: ['id', 'username', 'avatar', 'avatarVer', 'avatarBlocked', 'muted', 'banned'] });
+  res.json({ items: rows.map((p) => ({ id: p.id, username: p.username, avatar: avatarRef(p), avatarBlocked: !!p.avatarBlocked, online: live.isOnline(p.id) })), total: count, page, pageSize: size });
+}));
+
+// Remove the picture (back to the civilization crest). ?block=1 also forbids the player to set a new one.
+r.delete('/players/:id/avatar', mod, wrap(async (req, res) => {
+  const p = await Player.findByPk(req.params.id);
+  if (!p) return res.status(404).json({ error: 'not_found' });
+  if (!p.avatar) return res.status(409).json({ error: 'no_avatar' });
+  const block = req.query.block === '1';
+  const before = { avatar: avatarKind(p), avatarBlocked: !!p.avatarBlocked };
+  p.avatar = null;
+  p.avatarVer = (p.avatarVer || 0) + 1;
+  if (block) p.avatarBlocked = true;
+  await p.save();
+  await audit(req, 'player.avatar_remove', 'player', p.id, shallowDiff(before, { avatar: 'none', avatarBlocked: !!p.avatarBlocked }));
+  live.send(p.id, { type: 'avatar_changed', avatar: null });
+  res.json({ player: pubPlayer(p) });
+}));
+
+// Allow / forbid a player to change the picture.
+r.post('/players/:id/avatar-block', mod, wrap(async (req, res) => {
+  const p = await Player.findByPk(req.params.id);
+  if (!p) return res.status(404).json({ error: 'not_found' });
+  const blocked = !!req.body?.blocked;
+  if (!!p.avatarBlocked !== blocked) {
+    p.avatarBlocked = blocked;
+    await p.save();
+    await audit(req, blocked ? 'player.avatar_block' : 'player.avatar_unblock', 'player', p.id);
+  }
+  res.json({ player: pubPlayer(p) });
 }));
 
 const loadPlayer = (id) => Player.findByPk(id, { include: [{ model: GameSave, as: 'gameSave' }, { model: Castle, as: 'castles' }, Territory] });

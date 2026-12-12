@@ -11,6 +11,7 @@ import Territories from './pages/Territories.jsx';
 import Online from './pages/Online.jsx';
 import Audit from './pages/Audit.jsx';
 import Chat from './pages/Chat.jsx';
+import Avatars from './pages/Avatars.jsx';
 import Admins from './pages/Admins.jsx';
 import ServerTime from './pages/ServerTime.jsx';
 
@@ -51,6 +52,7 @@ function Login({ onLogin }) {
 const NAV = [
   { to: '/', label: 'داشبورد', icon: 'dash', end: true },
   { to: '/players', label: 'بازیکن‌ها', icon: 'users' },
+  { to: '/avatars', label: 'عکس‌های پروفایل', icon: 'users' },
   { to: '/online', label: 'آنلاین‌ها', icon: 'pulse' },
   { to: '/chat', label: 'چت بازی', icon: 'chat' },
   { to: '/territories', label: 'قلمروها', icon: 'map' },
@@ -104,6 +106,7 @@ function Shell() {
             <Route index element={<Dashboard />} />
             <Route path="players" element={<Players />} />
             <Route path="players/:id" element={<PlayerDetail />} />
+            <Route path="avatars" element={<Avatars />} />
             <Route path="online" element={<Online />} />
             <Route path="chat" element={<Chat />} />
             <Route path="territories" element={<Territories />} />

@@ -12,10 +12,11 @@ import * as pvp from '../pvp.js';
 import * as mail from '../mail.js';
 import * as eco from '../economy.js';
 import * as events from '../social/events.js';
+import { parseAvatar, avatarRef, avatarRefs, decodePhoto } from '../avatar.js';
 
 const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
-const userJson = (p) => ({ id: p.id, username: p.username });
-const chatJson = (m) => ({ id: m.id, playerId: m.playerId, username: m.username, culture: m.culture, channel: m.channel, text: m.text, createdAt: m.createdAt });
+const userJson = (p) => ({ id: p.id, username: p.username, avatar: avatarRef(p) });
+const chatJson = (m, avatar = null) => ({ id: m.id, playerId: m.playerId, username: m.username, avatar, culture: m.culture, channel: m.channel, text: m.text, createdAt: m.createdAt });
 
 export default function gameRoutes(world) {
   const r = Router();
@@ -88,7 +89,30 @@ export default function gameRoutes(world) {
   }
   r.post('/game/save', playerAuthQuery, saveHandler);
 
+  // ---------- player pictures ----------
+  // Public (an <img> tag cannot send a token). The URL carries ?v=<version>, so it can be cached for a year.
+  r.get('/avatar/:id', async (req, res) => {
+    const p = await Player.findByPk(parseInt(req.params.id, 10) || 0, { attributes: ['id', 'avatar'] });
+    const photo = p && decodePhoto(p.avatar);
+    if (!photo) return res.status(404).json({ error: 'no_avatar', message: 'no picture' });
+    res.setHeader('Content-Type', photo.mime);
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    res.setHeader('Content-Length', photo.buffer.length);
+    res.end(photo.buffer);
+  });
+
   r.use('/game', playerAuth);
+
+  const avatarLimiter = rateLimit({ windowMs: 60 * 1000, limit: 20, keyGenerator: (req) => `p${req.player.id}`, standardHeaders: true, legacyHeaders: false, message: { error: 'too_many_requests', message: 'you changed your picture too many times: try again in a minute' } });
+  /** body: { avatar: null | "emblem:<name>" | "data:image/webp;base64,..." }  -> { ok, avatar } (the reference the game shows) */
+  r.put('/game/avatar', avatarLimiter, async (req, res) => {
+    if (req.player.avatarBlocked) return res.status(403).json({ error: 'avatar_blocked', message: 'a moderator removed your picture: you cannot change it' });
+    const stored = parseAvatar(req.body?.avatar);
+    req.player.avatar = stored;
+    req.player.avatarVer = (req.player.avatarVer || 0) + 1;
+    await req.player.save();
+    res.json({ ok: true, avatar: avatarRef(req.player) });
+  });
 
   r.get('/game/save', async (req, res) => {
     const s = await GameSave.findOne({ where: { playerId: req.player.id } });
@@ -182,7 +206,8 @@ export default function gameRoutes(world) {
     const limit = Math.min(100, Math.max(1, parseInt(req.query.limit) || 50));
     const where = channel === 'civ' ? { channel, culture: s.culture } : { channel };
     const rows = await ChatMessage.findAll({ where, order: [['id', 'DESC']], limit });
-    res.json({ messages: rows.reverse().map(chatJson) });
+    const refs = await avatarRefs(rows.map((m) => m.playerId));
+    res.json({ messages: rows.reverse().map((m) => chatJson(m, refs.get(m.playerId) ?? null)) });
   });
 
   r.post('/game/chat', async (req, res) => {
@@ -200,9 +225,9 @@ export default function gameRoutes(world) {
     recent.push(now);
     lastMsgs.set(req.player.id, recent);
     const m = await ChatMessage.create({ playerId: req.player.id, username: req.player.username, culture: s.culture, channel, text, ip: req.ip });
-    const msg = { type: 'chat', message: chatJson(m) };
+    const msg = { type: 'chat', message: chatJson(m, avatarRef(req.player)) };
     if (channel === 'civ') live.sendToCulture(s.culture, msg); else live.broadcast(msg);
-    res.status(201).json({ message: chatJson(m) });
+    res.status(201).json({ message: msg.message });
   });
 
   return r;

@@ -8,6 +8,7 @@ import { Alliance, AllianceMember, AllianceRequest } from './models.js';
 import { Player, GameSave, sequelize } from '../models.js';
 import { httpError } from '../httpError.js';
 import * as live from '../live.js';
+import { avatarRefs } from '../avatar.js';
 
 export const MAX_MEMBERS = Number(process.env.ALLIANCE_MAX_MEMBERS || 30);
 export const hooks = { onMemberGone: async () => {}, onDisband: async () => {} }; // filled by rally.js
@@ -50,8 +51,9 @@ async function detail(a, me) {
   const rows = await AllianceMember.findAll({ where: { allianceId: a.id } });
   const players = await Player.findAll({ where: { id: rows.map((r) => r.playerId) }, attributes: ['id', 'username'] });
   const name = new Map(players.map((p) => [p.id, p.username]));
+  const pics = await avatarRefs(rows.map((r) => r.playerId));
   const members = rows
-    .map((r) => ({ id: r.playerId, username: name.get(r.playerId) || '?', role: r.role, online: live.isOnline(r.playerId) }))
+    .map((r) => ({ id: r.playerId, username: name.get(r.playerId) || '?', avatar: pics.get(r.playerId) ?? null, role: r.role, online: live.isOnline(r.playerId) }))
     .sort((x, y) => RANK[y.role] - RANK[x.role] || x.username.localeCompare(y.username));
   const out = { ...(await summary(a)), members, you: { id: me.playerId, role: me.role } };
   if (RANK[me.role] >= RANK.officer) {

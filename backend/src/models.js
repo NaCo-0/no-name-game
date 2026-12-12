@@ -27,6 +27,9 @@ export const Player = sequelize.define('Player', {
   muted: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }, // nemitune chat benevise
   tokenVersion: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }, // ba taghir-e ramz, token-haye ghadimi bi-etebar mishan
   lastLoginAt: { type: DataTypes.DATE, allowNull: true },
+  avatar: { type: DataTypes.TEXT, allowNull: true }, // null | 'emblem:<name>' | 'data:image/...;base64,...' (see avatar.js)
+  avatarVer: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 }, // +1 at every change: the picture URL changes, browsers re-download it
+  avatarBlocked: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false }, // a moderator removed the picture and forbade changing it
 }, { hooks: { beforeValidate: (p) => { if (p.username) p.usernameKey = String(p.username).toLowerCase(); } } });
 
 export const GameSave = sequelize.define('GameSave', {
@@ -151,6 +154,9 @@ async function migrateOld() {
     }
     if (!cols.tokenVersion) await qi.addColumn('Players', 'tokenVersion', { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 });
     if (!cols.muted) await qi.addColumn('Players', 'muted', { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false });
+    if (!cols.avatar) await qi.addColumn('Players', 'avatar', { type: DataTypes.TEXT, allowNull: true });
+    if (!cols.avatarVer) await qi.addColumn('Players', 'avatarVer', { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 });
+    if (!cols.avatarBlocked) await qi.addColumn('Players', 'avatarBlocked', { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false });
   }
   if (names.includes('Castles')) {
     const cols = await qi.describeTable('Castles');

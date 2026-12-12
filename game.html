@@ -706,6 +706,86 @@
     box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.2);
     transition: left .42s var(--gn-ring-ease), top .42s var(--gn-ring-ease), width .42s var(--gn-ring-ease), height .42s var(--gn-ring-ease), opacity .25s var(--gn-soft); }
   @media (prefers-reduced-motion: reduce) { .gn-ring { transition-duration: .01ms !important; } }
+
+  /* ===== Top dock: one pill bar + profile bump (icons: ./ui/top_*.png, ./ui/<set>_crest|coin.png) ===== */
+  .tp-dock { position: absolute; top: 0; left: 0; right: 0; z-index: 50; padding: calc(12px + env(safe-area-inset-top, 0px)) 8px 28px; pointer-events: none; }
+  .tp-dock::before { content: ""; position: absolute; left: -50vw; right: -50vw; top: 0; height: 100%; z-index: -1; pointer-events: none;
+    background: linear-gradient(to bottom, rgba(5,7,10,.5), rgba(5,7,10,0)); }
+  .tp-bar, .tp-ev { pointer-events: auto; }
+  .minimap-radar { top: calc(var(--top-dock-h, 0px) + 4px) !important; }
+  .tp-wrap { max-width: 624px; margin: 0 auto; container-type: inline-size; }
+  .tp-bar { --tp-cream: #f2e6c9; --tp-h: clamp(50px, 15cqw, 78px); --tp-d: calc(var(--tp-h) + 8px);
+    position: relative; height: var(--tp-h); display: flex; align-items: center; }
+  .tp-shape { position: absolute; inset: 0; pointer-events: none; z-index: 0; filter: url(#gn-outline); }
+  .tp-s-bar { position: absolute; left: calc(var(--tp-d) / 2); right: 3px; top: 3px; bottom: 3px; border-radius: 999px; background: var(--panel-color); box-shadow: inset 0 -5px 0 rgba(0,0,0,.25); }
+  .tp-s-bump { position: absolute; left: 3px; top: calc((var(--tp-h) - var(--tp-d)) / 2); width: var(--tp-d); height: var(--tp-d); border-radius: 50%; background: var(--accent-color);
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.2); }
+  .tp-s-ev { position: absolute; right: calc(var(--tp-h) * .16); top: calc(100% - 16px); width: 36px; height: 36px; border-radius: 50%; background: var(--panel-color); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+  .tp-items { position: relative; z-index: 1; height: 100%; width: 100%; display: flex; align-items: center; color: var(--tp-cream); }
+  .tp-profile { position: absolute; left: 3px; top: calc((var(--tp-h) - var(--tp-d)) / 2); width: var(--tp-d); height: var(--tp-d); border-radius: 50%; background: none; border: 0; padding: 0;
+    cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; outline: none; }
+  .tp-profile img { width: 74%; height: 74%; object-fit: contain; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); transition: transform .3s cubic-bezier(.34,1.45,.55,1); }
+  .tp-profile img.tp-avatar { width: 78%; height: 78%; object-fit: cover; border-radius: 50%; border: 2px solid var(--tp-cream); }
+  .tp-profile:active img { transform: scale(.92); transition-duration: .08s; }
+  .tp-name { margin-left: calc(var(--tp-d) + 6px); width: clamp(90px, 24cqw, 170px); min-width: 0; flex: none; display: flex; flex-direction: column; justify-content: center; gap: 3px; padding-right: 8px; }
+  .tp-name b { font: 700 clamp(13px, 3.2cqw, 16px)/1.1 'Inter', sans-serif; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tp-name span { font: 500 clamp(10px, 2.4cqw, 12.5px)/1.1 'Inter', sans-serif; opacity: .78; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .tp-res-row { flex: 1; min-width: 0; height: 100%; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); cursor: pointer; outline: none; }
+  @container (max-width: 479px) { .tp-name { display: none; } .tp-res-row { margin-left: calc(var(--tp-d) + 4px); } }
+  .tp-res { position: relative; min-width: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; }
+  .tp-res + .tp-res::before { content: ""; position: absolute; left: 0; top: 20%; bottom: 20%; width: 1px; background: rgba(242,230,201,.2); }
+  .tp-res img { width: clamp(22px, 6cqw, 34px); height: clamp(22px, 6cqw, 34px); object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+  .tp-res b { font: 700 clamp(10.5px, 2.7cqw, 14px)/1 'Inter', sans-serif; color: var(--tp-cream); font-variant-numeric: tabular-nums; }
+  .tp-cap { width: 68%; height: 3px; border-radius: 4px; background: rgba(0,0,0,.45); box-shadow: inset 0 0 0 1px rgba(0,0,0,.35); overflow: hidden; }
+  .tp-cap i { display: block; height: 100%; border-radius: 4px; background: var(--tp-cream); transition: width .6s cubic-bezier(.4,0,.2,1), background .3s; }
+  .tp-cap.full i { background: var(--highlight-color); }
+  .tp-res.coin .tp-cap { visibility: hidden; }
+  .tp-menu, .tp-ev { background: none; border: 0; padding: 0; cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; outline: none; }
+  .tp-menu { flex: none; width: clamp(34px, 9cqw, 46px); height: 100%; margin-right: 6px; }
+  .tp-menu img { width: clamp(21px, 5.2cqw, 28px); }
+  .tp-ev { position: absolute; z-index: 2; right: calc(var(--tp-h) * .16); top: calc(100% - 16px); width: 36px; height: 36px; }
+  .tp-ev img { width: 21px; height: 21px; }
+  .tp-menu img, .tp-ev img { pointer-events: none; transition: transform .3s cubic-bezier(.34,1.45,.55,1), filter .2s; }
+  .tp-menu:active img, .tp-ev:active img { transform: scale(.88); transition-duration: .08s; }
+  .tp-dot { position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border-radius: 50%; background: #e0453a; border: 1.5px solid #5a1410; animation: gn-pop .4s cubic-bezier(.34,1.45,.55,1); }
+  @media (hover: hover) { .tp-res-row:hover .tp-res img, .tp-menu:hover img, .tp-ev:hover img { filter: brightness(1.2) drop-shadow(0 1px 0 rgba(0,0,0,.35)); } }
+  .tp-profile:focus-visible, .tp-res-row:focus-visible, .tp-menu:focus-visible, .tp-ev:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; border-radius: 14px; }
+  @media (prefers-reduced-motion: reduce) { .tp-cap i, .tp-profile img, .tp-menu img, .tp-ev img, .tp-dot { transition-duration: .01ms !important; animation: none !important; } }
+
+  /* ===== Player profile (avatar in the top bar bump) ===== */
+  .pf-sheet { max-width: 460px; }
+  .pf-top { display: flex; align-items: center; gap: 14px; margin: 14px 0 6px; }
+  .pf-av { width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--accent-color); border: 3px solid #1b1f24;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.2); overflow: hidden; }
+  .pf-av img { width: 72%; height: 72%; object-fit: contain; filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); }
+  .pf-av img.photo { width: 100%; height: 100%; object-fit: cover; filter: none; }
+  .pf-who b { display: block; font-size: 17px; }
+  .pf-who span { display: block; font-size: 12.5px; opacity: .7; margin-top: 3px; }
+  .pf-tabs { display: flex; gap: 8px; margin: 14px 0 12px; }
+  .pf-tab { flex: 1; padding: 9px 0; border-radius: 10px; border: 1px solid var(--border-color); background: var(--paneldeep-color); color: var(--ink-color); font: 600 13px 'Inter', sans-serif; cursor: pointer; transition: background .2s, border-color .2s; }
+  .pf-tab.on { background: var(--accent-color); border-color: transparent; color: #fff; }
+  .pf-body { min-height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; }
+  .pf-hint { font-size: 12px; opacity: .65; text-align: center; margin: 0; }
+  .pf-btn { display: inline-flex; align-items: center; justify-content: center; padding: 11px 18px; border-radius: 11px; border: 1px solid var(--border-color); background: var(--paneldeep-color); color: var(--ink-color); font: 600 14px 'Inter', sans-serif; cursor: pointer; }
+  .pf-btn.main { background: var(--accent-color); border-color: transparent; color: #fff; }
+  .pf-btn:active { transform: scale(.97); }
+  .pf-err { color: #ff8a80; font-size: 12.5px; margin: 0; }
+  .pf-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; width: 100%; max-width: 280px; }
+  .pf-chip { aspect-ratio: 1; border-radius: 50%; border: 3px solid #1b1f24; background: var(--accent-color); display: grid; place-items: center; cursor: pointer; padding: 0;
+    box-shadow: inset 0 3px 0 rgba(255,255,255,.2), inset 0 -5px 0 rgba(0,0,0,.2); transition: transform .25s cubic-bezier(.34,1.45,.55,1), outline-color .2s; outline: 3px solid transparent; outline-offset: 2px; }
+  .pf-chip img { width: 68%; height: 68%; object-fit: contain; pointer-events: none; }
+  .pf-chip.on { outline-color: var(--highlight-color); transform: scale(1.06); }
+  .pf-chip:active { transform: scale(.94); }
+  .pf-crop { width: 240px; height: 240px; max-width: 100%; border-radius: 50%; touch-action: none; cursor: grab; border: 3px solid #1b1f24; background: var(--paneldeep-color); }
+  .pf-crop:active { cursor: grabbing; }
+  .pf-zoom { width: 240px; max-width: 100%; accent-color: var(--accent-color); }
+  .pf-row { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+  .pf-btn[disabled], .pf-chip[disabled] { opacity: .55; pointer-events: none; }
+  .msg-avatar.pic { padding: 0; overflow: hidden; }
+  .msg-avatar.pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .msg-avatar.emblem { background: var(--accent-color); }
+  .msg-avatar.emblem img { object-fit: contain; padding: 3px; }
+  .pf-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
 </style>
 </head>
 <body>
@@ -782,6 +862,45 @@ function NavDock(p) {
         item("alliance", "Alliance", p.onAlliance, false, p.allyBadge),
         item("letters", "Letters", p.onMail, false, p.mailCount),
         item("more", "More", p.onMore, false, 0))));
+}
+
+// Top dock (kingdom bar). Needs ./ui/top_food|wood|stone|iron|menu|events.png and ./ui/<set>_crest|coin.png
+function TopDock(p) {
+  const set = NAV_ICON_SET[p.culture] || "persia";
+  const dockRef = useRef(null);
+  useEffect(() => {
+    const el = dockRef.current; if (!el) return;
+    const sync = () => document.documentElement.style.setProperty("--top-dock-h", el.offsetHeight + "px");
+    sync();
+    const ro = new ResizeObserver(sync); ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  const img = (src, cls) => e("img", { alt: "", draggable: false, src, className: cls });
+  const fill = (r) => {
+    let stored = 0, cap = 0;
+    (p.buildings || []).forEach((b) => { if (b.produces === r) { cap += b.cap || 0; stored += Math.min(b.stored || 0, b.cap || 0); } });
+    return cap > 0 ? Math.min(1, stored / cap) : 0;
+  };
+  const slot = (r) => {
+    const f = r === "coin" ? 0 : fill(r);
+    return e("div", { key: p.culture + "-" + r, className: "tp-res" + (r === "coin" ? " coin" : ""), "data-res": r, title: (p.resourceNames && p.resourceNames[r]) || "Coins" },
+      img(r === "coin" ? `./ui/${set}_coin.png` : `./ui/top_${r}.png`),
+      e("b", null, e(CountNum, { value: p.resources[r], res: r })),
+      e("span", { className: "tp-cap" + (f >= 0.9 ? " full" : "") }, e("i", { style: { width: Math.round(f * 100) + "%" } })));
+  };
+  return e("div", { className: "tp-dock", ref: dockRef },
+    e("div", { className: "tp-wrap" },
+      e("div", { className: "tp-bar" },
+        e("div", { className: "tp-shape", "aria-hidden": "true" }, e("i", { className: "tp-s-bar" }), e("i", { className: "tp-s-bump" }), e("i", { className: "tp-s-ev" })),
+        e("div", { className: "tp-items" },
+          // profile bump: player avatar if the account has one, otherwise the civilization crest
+          e("button", { className: "tp-profile", onClick: p.onProfile, "aria-label": "Profile" },
+            (() => { const av = avatarInfo(p.avatar, set); return img(av.src, av.photo ? "tp-avatar" : undefined); })()),
+          e("div", { className: "tp-name" }, e("b", null, p.username), e("span", null, p.kingdomName)),
+          e("div", { className: "tp-res-row", role: "button", tabIndex: 0, "aria-label": "Open storage", onClick: p.onStorage, onKeyDown: (ev) => { if (ev.key === "Enter") p.onStorage(); } },
+            ["food", "wood", "stone", "iron", "coin"].map(slot)),
+          e("button", { className: "tp-menu", onClick: p.onMenu, "aria-label": "Menu" }, img("./ui/top_menu.png"))),
+        e("button", { className: "tp-ev", onClick: p.onEvents, "aria-label": "Events" }, img("./ui/top_events.png"), p.eventsDot && e("span", { className: "tp-dot" })))));
 }
 
 const COLLECT_ICON_MS = 20000;
@@ -920,8 +1039,8 @@ function prefersReducedMotion() { try { return window.matchMedia("(prefers-reduc
 function flyCollect(srcEl, res, amount) {
   try {
     if (!srcEl || !srcEl.getBoundingClientRect || prefersReducedMotion() || !document.body.animate) return;
-    const cell = document.querySelector('.ledger-cell[data-res="' + res + '"]');
-    const cellIcon = cell && cell.querySelector("svg.icon");
+    const cell = document.querySelector('.tp-res[data-res="' + res + '"]') || document.querySelector('.ledger-cell[data-res="' + res + '"]');
+    const cellIcon = cell && (cell.querySelector("img") || cell.querySelector("svg.icon"));
     if (!cell || !cellIcon) return;
 
     const sr = srcEl.getBoundingClientRect();
@@ -1207,7 +1326,7 @@ function ChatView({ me, active }) {
       shown.map((m) => {
         const mine = m.username === me;
         return e("div", { key: m.id, className: "msg-row " + (mine ? "me" : "them") },
-          e("div", { className: "msg-avatar" }, m.username ? m.username[0] : "?"),
+          e("div", { className: "msg-avatar" + (m.avatar ? " pic" + (m.avatar.startsWith("emblem:") ? " emblem" : "") : "") }, m.avatar ? e("img", { alt: "", src: avatarInfo(m.avatar, "persia").src }) : (m.username ? m.username[0] : "?")),
           e("div", { className: "msg-col" }, !mine && e("span", { className: "msg-name" }, m.username),
             e("div", { className: "msg-bubble" + (isPersian(m.text) ? " fa" : "") }, m.text), e("span", { className: "msg-time" }, timeOf(m.createdAt))));
       })),
@@ -1429,6 +1548,123 @@ function RankingsSheet({ open, onClose, culture, buildingsByCulture }) {
 }
 
 // ---------- Menu Sheet ----------
+// ==========================================
+// PLAYER PROFILE  (avatar shown in the top bar bump)
+// ==========================================
+// avatar value: null (civilization crest) | "emblem:<file>" (./ui/<file>.png) | "data:image/..." (uploaded photo)
+const AVATAR_EMBLEMS = ["sultanate_crest", "edo_crest", "steppe_crest", "persia_crest", "rome_crest", "frost_crest"];
+const profileStore = {
+  key: (id) => "kingdoms.avatar." + id,
+  load(id) { try { return localStorage.getItem(this.key(id)) || null; } catch { return null; } },
+  save(id, v) { try { if (v) localStorage.setItem(this.key(id), v); else localStorage.removeItem(this.key(id)); return true; } catch { return false; } }
+};
+function avatarInfo(v, set) {
+  const crest = { src: `./ui/${set}_crest.png`, photo: false };
+  if (!v) return crest;
+  if (v.startsWith("emblem:")) { const n = v.slice(7); return AVATAR_EMBLEMS.includes(n) ? { src: `./ui/${n}.png`, photo: false } : crest; }
+  if (v.startsWith("data:image/") || v.startsWith("https://") || v.startsWith("/")) return { src: v, photo: true };
+  return crest;
+}
+
+// Drag to move, slider to zoom; outputs a 160x160 square (shown round everywhere).
+function AvatarCropper({ file, onCancel, onDone }) {
+  const SIZE = 240, OUT = 160;
+  const canvasRef = useRef(null);
+  const drag = useRef(null);
+  const [img, setImg] = useState(null);
+  const [zoom, setZoom] = useState(1);
+  const [off, setOff] = useState({ x: 0, y: 0 });
+  useEffect(() => {
+    const url = URL.createObjectURL(file), im = new Image();
+    im.onload = () => setImg(im);
+    im.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  const geo = (z, o) => {
+    const s = Math.max(SIZE / img.width, SIZE / img.height) * z, w = img.width * s, h = img.height * s;
+    const mx = (w - SIZE) / 2, my = (h - SIZE) / 2;
+    return { w, h, ox: Math.max(-mx, Math.min(mx, o.x)), oy: Math.max(-my, Math.min(my, o.y)) };
+  };
+  const paint = (cv, size, z, o) => {
+    const g = geo(z, o), k = size / SIZE, ctx = cv.getContext("2d");
+    ctx.clearRect(0, 0, size, size);
+    ctx.drawImage(img, ((SIZE - g.w) / 2 + g.ox) * k, ((SIZE - g.h) / 2 + g.oy) * k, g.w * k, g.h * k);
+  };
+  useEffect(() => { if (img && canvasRef.current) paint(canvasRef.current, SIZE, zoom, off); }, [img, zoom, off]);
+  const move = (ev) => {
+    if (!drag.current || !img) return;
+    const g = geo(zoom, { x: drag.current.ox + ev.clientX - drag.current.x, y: drag.current.oy + ev.clientY - drag.current.y });
+    setOff({ x: g.ox, y: g.oy });
+  };
+  const finish = () => {
+    const out = document.createElement("canvas"); out.width = out.height = OUT;
+    paint(out, OUT, zoom, off);
+    let url = out.toDataURL("image/webp", 0.85);
+    if (!url.startsWith("data:image/webp")) url = out.toDataURL("image/jpeg", 0.88);
+    onDone(url);
+  };
+  if (!img) return e("p", { className: "pf-hint" }, "Loading photo...");
+  return e("div", { className: "pf-body" },
+    e("canvas", { ref: canvasRef, width: SIZE, height: SIZE, className: "pf-crop",
+      onPointerDown: (ev) => { ev.currentTarget.setPointerCapture(ev.pointerId); drag.current = { x: ev.clientX, y: ev.clientY, ox: off.x, oy: off.y }; },
+      onPointerMove: move, onPointerUp: () => { drag.current = null; }, onPointerCancel: () => { drag.current = null; } }),
+    e("input", { type: "range", className: "pf-zoom", min: 1, max: 3, step: 0.02, value: zoom, "aria-label": "Zoom",
+      onChange: (ev) => { const z = Number(ev.target.value); setZoom(z); const g = geo(z, off); setOff({ x: g.ox, y: g.oy }); } }),
+    e("p", { className: "pf-hint" }, "Drag to move, slide to zoom"),
+    e("div", { className: "pf-row" },
+      e("button", { className: "pf-btn", onClick: onCancel }, "Cancel"),
+      e("button", { className: "pf-btn main", onClick: finish }, "Use this photo")));
+}
+
+function ProfileSheet({ open, onClose, username, kingdomName, culture, avatar, onChange }) {
+  const [tab, setTab] = useState("photo");
+  const [file, setFile] = useState(null);
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!open) return null;
+  const set = NAV_ICON_SET[culture] || "persia";
+  const av = avatarInfo(avatar, set);
+  const pick = (f) => {
+    if (!f) return;
+    if (!f.type.startsWith("image/")) { setErr("Please choose an image file."); return; }
+    if (f.size > 15 * 1024 * 1024) { setErr("That image is too large (max 15 MB)."); return; }
+    setErr(""); setFile(f);
+  };
+  const close = () => { setFile(null); setErr(""); onClose(); };
+  const apply = async (v) => {
+    setBusy(true); setErr("");
+    try { await onChange(v); return true; }
+    catch (ex) { setErr((ex && ex.message) || "Could not save your picture."); return false; }
+    finally { setBusy(false); }
+  };
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) close(); } },
+    e("div", { className: "sheet pf-sheet" },
+      e("div", { className: "sheet-head" }, e("h2", null, "Player Profile"), e("button", { className: "close-btn", onClick: close }, Icon("close"))),
+      e("div", { className: "pf-top" },
+        e("div", { className: "pf-av" }, e("img", { alt: "", src: av.src, className: av.photo ? "photo" : "" })),
+        e("div", { className: "pf-who" }, e("b", null, username), e("span", null, kingdomName))),
+      e("div", { className: "pf-tabs" },
+        e("button", { className: "pf-tab" + (tab === "photo" ? " on" : ""), onClick: () => setTab("photo") }, "Photo"),
+        e("button", { className: "pf-tab" + (tab === "emblem" ? " on" : ""), onClick: () => { setTab("emblem"); setFile(null); } }, "Emblem")),
+      err && e("p", { className: "pf-err" }, err),
+      tab === "photo"
+        ? (file
+            ? e(AvatarCropper, { file, onCancel: () => setFile(null), onDone: async (url) => { if (await apply(url)) setFile(null); } })
+            : e("div", { className: "pf-body" },
+                e("label", { className: "pf-btn main" }, "Choose a photo",
+                  e("input", { type: "file", accept: "image/*", hidden: true, onChange: (ev) => { pick(ev.target.files[0]); ev.target.value = ""; } })),
+                e("p", { className: "pf-hint" }, "Pick a picture from your device, then crop it to a circle."),
+                null))
+        : e("div", { className: "pf-body" },
+            e("div", { className: "pf-grid" }, AVATAR_EMBLEMS.map((n) =>
+              e("button", { key: n, className: "pf-chip" + (avatar === "emblem:" + n ? " on" : ""), "aria-label": n.replace("_", " "), onClick: () => apply("emblem:" + n), disabled: busy },
+                e("img", { alt: "", src: `./ui/${n}.png` })))),
+            e("p", { className: "pf-hint" }, "Choose your civilization's emblem.")),
+      e("div", { className: "pf-foot" },
+        e("button", { className: "pf-btn", disabled: busy, onClick: async () => { if (await apply(null)) setFile(null); } }, "Use civilization crest"),
+        e("button", { className: "pf-btn main", onClick: close }, "Done"))));
+}
+
 function MenuSheet({ open, onClose, soundEnabled, onToggleSound, username, saveState, onLogout }) {
   if (!open) return null;
   return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
@@ -2122,6 +2358,31 @@ function App({ account, onLogout, onAuthLost }) {
   const [battleOpen, setBattleOpen] = useState(false);
   const [ranksOpen, setRanksOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [avatar, setAvatar] = useState(() => account.user.avatar || null);
+  // saved on the server (everybody sees it); throws if the server refuses so the sheet can show why
+  const changeAvatar = async (v) => { const r = await api.setAvatar(v); setAvatar(r.avatar); };
+  // Phaser (the map) also listens for mouse/touch on the whole window. A tap on a button of the game's own UI that happens to be
+  // above a castle on the map would count as a tap on that castle (e.g. "Choose a photo" opened the city). So presses that start on
+  // the UI are not passed on to the window, i.e. not to Phaser. Presses that start on the map are untouched.
+  useEffect(() => {
+    const UI = "button, a, input, select, textarea, label, [role='button'], .sheet, .overlay.open, .tp-dock, .gn-dock";
+    let onUi = false;
+    const hit = (ev) => !!(ev.target && ev.target.closest && ev.target.closest(UI));
+    const down = (ev) => { onUi = hit(ev); if (onUi) ev.stopPropagation(); };
+    const up = (ev) => { if (onUi) { ev.stopPropagation(); if (ev.type !== "touchcancel") onUi = false; } };
+    const b = document.body, passive = { passive: true };
+    b.addEventListener("mousedown", down); b.addEventListener("touchstart", down, passive);
+    b.addEventListener("mouseup", up); b.addEventListener("touchend", up); b.addEventListener("touchcancel", up);
+    return () => { b.removeEventListener("mousedown", down); b.removeEventListener("touchstart", down); b.removeEventListener("mouseup", up); b.removeEventListener("touchend", up); b.removeEventListener("touchcancel", up); };
+  }, []);
+  // one-time: a picture chosen before the server supported it (kept in this browser) moves to the account
+  useEffect(() => {
+    const local = profileStore.load(account.user.id);
+    if (!local) return;
+    if (account.user.avatar) { profileStore.save(account.user.id, null); return; }
+    api.setAvatar(local).then((r) => { setAvatar(r.avatar); profileStore.save(account.user.id, null); }).catch(() => {});
+  }, []);
   const [soundEnabled, setSoundEnabled] = useState(() => !(account.save.settings && account.save.settings.sound === false));
   const [toast, setToast] = useState("");
   const [hintVisible, setHintVisible] = useState(true);
@@ -2222,6 +2483,7 @@ function App({ account, onLogout, onAuthLost }) {
     const onSrv = (ev) => {
       const m = ev.detail || {};
       if (m.type === "admin_message") showToast("Admin: " + m.text);
+      else if (m.type === "avatar_changed") { setAvatar(m.avatar ?? null); showToast("A moderator removed your profile picture"); }
       else if (m.type === "save_changed") { stoppedRef.current = true; setConflictMsg("An admin changed your account data. Reload to continue with the updated data."); setConflict(true); }
       else if (m.type === "replaced") { stoppedRef.current = true; setConflictMsg(""); setConflict(true); }
     };
@@ -2739,19 +3001,17 @@ function App({ account, onLogout, onAuthLost }) {
 
   return e("div", { style: { height: "100%", display: "flex", flexDirection: "column", ...vars } },
     // Top HUD
-    e("div", { className: "hud-top" },
-      e("div", { className: "hud-row1" },
-        e("div", { className: "player-chip" },
-          e("div", { className: "realm-crest" }, Icon("crown")),
-          e("div", { className: "player-meta" },
-            e("b", null, account.user.username),
-            e("span", null, (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture))),
-        e("button", { className: "menu-toggle", onClick: () => { sound.playClick(); setMenuOpen(true); }, "aria-label": "Menu" }, Icon("menu"))),
-      // All five resources are always visible (no sideways scrolling)
-      e("div", { className: "ledger", role: "button", tabIndex: 0, "aria-label": "Open storage", onClick: () => { sound.playClick(); setStorageOpen(true); }, onKeyDown: (ev) => { if (ev.key === "Enter") setStorageOpen(true); } },
-        resKeys.map((r) => e("div", { key: culture + "-" + r, className: "ledger-cell", "data-res": r, title: theme.resourceNames[r] }, Icon(RES_ICON[r]), e("b", null, e(CountNum, { value: resources[r], res: r })))),
-        e("div", { key: culture + "-coin", className: "ledger-cell coin", "data-res": "coin", title: "Coins" }, Icon("coin"), e("b", null, e(CountNum, { value: resources.coin, res: "coin" })))),
-      e(SocialUI.EventsButton, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onOpen: () => { sound.playClick(); setEventsHubOpen(true); } })),
+    e(TopDock, {
+      culture, resources, buildings, resourceNames: theme.resourceNames,
+      username: account.user.username,
+      kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture,
+      avatar,
+      eventsDot: false,
+      onProfile: () => { sound.playClick(); setProfileOpen(true); },
+      onMenu: () => { sound.playClick(); setMenuOpen(true); },
+      onStorage: () => { sound.playClick(); setStorageOpen(true); },
+      onEvents: () => { sound.playClick(); setEventsHubOpen(true); }
+    }),
 
     // Main Stage Area (Dual View)
     e("div", { className: "stage", ref: stageRef },
@@ -2844,6 +3104,8 @@ function App({ account, onLogout, onAuthLost }) {
     e(BattleUI.ReportSheet, { report: castleReport, role: "attacker", title: castleReport && castleReport.castleName, onClose: () => setCastleReport(null) }),
     e(BattleUI.RaidSheet, { raid, onClose: () => setRaid(null), onOpenDefense: openDefenseEditor, onOpenReport: (r) => openMail("report", r.mailId) }),
     e(RankingsSheet, { open: ranksOpen, onClose: () => setRanksOpen(false), culture, buildingsByCulture: bByC }),
+    e(ProfileSheet, { open: profileOpen, onClose: () => setProfileOpen(false), username: account.user.username,
+      kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture, culture, avatar, onChange: changeAvatar }),
     e(MenuSheet, { open: menuOpen, onClose: () => setMenuOpen(false), soundEnabled, onToggleSound: toggleSound, username: account.user.username, saveState, onLogout: logout }),
     e("div", { className: "toast" + (toast ? " show" : "") }, toast),
     conflict && e("div", { className: "auth-screen", style: { position: "fixed", zIndex: 9999 } },
