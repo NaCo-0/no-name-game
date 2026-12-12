@@ -711,7 +711,7 @@
   .tp-dock { position: absolute; top: 0; left: 0; right: 0; z-index: 50; padding: calc(12px + env(safe-area-inset-top, 0px)) 8px 28px; pointer-events: none; }
   .tp-dock::before { content: ""; position: absolute; left: -50vw; right: -50vw; top: 0; height: 100%; z-index: -1; pointer-events: none;
     background: linear-gradient(to bottom, rgba(5,7,10,.5), rgba(5,7,10,0)); }
-  .tp-bar, .tp-ev { pointer-events: auto; }
+  .tp-bar, .tp-ev, .tp-pw { pointer-events: auto; }
   .minimap-radar { top: calc(var(--top-dock-h, 0px) + 4px) !important; }
   .tp-wrap { max-width: 624px; margin: 0 auto; container-type: inline-size; }
   .tp-bar { --tp-cream: #f2e6c9; --tp-h: clamp(50px, 15cqw, 78px); --tp-d: calc(var(--tp-h) + 8px);
@@ -721,6 +721,15 @@
   .tp-s-bump { position: absolute; left: 3px; top: calc((var(--tp-h) - var(--tp-d)) / 2); width: var(--tp-d); height: var(--tp-d); border-radius: 50%; background: var(--accent-color);
     box-shadow: inset 0 3px 0 rgba(255,255,255,.22), inset 0 -6px 0 rgba(0,0,0,.2); }
   .tp-s-ev { position: absolute; right: calc(var(--tp-h) * .16); top: calc(100% - 16px); width: 36px; height: 36px; border-radius: 50%; background: var(--panel-color); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); }
+  /* power chip under the bar (left of the events bump): drawn into the merged silhouette like the bumps */
+  .tp-s-pw { position: absolute; left: calc(var(--tp-d) + 8px); top: calc(100% - 14px); height: 30px; box-sizing: border-box; border-radius: 999px; background: var(--panel-color); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); padding: 0 12px 0 30px; display: flex; align-items: flex-end; padding-bottom: 6px; }
+  .tp-s-pw span { visibility: hidden; font: 700 13px/1 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+  .tp-pw { position: absolute; z-index: 2; left: calc(var(--tp-d) + 8px); top: calc(100% - 14px); height: 30px; box-sizing: border-box; padding: 0 12px 6px 8px; display: flex; align-items: flex-end; gap: 5px; background: none; border: 0; cursor: pointer; color: var(--tp-cream); pointer-events: auto; -webkit-tap-highlight-color: transparent; outline: none; }
+  .tp-pw .icon { width: 17px; height: 17px; color: var(--highlight-color); filter: drop-shadow(0 1px 0 rgba(0,0,0,.35)); transition: transform .3s cubic-bezier(.34,1.45,.55,1); }
+  .tp-pw b { font: 700 13px/1 'Inter', sans-serif; font-variant-numeric: tabular-nums; }
+  .tp-pw:active .icon { transform: scale(.88); transition-duration: .08s; }
+  .tp-pw:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; border-radius: 14px; }
+  .tp-pw { pointer-events: auto; }
   .tp-items { position: relative; z-index: 1; height: 100%; width: 100%; display: flex; align-items: center; color: var(--tp-cream); }
   .tp-profile { position: absolute; left: 3px; top: calc((var(--tp-h) - var(--tp-d)) / 2); width: var(--tp-d); height: var(--tp-d); border-radius: 50%; background: none; border: 0; padding: 0;
     cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; outline: none; }
@@ -751,6 +760,17 @@
   @media (hover: hover) { .tp-res-row:hover .tp-res img, .tp-menu:hover img, .tp-ev:hover img { filter: brightness(1.2) drop-shadow(0 1px 0 rgba(0,0,0,.35)); } }
   .tp-profile:focus-visible, .tp-res-row:focus-visible, .tp-menu:focus-visible, .tp-ev:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; border-radius: 14px; }
   @media (prefers-reduced-motion: reduce) { .tp-cap i, .tp-profile img, .tp-menu img, .tp-ev img, .tp-dot { transition-duration: .01ms !important; animation: none !important; } }
+
+  /* ===== Power sheet ===== */
+  .pw-total { display: flex; align-items: baseline; justify-content: center; gap: 8px; margin: 10px 0 12px; }
+  .pw-total b { font: 800 34px/1 'Inter', sans-serif; font-variant-numeric: tabular-nums; color: var(--highlight-color); }
+  .pw-total span { font: 600 13px/1 'Inter', sans-serif; opacity: .7; }
+  .pw-split { display: flex; height: 8px; border-radius: 6px; overflow: hidden; background: rgba(0,0,0,.35); margin-bottom: 12px; }
+  .pw-split i { display: block; height: 100%; }
+  .pw-b i { background: var(--accent-color); } .pw-t i { background: var(--highlight-color); }
+  .pw-row { display: flex; justify-content: space-between; align-items: center; padding: 7px 2px; border-bottom: 1px solid rgba(255,255,255,.07); font-size: 14px; }
+  .pw-row.sub { padding-left: 14px; font-size: 13px; opacity: .8; }
+  .pw-row b { font-variant-numeric: tabular-nums; }
 
   /* ===== Player profile (avatar in the top bar bump) ===== */
   .pf-sheet { max-width: 460px; }
@@ -802,6 +822,9 @@
 import Phaser from 'phaser';
 import { BakedMap } from './runtime/BakedMapLoader.js';
 import { createProvinceLayer } from './runtime/ProvinceLayer.js';
+import { createRouter } from './runtime/MarchPath.js';
+import { createFogLayer, preloadFog } from './runtime/FogLayer.js';
+import { powerOf } from './runtime/power.js';
 import { startOnlineSession } from './runtime/OnlineSession.js';
 import { showJoinScreen } from './runtime/JoinScreen.js';
 import * as api from './src/api.js';
@@ -891,7 +914,7 @@ function TopDock(p) {
   return e("div", { className: "tp-dock", ref: dockRef },
     e("div", { className: "tp-wrap" },
       e("div", { className: "tp-bar" },
-        e("div", { className: "tp-shape", "aria-hidden": "true" }, e("i", { className: "tp-s-bar" }), e("i", { className: "tp-s-bump" }), e("i", { className: "tp-s-ev" })),
+        e("div", { className: "tp-shape", "aria-hidden": "true" }, e("i", { className: "tp-s-bar" }), e("i", { className: "tp-s-bump" }), e("i", { className: "tp-s-ev" }), p.power != null && e("i", { className: "tp-s-pw" }, e("span", null, fmt(p.power)))),
         e("div", { className: "tp-items" },
           // profile bump: player avatar if the account has one, otherwise the civilization crest
           e("button", { className: "tp-profile", onClick: p.onProfile, "aria-label": "Profile" },
@@ -900,6 +923,7 @@ function TopDock(p) {
           e("div", { className: "tp-res-row", role: "button", tabIndex: 0, "aria-label": "Open storage", onClick: p.onStorage, onKeyDown: (ev) => { if (ev.key === "Enter") p.onStorage(); } },
             ["food", "wood", "stone", "iron", "coin"].map(slot)),
           e("button", { className: "tp-menu", onClick: p.onMenu, "aria-label": "Menu" }, img("./ui/top_menu.png"))),
+        p.power != null && e("button", { className: "tp-pw", onClick: p.onPower, "aria-label": "Power", title: "Power" }, Icon("sword"), e("b", null, fmt(p.power))),
         e("button", { className: "tp-ev", onClick: p.onEvents, "aria-label": "Events" }, img("./ui/top_events.png"), p.eventsDot && e("span", { className: "tp-dot" })))));
 }
 
@@ -1335,6 +1359,28 @@ function ChatView({ me, active }) {
       e("button", { className: "chat-send", disabled: !val.trim(), onClick: send }, Icon("send"))));
 }
 
+// ---------- Power Sheet: what the kingdom's power is made of ----------
+const POWER_NAMES = { hq: "Main Hall", barracks: "Barracks", research: "Research", alliance: "Alliance Hall", market: "Market", farm: "Farms", lumber: "Lumber camps", quarry: "Quarries", mine: "Iron mines" };
+function PowerSheet({ open, onClose, power }) {
+  if (!open || !power) return null;
+  const total = Math.max(1, power.total), bp = Math.round((power.buildings / total) * 100);
+  const cats = Object.entries(power.byCategory || {}).sort((a, b) => b[1] - a[1]);
+  return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
+    e("div", { className: "sheet" },
+      e("div", { className: "sheet-head" },
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("sword")), e("div", null, e("h2", null, "Kingdom Power"))),
+        e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
+      e("p", { className: "sheet-desc" }, "Every building adds power by its level, and every soldier adds the power it has in battle. Troops that are out on a march still count."),
+      e("div", { className: "pw-total" }, e("b", null, Math.round(power.total).toLocaleString("en-US")), e("span", null, "total power")),
+      e("div", { className: "pw-split" }, e("i", { style: { width: bp + "%", background: "var(--accent-color)" } }), e("i", { style: { width: (100 - bp) + "%", background: "var(--highlight-color)" } })),
+      e("div", { className: "pw-row" }, e("span", null, "Buildings"), e("b", null, Math.round(power.buildings).toLocaleString("en-US"))),
+      cats.map(([c, v]) => e("div", { key: c, className: "pw-row sub" }, e("span", null, POWER_NAMES[c] || c), e("b", null, v.toLocaleString("en-US")))),
+      e("div", { className: "pw-row" }, e("span", null, "Troops"), e("b", null, Math.round(power.troops).toLocaleString("en-US"))),
+      e("div", { className: "pw-row sub" }, e("span", null, "At home"), e("b", null, Math.round(power.home).toLocaleString("en-US"))),
+      e("div", { className: "pw-row sub" }, e("span", null, "Out on marches"), e("b", null, Math.round(power.away).toLocaleString("en-US"))),
+      e("div", { className: "action-row" }, e("button", { className: "action-btn secondary", onClick: onClose }, "Close"))));
+}
+
 // ---------- Storage / Treasury Sheet ----------
 function StorageSheet({ open, onClose, resources, buildings, theme, onCollectAll }) {
   if (!open) return null;
@@ -1380,7 +1426,7 @@ injectMailCss();
 const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
 injectSocialCss();
 
-function CampSheet({ camp, home, rules, troops, config, activeCount, onClose, onAttack }) {
+function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
   const [sel, setSel] = useState({});
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState("rec"); // rec | all | custom
@@ -1407,7 +1453,8 @@ function CampSheet({ camp, home, rules, troops, config, activeCount, onClose, on
   const rawPower = Object.entries(sel).reduce((sum, [id, n]) => sum + n * pwr(id), 0);
   const myPower = preview ? preview.myPower : rawPower;
   const foePower = preview ? preview.foePower : camp.power;
-  const dist = home ? Math.hypot(camp.tileX - home.tileX, camp.tileY - home.tileY) : 0;
+  const walk = home && route ? route(home, camp) : null; // the road around the mountains (tiles), the same one the server uses
+  const dist = home ? (walk != null ? walk : Math.hypot(camp.tileX - home.tileX, camp.tileY - home.tileY)) : 0;
   const oneWay = rules ? Math.max(rules.marchMinMs, dist * rules.marchMsPerTile) : 0;
   const full = rules && activeCount >= rules.maxActive;
   const ratio = foePower > 0 ? myPower / foePower : 0;
@@ -1725,6 +1772,7 @@ class WorldScene extends Phaser.Scene {
   preload() {
     // Whole-world picture drawn under the streamed tiles (cheap far-zoom view).
     this.load.image('world_minimap', '/minimap.png');
+    preloadFog(this);                                  // the painted clouds that hide the inner layers
   }
 
   create() {
@@ -1753,6 +1801,10 @@ class WorldScene extends Phaser.Scene {
         .setDisplaySize(t.worldSize.width, t.worldSize.height)
         .setDepth(-10);
     }
+    // Roads: armies walk AROUND the mountains. The same router the server uses for the march times; it needs the mountains
+    // as they are in the baked map, so it copies the collision grid BEFORE the provinces / castles block their footprints.
+    const grid = this.map.manifest.grid;
+    this.router = createRouter({ width: grid.width, height: grid.height, blocked: this.map.grids.collision.slice() });
     this.bridge.onMapReady();
 
     // 1b. provinces of the outer band: faint outlines, central buildings, names.
@@ -1763,6 +1815,14 @@ class WorldScene extends Phaser.Scene {
       if (this.pendingConquest) this.provinces.setConquest(this.pendingConquest);
     } catch (err) {
       console.warn('[WorldScene] provinces could not be created:', err);
+    }
+
+    // 1c. clouds over the inner layers (the middle layer and the centre) until their gates open
+    try {
+      this.fog = createFogLayer(this, this.map);
+      this.fog.setLayers(this.pendingFog || { ring: true, center: true });
+    } catch (err) {
+      console.warn('[WorldScene] clouds could not be created:', err);
     }
 
     // 2. the runtime: the logged-in account's castle + the other castles, live from the server.
@@ -1784,7 +1844,7 @@ class WorldScene extends Phaser.Scene {
     this.session.campLayer.events.on('select', (camp) => {
       this.session.layer.setSelected(null);
       this.session.campLayer.setSelected(camp.id);
-      this.bridge.onCampSelect(camp, { rules: this.session.rules, home: this.session.player });
+      this.bridge.onCampSelect(camp, { rules: this.session.rules, home: this.session.player, route: (a, b) => { const r = this.router && this.router.route(a, b); return r ? r.len : null; } });
     });
     this.session.layer.events.on('select', () => this.session.campLayer.setSelected(null));
 
@@ -1836,7 +1896,10 @@ class WorldScene extends Phaser.Scene {
     input.on('pointerup', (pointer, over) => {
       this._drag = null;
       if (this._gesture) return;                       // end of a pan / pinch with fingers, not a tap
-      if (over && over.length) return;                 // a castle was clicked, not the ground
+      if (over && over.length) {                       // a castle was clicked, not the ground (or the clouds)
+        if (this.fog && over.some((o) => this.fog.isFog(o))) this.bridge.onNotice('Hidden by clouds. This land opens later in the season.');
+        return;
+      }
       if (pointer.getDistance() >= (pointer.wasTouch ? 14 : 6)) return; // it was a drag, not a tap
       const wp = this.cameras.main.getWorldPoint(pointer.x, pointer.y);
       this.marker = { x: wp.x, y: wp.y };
@@ -1943,8 +2006,29 @@ class WorldScene extends Phaser.Scene {
 
     this._checkPerf(delta);
     if (this.map) this.map.update();                   // streams terrain tiles in/out
+    if (this.fog) this.fog.update();
     this._drawOverlay();
     this._reportView(time);
+  }
+
+  // ---- roads: armies walk around the mountains (same router as the server) ----
+  _road(a, b) { return this.router ? this.router.route(a, b) : null; }
+  _roadBetweenWorld(ax, ay, bx, by) {
+    if (!this.router || !this.map) return null;
+    const a = this.map.worldToTile(ax, ay), b = this.map.worldToTile(bx, by);
+    return this._road({ tileX: a.x, tileY: a.y }, { tileX: b.x, tileY: b.y });
+  }
+  _roadWorld(road) { return road._w || (road._w = road.pts.map((p) => this.map.tileToWorld(p.x, p.y))); }
+  /** The spot f (0..1) of the road in world pixels, and the walking direction on screen. */
+  _roadPoint(road, f) {
+    const q = this.router.pointAt(road, f);
+    const w = this.map.tileToWorld(q.x, q.y), w2 = this.map.tileToWorld(q.x + q.dx * 0.5, q.y + q.dy * 0.5);
+    const dx = w2.x - w.x, dy = w2.y - w.y, l = Math.hypot(dx, dy) || 1;
+    return { x: w.x, y: w.y, ux: dx / l, uy: dy / l };
+  }
+  _dashedRoad(g, road, dash) {
+    const w = this._roadWorld(road);
+    for (let i = 1; i < w.length; i++) this._dashed(g, w[i - 1].x, w[i - 1].y, w[i].x, w[i].y, dash);
   }
 
   _dashed(g, x1, y1, x2, y2, dash) {
@@ -1969,12 +2053,14 @@ class WorldScene extends Phaser.Scene {
     g.clear();
 
     for (const m of this.bridge.getMarches()) {
+      const road = this._roadBetweenWorld(m.originX, m.originY, m.targetX, m.targetY);
+      const pos = road ? this._roadPoint(road, Phaser.Math.Clamp(1 - m.timeLeft / 12, 0, 1)) : { x: m.x, y: m.y };
       g.lineStyle(2 / z, 0xf0c95a, 0.7);
-      this._dashed(g, m.originX, m.originY, m.x, m.y, 4 / z);
+      if (road) this._dashedRoad(g, road, 4 / z); else this._dashed(g, m.originX, m.originY, m.x, m.y, 4 / z);
       g.fillStyle(0xf0c95a, 1);
-      g.fillCircle(m.x, m.y, 7 / z);
+      g.fillCircle(pos.x, pos.y, 7 / z);
       g.fillStyle(0x0a0d14, 1);
-      g.fillCircle(m.x, m.y, 4 / z);
+      g.fillCircle(pos.x, pos.y, 4 / z);
     }
 
     // Armies on the road: against NPC camps, against castles and the rally armies of the alliance (positions come from the server's times).
@@ -1988,11 +2074,20 @@ class WorldScene extends Phaser.Scene {
       const out = t < e.arriveAt;
       if (!out && (e.stays || t >= e.returnAt)) continue; // it stays in the tower / it is home
       const f = Phaser.Math.Clamp(out ? 1 - (e.arriveAt - t) / oneWay : (t - e.arriveAt) / oneWay, 0, 1);
-      const p = out ? { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } : { x: b.x + (a.x - b.x) * f, y: b.y + (a.y - b.y) * f };
       const color = out ? (e.rally ? 0xff9f43 : 0xe8574a) : (e.win ? 0x7bd88f : 0xb0b6c0);
+      // the army follows the road around the mountains (a straight line only if there is no map router / no road)
+      const road = this._road({ tileX: e.from.tileX, tileY: e.from.tileY }, { tileX: e.to.tileX, tileY: e.to.tileY });
+      let p, ux, uy;
+      if (road) {
+        const q = this._roadPoint(road, out ? f : 1 - f), sgn = out ? 1 : -1;
+        p = q; ux = q.ux * sgn; uy = q.uy * sgn;
+      } else {
+        p = out ? { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f } : { x: b.x + (a.x - b.x) * f, y: b.y + (a.y - b.y) * f };
+        const dx = (out ? b.x - a.x : a.x - b.x), dy = (out ? b.y - a.y : a.y - b.y), len = Math.hypot(dx, dy) || 1;
+        ux = dx / len; uy = dy / len;
+      }
       g.lineStyle(2 / z, color, 0.55);
-      this._dashed(g, a.x, a.y, b.x, b.y, 4 / z);
-      const dx = (out ? b.x - a.x : a.x - b.x), dy = (out ? b.y - a.y : a.y - b.y), len = Math.hypot(dx, dy) || 1, ux = dx / len, uy = dy / len;
+      if (road) this._dashedRoad(g, road, 4 / z); else this._dashed(g, a.x, a.y, b.x, b.y, 4 / z);
       const size = Object.values(e.troops || {}).reduce((s, n) => s + n, 0) || e.size || 1;
       const count = Math.max(3, Math.min(7, 2 + Math.floor(Math.log10(size + 1) * 1.6)));
       const time = Date.now();
@@ -2036,6 +2131,7 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
   const sceneRef = useRef(null);
   const sleptRef = useRef(false);
   const pendingConquestRef = useRef(null);
+  const pendingFogRef = useRef({ ring: true, center: true });
   const fitRef = useRef(null);
   const marchesRef = useRef(marches);
   const activeRef = useRef(active);
@@ -2063,6 +2159,24 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
     pendingConquestRef.current = states;
     const sc = sceneRef.current;
     if (sc) { sc.pendingConquest = states; if (sc.provinces && sc.provinces.setConquest) sc.provinces.setConquest(states); }
+  }, [conquest]);
+
+  // Clouds over the inner layers until their gates open (conquest.layers comes from the server's season calendar).
+  useEffect(() => {
+    const L = conquest && conquest.layers, t0 = (conquest && conquest._at) || Date.now();
+    let timer = null;
+    const locked = (l) => !!l && !l.open && Date.now() - t0 < l.msToOpen;
+    const apply = () => {
+      const v = L ? { ring: locked(L.ring), center: locked(L.tower) || locked(L.center) } : { ring: true, center: true }; // no answer yet: stay hidden
+      pendingFogRef.current = v;
+      const sc = sceneRef.current;
+      if (sc) { sc.pendingFog = v; if (sc.fog) sc.fog.setLayers(v); }
+      if (!L) return;
+      const left = Math.min(...["ring", "tower", "center"].map((k) => (L[k] && locked(L[k]) ? L[k].msToOpen - (Date.now() - t0) : Infinity)));
+      if (Number.isFinite(left) && left < 2e9) timer = setTimeout(apply, left + 300); // the clouds part at the moment the gate opens
+    };
+    apply();
+    return () => { if (timer) clearTimeout(timer); };
   }, [conquest]);
 
   // Create the Phaser game once; destroy it when the component goes away.
@@ -2106,6 +2220,7 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
 
     const scene = new WorldScene(bridge);
     scene.pendingConquest = pendingConquestRef.current;
+    scene.pendingFog = pendingFogRef.current;
     const game = new Phaser.Game({
       type: Phaser.AUTO,
       parent: hostRef.current,
@@ -2355,6 +2470,7 @@ function App({ account, onLogout, onAuthLost }) {
   const [guideOpen, setGuideOpen] = useState(false);
   const [battleCfg, setBattleCfg] = useState(null);
   const [storageOpen, setStorageOpen] = useState(false);
+  const [powerOpen, setPowerOpen] = useState(false);
   const [battleOpen, setBattleOpen] = useState(false);
   const [ranksOpen, setRanksOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -2999,6 +3115,19 @@ function App({ account, onLogout, onAuthLost }) {
   const now = Date.now();
   const resKeys = ["food", "wood", "stone", "iron"];
 
+  // Kingdom power: buildings by level + troops (the same unit power the battles use); troops out on a march still count.
+  const power = useMemo(() => {
+    const byLevel = { 1: 10, 2: 22, 3: 45, 4: 90 };
+    const unit = (id) => (battleCfg && battleCfg.power && battleCfg.power[id] != null ? battleCfg.power[id] : (byLevel[(TROOP_BY_ID[id] || {}).level] || 0));
+    const away = {};
+    for (const x of expeds) {
+      if (x.claimed) continue;
+      const t = (x.status === "returning" && x.report && x.report.survivors) || x.troops || {};
+      for (const [id, n] of Object.entries(t)) away[id] = (away[id] || 0) + n;
+    }
+    return powerOf({ buildings: bByC[culture] || [], troops: army.troops[culture] || {}, away, unitPower: unit });
+  }, [bByC, culture, army, expeds, battleCfg]);
+
   return e("div", { style: { height: "100%", display: "flex", flexDirection: "column", ...vars } },
     // Top HUD
     e(TopDock, {
@@ -3006,6 +3135,8 @@ function App({ account, onLogout, onAuthLost }) {
       username: account.user.username,
       kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture,
       avatar,
+      power: power.total,
+      onPower: () => { sound.playClick(); setPowerOpen(true); },
       eventsDot: false,
       onProfile: () => { sound.playClick(); setProfileOpen(true); },
       onMenu: () => { sound.playClick(); setMenuOpen(true); },
@@ -3024,7 +3155,7 @@ function App({ account, onLogout, onAuthLost }) {
         onNotice: showToast,
         onAuthLost,
         onCastleSelect: (castle) => setCastleSel(castle),
-        onCampSelect: (camp, extra) => setCampSel({ camp, home: extra.home, rules: extra.rules }),
+        onCampSelect: (camp, extra) => setCampSel({ camp, home: extra.home, rules: extra.rules, route: extra.route }),
         conquest: conquestSum,
         onProvinceSelect: (prov) => { setConquestInitial(prov.id); setConquestOpen(true); },
         expeds: mapExpeds, expOffset,
@@ -3079,10 +3210,11 @@ function App({ account, onLogout, onAuthLost }) {
     conquestOpen && e(SocialUI.ConquestSheet, { ctx: socialCtx, me: account.user.id, initial: conquestInitial, onChanged: (x) => setConquestSum({ ...x, _at: Date.now() }), onClose: () => { setConquestOpen(false); refreshSocial(); } }),
     elephantOpen && e(SocialUI.ElephantSheet, { ctx: socialCtx, me: account.user.id, onChanged: (x) => setElephantSum({ ...x, _at: Date.now() }), onClose: () => { setElephantOpen(false); refreshSocial(); } }),
     e(SocialUI.RallyReportSheet, { reports: rallyReports, onClose: () => setRallyReports(null) }),
+    e(PowerSheet, { open: powerOpen, onClose: () => setPowerOpen(false), power }),
     e(StorageSheet, { open: storageOpen, onClose: () => setStorageOpen(false), resources, buildings, theme, onCollectAll: collectAll }),
     e(BattleSheet, { open: battleOpen, onClose: () => setBattleOpen(false), marches, expeds, serverNow, maxActive: (campSel && campSel.rules && campSel.rules.maxActive) || 3, unreadReports: mailUnread.report, onOpenDefense: openDefenseEditor, onOpenMap: () => { setBattleOpen(false); goView("world"); }, onOpenReports: () => openMail("report"), onOpenGuide: () => { setBattleOpen(false); setGuideOpen(true); } }),
     e(CampSheet, {
-      camp: campSel && campSel.camp, home: campSel && campSel.home, rules: campSel && campSel.rules,
+      camp: campSel && campSel.camp, home: campSel && campSel.home, rules: campSel && campSel.rules, route: campSel && campSel.route,
       troops: army.troops[culture] || {}, config: battleCfg, activeCount: expeds.length,
       onClose: () => setCampSel(null), onAttack: attackCamp
     }),

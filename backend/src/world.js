@@ -25,6 +25,13 @@ export function createWorld({ spawner, npc = {} }) {
   };
   const rules = { marchMsPerTile: N.marchMsPerTile, marchMinMs: N.marchMinMs, maxActive: N.maxActive, unitPower: NPC.UNIT_POWER };
 
+  // ---- roads: armies walk AROUND the mountains (runtime/MarchPath.js through the map spawner) -------------------------------------
+  /** { pts, len } | null (no road leads there) | undefined (no baked map / no router: callers fall back to the straight line) */
+  const roadOf = (a, b) => { try { return spawner && spawner.route ? spawner.route(a, b) : undefined; } catch { return undefined; } };
+  const walkTiles = (a, b) => { const r = roadOf(a, b); return r ? r.len : Math.hypot(a.tileX - b.tileX, a.tileY - b.tileY); };
+  const marchMs = (a, b) => Math.max(N.marchMinMs, Math.round(walkTiles(a, b) * N.marchMsPerTile));
+  const noRoad = () => httpError(409, 'No road leads there: the mountains block the way', { code: 'no_road' });
+
   // ---- json-haye ke be client mirran ---------------------------------------------------
   const castleJson = (c) => ({ id: c.key, name: c.name, civId: c.civId, tileX: c.tileX, tileY: c.tileY });
   const campJson = (c) => ({
@@ -260,8 +267,8 @@ export function createWorld({ spawner, npc = {} }) {
       const castle = await Castle.findOne({ where: { playerId: player.id } });
       if (!castle) throw httpError(409, 'you have no castle yet');
 
-      const dist = Math.hypot(camp.tileX - castle.tileX, camp.tileY - castle.tileY);
-      const oneWay = Math.max(N.marchMinMs, Math.round(dist * N.marchMsPerTile));
+      if (roadOf(castle, camp) === null) throw noRoad();
+      const oneWay = marchMs(castle, camp);
       const now = Date.now();
       const left = { ...have };
       for (const [id, n] of Object.entries(sent)) { left[id] -= n; if (left[id] <= 0) delete left[id]; }
@@ -329,6 +336,9 @@ export function createWorld({ spawner, npc = {} }) {
     resolveDue, startTicker, stopTicker, attack, claim, expeditionsOf,
     serial, removeCamp, addTickHook, hooks, expJson,
     /** One-way march time between two tiles (ms). Used by castle attacks and rallies. */
-    marchMs: (a, b) => Math.max(N.marchMinMs, Math.round(Math.hypot(a.tileX - b.tileX, a.tileY - b.tileY) * N.marchMsPerTile)),
+    marchMs,
+    /** The road between two tiles: { pts, len } | null (walled in by mountains) | undefined (no map). */
+    route: roadOf,
+    noRoad,
   };
 }

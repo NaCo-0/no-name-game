@@ -16,7 +16,7 @@
  */
 import { Op } from 'sequelize';
 import { ProvinceState, Alliance, TowerTroops, TroopReturn, SeasonScore } from './models.js';
-import { ROUNDS, PHASES, inRound, roundStart } from './season.js';
+import { ROUNDS, PHASES, LAYER_OPENS, inRound, roundStart, layerOpensAt } from './season.js';
 import { GameSave, Meta, Castle } from '../models.js';
 import { armyPower, simulate, bestAutoLayout, pickCounterFormation, fitLayout, normalizeLayout } from '../battle.js';
 import * as C from '../battleConfig.js';
@@ -394,7 +394,10 @@ export function createConquest(world, { spawner }) {
       }
     }
     const season = { rounds: await roundsJson(vnow), ...(await seasonRanking(m)) };
-    return { conquest: { now, serverNow: vnow, event: span, season, civId, inAlliance: !!m, canRally: !!m, provinces, config: { holdPointsPerSec: CFG.holdPointsPerSec, capturePoints: CFG.capturePoints, stepMin: CFG.windowMin + CFG.breakMin, breakMin: CFG.breakMin, windowMin: CFG.windowMin, startDay: CFG.startDay, startHour: CFG.startHour } } };
+    // which inner layers are still hidden by clouds on the map (opensAt = event clock ms; msToOpen counts down from the moment of this answer)
+    const start = await serverStart();
+    const layers = Object.fromEntries(Object.keys(LAYER_OPENS).map((l) => { const at = layerOpensAt(l, start); return [l, { opensAt: at, open: vnow >= at, msToOpen: Math.max(0, at - vnow) }]; }));
+    return { conquest: { now, serverNow: vnow, layers, event: span, season, civId, inAlliance: !!m, canRally: !!m, provinces, config: { holdPointsPerSec: CFG.holdPointsPerSec, capturePoints: CFG.capturePoints, stepMin: CFG.windowMin + CFG.breakMin, breakMin: CFG.breakMin, windowMin: CFG.windowMin, startDay: CFG.startDay, startHour: CFG.startHour } } };
   }
 
   // ---------------------------------------------------------------- the tower: garrison, formation, reinforcements, withdrawing (each one its own world.serial step)

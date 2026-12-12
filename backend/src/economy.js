@@ -17,6 +17,8 @@
  */
 import { httpError } from './httpError.js';
 import { troopFor } from './troops.js';
+import { unitPower } from './battleConfig.js';
+import { powerOf } from '../../runtime/power.js';
 
 export const MAX_LEVEL = 15;
 export const HALL_ID = 'main_hall';
@@ -258,5 +260,7 @@ export function view(d, c, now) {
   return {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: builderSlots(hall), storageHours: STORAGE_HOURS,
     buildings, resources: d.resources[c], queue: d.build[c], army: d.army,
+    // buildings by level + the troops at home (the game adds the troops that are out on marches)
+    power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),
   };
 }

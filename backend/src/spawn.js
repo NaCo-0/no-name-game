@@ -9,6 +9,7 @@ import { SpawnPlanner, makeRng } from '../../runtime/SpawnPlanner.js';
 import { buildProvinces, blockCapitalFootprints } from '../../runtime/ProvinceMap.js';
 import { PROVINCE_CONFIG, PROVINCES_PER_CIV, LAYER_BUILDINGS, describeProvince } from '../../runtime/provinces.js';
 import { CIVILIZATIONS, civById, randomName } from '../../runtime/civilizations.js';
+import { createRouter } from '../../runtime/MarchPath.js';
 import { httpError } from './httpError.js';
 
 export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcPerCiv = 3 }) {
@@ -28,6 +29,8 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
     const bin = (d) => new Uint8Array(fs.readFileSync(path.join(PUBLIC, d.file)));
     const { width: gw, height: gh } = manifest.grid;
     const collision = bin(manifest.data.collision);
+    // The mountains only (before castle / province footprints are added below): armies walk around them (runtime/MarchPath.js).
+    const router = createRouter({ width: manifest.grid.width, height: manifest.grid.height, blocked: collision.slice() });
     const territory = bin(manifest.data.territory);
     const { provinces, grid } = buildProvinces(
       { width: gw, height: gh, territory, collision, objects: manifest.objects ?? [] },
@@ -35,13 +38,17 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
     );
     for (const p of provinces) { const lb = LAYER_BUILDINGS[p.layer === 'ring' ? 'ring' : p.layer]; if (lb) p.footprint = lb.footprint; } // gate towers, citadel and ring castles are bigger
     blockCapitalFootprints(collision, gw, gh, provinces, PROVINCE_CONFIG.capitalFootprintRadiusTiles);
-    const planner = new SpawnPlanner({ width: gw, height: gh, collision, territory, objects: manifest.objects ?? [] });
-    cache = { key, planner, provinces, grid, gw, gh };
+    // Players and camps start in the OUTER layer (beyond the last mountain ring). The middle layer and the centre are hidden by clouds
+    // until their gates open (see social/season.js LAYER_OPENS), so nobody may be placed there.
+    const planner = new SpawnPlanner({ width: gw, height: gh, collision, territory, objects: manifest.objects ?? [] }, { minRadius: PROVINCE_CONFIG.innerRadiusTiles });
+    cache = { key, planner, provinces, grid, gw, gh, router };
     return cache;
   }
 
   return {
     mapKey,
+    /** The road an army walks between two tiles (around the mountains): { pts, len } in tiles, or null when no road leads there. */
+    route(a, b) { return load().router.route(a, b); },
     /** The provinces (id, biome, name, capital tile) and which ones touch each other: for the Province Conquest event. */
     provinces() {
       const c = load();

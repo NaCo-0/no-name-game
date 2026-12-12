@@ -64,3 +64,12 @@ export const CALENDAR = [
   { phase: 3, day: 30, kind: 'info', name: 'The final points are counted and settled', fa: 'ثبت نهایی امتیازها و تسویه‌حساب', live: true },
   { phase: 3, day: 31, kind: 'info', name: 'End of the season: hall of fame and prizes', fa: 'پایان فصل، تالار افتخارات و اهدای جوایز', live: false },
 ];
+
+/**
+ * The inner layers are hidden by CLOUDS on the world map until their gates open (the 'gates' days of the calendar above):
+ * the middle layer (the ring provinces) on the day of phase 2's gates, the central ring (gate towers + citadel) on phase 3's.
+ */
+const gateDay = (phase) => (CALENDAR.find((e) => e.kind === 'gates' && e.phase === phase) || {}).day;
+export const LAYER_OPENS = { ring: gateDay(2), tower: gateDay(3), center: gateDay(3) };
+/** When (ms, event clock) a layer's clouds part: 08:00 of its gate day. */
+export const layerOpensAt = (layer, serverStartMs) => (LAYER_OPENS[layer] ? serverStartMs + (LAYER_OPENS[layer] - 1) * DAY_MS + ROUND_START_HOUR * HOUR_MS : 0);

@@ -1,27 +1,23 @@
 Hame-ye file-ha ro roo-ye proje copy kon (hamoon masir-ha; jaygozin file-haye ghabli mishan).
+Agar file-haye server-et az nosekhe-ye ghabli jelo oftade, changes.patch hamin taghirat ro be sorat-e patch dare.
 
-BAZI + SERVER (pack-e avatar)
-  game.html                          profile sheet, avatar az server, payam-e live; FIX: dokme-ye UI roo-ye qal'e dige map ro nemibare be shahr; faghat 6 neshan-e tamaddon
-  src/api.js                         api.setAvatar()
-  runtime/ui/SocialUI.js             avatar-e a'za-ye ettehad
-  backend/src/avatar.js              (JADID) validation + URL-e avatar
-  backend/src/models.js              sotun-haye avatar, avatarVer, avatarBlocked (migration khodkar)
-  backend/src/routes/game.js         PUT /api/game/avatar, GET /api/avatar/:id, avatar dar /auth/me va chat
-  backend/src/social/alliance.js     avatar dar list-e a'za
-  backend/test/avatar.test.js        (JADID) 8 test
+1) NIRU-HA AZ KOH RAD NEMISHAN
+   runtime/MarchPath.js        (JADID) masir-yab: niru dor-e koh-ha mighare (server va bazi ke yek masir ro bebinan)
+   backend/src/spawn.js        router az naghshe-ye baked; ghale/ordogah faghat dar lay-e biruni (shoa' >= 150)
+   backend/src/world.js        zaman-e hamle = tool-e masir-e vaghe'i; agar rah nabood: 409 no_road
+   backend/src/pvp.js         hamle be ghale: baresi-ye rah ghabl-az kharj-e niru
+   backend/src/social/rally.js rally: baresi-ye rah dar sakht va dar harekat
+   backend/test/marchpath.test.js (JADID) 5 test
+   game.html                   niru-ha/ascout rooye masir-e dor-e koh harekat mikonan; zaman-e hamle dar sheet-e ordogah ham
 
-PANEL-E ADMIN (jadid)
-  backend/src/routes/admin.js        avatar dar list/jozeiyat-e bazikon, GET /avatars, DELETE /players/:id/avatar[?block=1], POST /players/:id/avatar-block
-  admin-panel/src/ui.jsx             komponent-e Avatar
-  admin-panel/src/lib.js             nam-e farsi-ye action-ha dar gozaresh
-  admin-panel/src/api.js             payam-e khata
-  admin-panel/src/App.jsx            menu + route-e "aks-haye profile"
-  admin-panel/src/pages/Players.jsx        avatar dar list + filter "faghat daraye aks"
-  admin-panel/src/pages/PlayerDetail.jsx   avatar, hazf, masdud kardan-e taghir-e aks
-  admin-panel/src/pages/Avatars.jsx  (JADID) gallery-ye hame-ye aks-ha
-  admin-panel/public/emblems/*.png   (JADID) 6 neshan-e tamaddon-ha baraye namayesh dar panel
+2) ABR ROO-YE LAY-E DAKHELI
+   runtime/FogLayer.js         (JADID) abr-ha (public/assets/clouds/cloud_0..2.png) rooye lay-e miani va markazi
+   backend/src/social/season.js   LAYER_OPENS: lay-e miani rooz-e 15, halge-ye markazi rooz-e 23 (az taghvim)
+   backend/src/social/conquest.js conquest.layers dar status
+   game.html                   abr + ba lames-e abr hichi entekhab nemishe; vaghti gate baz she abr mire
 
-Bad az copy:
-  1) backend ro restart kon (sotun-haye jadid khodkar be database ezafe mishan, chizi pak nemishe).
-  2) panel ro dobare build kon:   cd admin-panel ; npm run build     (ya ba npm run dev)
-  3) game ro ba Ctrl+Shift+R refresh kon.
+3) POWER
+   runtime/power.js            (JADID) formul: sakhteman (level) + niru (hamoon unitPower-e nabard)
+   backend/src/economy.js      view() hala power ham mide
+   game.html                   chip-e power zir-e nav-e bala + sheet-e joziyat
+Bad az copy: backend ro restart kon, game ro ba Ctrl+Shift+R refresh kon. Nemishe lazem-e map ro dobare bake koni.

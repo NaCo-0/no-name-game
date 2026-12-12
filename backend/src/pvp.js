@@ -99,6 +99,7 @@ export const attackCastle = (player, body = {}) => serial(async () => {
   const active = await Expedition.count({ where: { playerId: player.id, claimed: false } });
   if (active >= W.rules.maxActive) throw httpError(409, `at most ${W.rules.maxActive} armies can be out at the same time`, { code: 'too_many' });
 
+  if (W.route && W.route(mine, castle) === null) throw W.noRoad(); // the mountains block every way (checked before the troops are spent)
   const sent = layoutArmy(attLayout), left = { ...attHave };
   for (const [id, n] of Object.entries(sent)) { left[id] -= n; if (left[id] <= 0) delete left[id]; }
   const version = await write(att, withState(att, left, resOf(att)));

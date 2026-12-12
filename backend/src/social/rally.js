@@ -199,6 +199,10 @@ export function createRally(world, { conquest } = {}) {
       targetName = castle.name;
     }
 
+    if (type !== 'elephant' && world.route) { // no road (walled in by mountains)? say so before anything is spent
+      const hostCastle = await Castle.findOne({ where: { playerId: player.id } }), to = await tileOfTarget({ targetType: type, targetKey: key });
+      if (hostCastle && to && world.route(hostCastle, to) === null) throw err(409, 'no_road', 'No road leads there: the mountains block the way');
+    }
     const { sent, have } = parseTroops(body.troops, row);
     const minutes = Math.min(MAX_MINUTES, Math.max(MIN_MINUTES, Math.floor(Number(body.minutes)) || DEFAULT_MINUTES));
     const save = await takeFromSave(row, sent, have);
@@ -417,6 +421,7 @@ export function createRally(world, { conquest } = {}) {
     if (r.targetType === 'elephant') return resolve(r);
     const host = await Castle.findOne({ where: { playerId: r.hostId } }), to = await tileOfTarget(r);
     if (!host || !to) return refundAll(r, 'gone'); // the target vanished while the rally was gathering
+    if (world.route && world.route(host, to) === null) return refundAll(r, 'no_road'); // walled in by mountains: everybody gets their troops back
     const oneWay = world.marchMs(host, to);
     const march = { from: { tileX: host.tileX, tileY: host.tileY }, to, startAt: now, arriveAt: now + oneWay, returnAt: now + 2 * oneWay };
     await r.update({ status: 'marching', report: { ...(r.report || {}), march } });
