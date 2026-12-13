@@ -17,6 +17,8 @@ import * as live from './live.js';
 import * as mail from './mail.js';
 import { prepare } from './economy.js';
 import * as events from './social/events.js';
+import { PlayerSkin } from './social/models.js';
+import { addKills, sumTroops } from './social/stats.js';
 
 export function createWorld({ spawner, npc = {} }) {
   const N = {
@@ -33,7 +35,18 @@ export function createWorld({ spawner, npc = {} }) {
   const noRoad = () => httpError(409, 'No road leads there: the mountains block the way', { code: 'no_road' });
 
   // ---- json-haye ke be client mirran ---------------------------------------------------
-  const castleJson = (c) => ({ id: c.key, name: c.name, civId: c.civId, tileX: c.tileX, tileY: c.tileY });
+  // Cosmetic castle skins (PlayerSkin): the castle is drawn with the picture of another civilization. Loaded once, kept in memory.
+  const skins = new Map();
+  let skinsLoaded = false;
+  const loadSkins = async () => { if (skinsLoaded) return; for (const s of await PlayerSkin.findAll()) skins.set(s.playerId, s.castleSkin); skinsLoaded = true; };
+  const castleJson = (c) => ({ id: c.key, name: c.name, civId: c.civId, tileX: c.tileX, tileY: c.tileY, skin: (c.playerId && skins.get(c.playerId)) || null });
+  async function setSkin(playerId, skin) {
+    await loadSkins();
+    if (skin) { await PlayerSkin.upsert({ playerId, castleSkin: skin }); skins.set(playerId, skin); }
+    else { await PlayerSkin.destroy({ where: { playerId } }); skins.delete(playerId); }
+    const c = await Castle.findOne({ where: { playerId } });
+    if (c) { live.broadcast({ type: 'castleGone', id: c.key }); live.broadcast({ type: 'castle', castle: castleJson(c) }); } // everybody redraws it
+  }
   const campJson = (c) => ({
     id: c.key, type: c.type, name: NPC.CAMP_TYPES[c.type].name, level: c.level, tileX: c.tileX, tileY: c.tileY,
     army: c.army, formation: NPC.CAMP_TYPES[c.type].formation || 'wedge', power: Math.round(armyPower(c.army, {})), loot: c.loot,
@@ -124,7 +137,7 @@ export function createWorld({ spawner, npc = {} }) {
     for (const c of castles) live.broadcast({ type: 'castleGone', id: c.key });
   }
 
-  const worldJson = async () => ({
+  const worldJson = async () => (await loadSkins(), {
     castles: (await Castle.findAll()).map(castleJson),
     camps: (await NpcCamp.findAll()).map(campJson),
     rules,
@@ -185,6 +198,7 @@ export function createWorld({ spawner, npc = {} }) {
           report = { gone: true, win: false, survivors: e.troops, losses: {}, loot: {} }; // yeki dige zoodtar bood
         } else {
           const r = fight(e.troops, camp.army, { defenderFormation: NPC.CAMP_TYPES[camp.type].formation });
+          await addKills(e.playerId, sumTroops(r.defenderLosses));
           report = {
             gone: false, win: r.win, ticks: r.ticks, log: r.log, events: r.events, attackerPower: r.attackerPower, defenderPower: r.defenderPower,
             attackerFormation: r.attackerFormation, defenderFormation: r.defenderFormation, effects: r.effects, slots: r.slots,
@@ -332,7 +346,7 @@ export function createWorld({ spawner, npc = {} }) {
   }
 
   return {
-    rules, castleJson, campJson, syncWorld, syncCamps, joinWorld, dropPlayer, worldJson,
+    rules, castleJson, campJson, setSkin, syncWorld, syncCamps, joinWorld, dropPlayer, worldJson,
     resolveDue, startTicker, stopTicker, attack, claim, expeditionsOf,
     serial, removeCamp, addTickHook, hooks, expJson,
     /** One-way march time between two tiles (ms). Used by castle attacks and rallies. */

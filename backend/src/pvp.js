@@ -3,6 +3,7 @@ import { Castle, GameSave, Meta, Expedition, Player, sequelize } from './models.
 import { httpError } from './httpError.js';
 import { normalizeLayout, bestAutoLayout, layoutArmy, simulate, fitLayout } from './battle.js';
 import * as mail from './mail.js';
+import { addKills, sumTroops } from './social/stats.js';
 import * as C from './battleConfig.js';
 import * as live from './live.js';
 import { prepare } from './economy.js';
@@ -138,6 +139,8 @@ async function resolveCastleArrival(e) {
       for (const k of RES) { const n = Math.floor(want[k] * f); if (n > 0) { loot[k] = n; defRes[k] -= n; } }
     }
     try { await write(def, withState(def, D.left, defRes)); } catch (err) { if (err.code === 'stale' && tries < 4) continue; throw err; }
+    await addKills(e.playerId, sumTroops(D.dead));      // the attacker killed the defender's fallen
+    await addKills(castle.playerId, sumTroops(A.dead)); // the defender killed the attacker's fallen
     const report = {
       castleId: castle.key, castleName: castle.name, gone: false, win: r.win, ticks: r.ticks, log: r.log,
       attackerPower: r.attackerPower, defenderPower: r.defenderPower,

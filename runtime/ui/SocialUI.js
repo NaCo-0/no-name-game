@@ -17,13 +17,6 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   const RES_ICON = { food: 'wheat', wood: 'wood', stone: 'stone', iron: 'iron', coin: 'coin' };
   const RES_NAME = { food: 'Food', wood: 'Wood', stone: 'Stone', iron: 'Iron', coin: 'Coins' };
   const ROLE_NAME = { leader: 'Leader', officer: 'Officer', member: 'Member' };
-  // Player picture (the server sends null | "emblem:<name>" | "/api/avatar/<id>?v=<n>"); no picture -> first letter of the name.
-  const avatarOf = (m) => {
-    const v = m.avatar;
-    const emblem = typeof v === 'string' && /^emblem:[a-z_]+$/.test(v);
-    const photo = typeof v === 'string' && v.startsWith('/api/avatar/');
-    return h('span', { className: 'so-av' + (emblem ? ' emblem' : '') }, emblem ? h('img', { alt: '', src: './ui/' + v.slice(7) + '.png' }) : photo ? h('img', { alt: '', src: v }) : (m.username ? m.username[0] : '?'));
-  };
   const sumVals = (o) => Object.values(o || {}).reduce((a, b) => a + b, 0);
 
   function useTicker(ms = 1000) {
@@ -132,6 +125,77 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   }
 
   // ---------------------------------------------------------------- one rally card
+  // ---------------------------------------------------------------- Rankings, season table, skins, profile hub
+  const ROUND_SHORT = { outer1: 'Outer 1', outer2: 'Outer 2', mid1: 'Middle 1', mid2: 'Middle 2', center1: 'Towers', center2: 'Citadel' };
+  const fmtN = (n) => (n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? (n / 1e3).toFixed(1) + 'k' : String(Math.round(n)));
+
+  /** The alliance ranking of the season: the points every alliance made in the Province Conquest rounds (the percentages of the calendar). */
+  function SeasonRankingSheet({ ctx, onClose }) {
+    const [d, setD] = useState(null);
+    useEffect(() => { let on = true; const load = () => api.getSeasonRanking().then((r) => { if (on) setD(r); }).catch((e) => ctx.onError(e)); load(); const t = setInterval(load, 30000); return () => { on = false; clearInterval(t); }; }, []);
+    const season = d && d.rows ? d : null;
+    const rounds = season ? season.rounds : [];
+    const cell = (row, r) => { const x = row.byRound[r.id]; return h('td', { key: r.id, className: x && x.live ? 'live' : '' }, x ? (x.live ? x.pct + '*' : x.pct) : '\u2013'); };
+    const line = (row) => h('tr', { key: row.allianceId, className: row.you ? 'you' : '' }, h('td', null, row.rank), h('td', { className: 'nm' }, '[' + row.tag + '] ' + row.name), rounds.map((r) => cell(row, r)), h('td', { className: 'tot' }, row.total));
+    return h(Sheet, { title: 'Alliance ranking', sub: 'Season score (100 points)', icon: I('trophy'), onClose },
+      h('p', { className: 'so1-sub' }, 'Every Province Conquest round is worth a share of the season (the percentage under its name). In each round every province has the same prize: the winner of the province takes 60% of it, the rest is shared by everyone who fought for it, by the points they made there. A * means the round is still running: those points can still change.'),
+      !season ? h('p', { className: 'so1-sub' }, 'Loading...')
+        : !season.rows.length ? h(Empty, { icon: I('trophy'), title: 'Nobody has scored yet', text: 'The first round starts on server day 7. Win provinces for your alliance to get on this table.' })
+        : h('div', { className: 'so-tbl-wrap' }, h('table', { className: 'so-tbl' },
+          h('thead', null, h('tr', null, h('th', null, '#'), h('th', { className: 'nm' }, 'Alliance'), rounds.map((r) => h('th', { key: r.id, className: r.state }, ROUND_SHORT[r.id] || r.name, h('small', null, r.share + '%'))), h('th', null, 'Total'))),
+          h('tbody', null, season.rows.map(line), season.mine && !season.rows.some((x) => x.you) ? line(season.mine) : null))));
+  }
+
+  /** Players / alliances ranked by power or by kills. */
+  function RankingsSheet({ ctx, onClose, onBack }) {
+    const [scope, setScope] = useState('players'), [by, setBy] = useState('power'), [d, setD] = useState(null);
+    useEffect(() => { let on = true; setD(null); api.getRankings(scope, by).then((r) => { if (on) setD(r); }).catch((e) => ctx.onError(e)); return () => { on = false; }; }, [scope, by]);
+    const seg = (val, cur, set, label) => h('button', { key: val, type: 'button', className: 'so-seg' + (cur === val ? ' on' : ''), onClick: () => set(val) }, label);
+    const row = (r) => h('div', { key: r.id, className: 'so-rk' + (r.you ? ' you' : '') },
+      h('b', { className: 'so-rk-n' }, '#' + r.rank),
+      h('span', { className: 'so-rk-name' }, scope === 'alliances' ? '[' + r.tag + '] ' + r.name : r.name, h('small', null, scope === 'alliances' ? r.members + (r.members === 1 ? ' member' : ' members') : (r.tag ? '[' + r.tag + ']' : 'no alliance'))),
+      h('span', { className: 'so-rk-v' }, fmtN(r.value), h('small', null, by === 'power' ? 'power' : 'kills')));
+    return h(Sheet, { title: 'Rankings', sub: scope === 'players' ? 'Players' : 'Alliances', icon: I('trophy'), onBack, onClose },
+      h('div', { className: 'so-segs' }, seg('players', scope, setScope, 'Players'), seg('alliances', scope, setScope, 'Alliances')),
+      h('div', { className: 'so-segs' }, seg('power', by, setBy, 'Power'), seg('kills', by, setBy, 'Kills')),
+      !d ? h('p', { className: 'so1-sub' }, 'Loading...')
+        : !d.rows.length ? h(Empty, { icon: I('trophy'), title: 'Nobody here yet', text: scope === 'alliances' ? 'No alliance has been founded yet.' : 'No players yet.' })
+        : [d.rows.map(row), d.mine && !d.rows.some((r) => r.you) ? h('div', { key: 'gap', className: 'so-rk-gap' }, '\u2026') : null, d.mine && !d.rows.some((r) => r.you) ? row(d.mine) : null],
+      h('p', { className: 'so1-sub' }, 'Power = buildings + soldiers (also the ones that are marching or stationed). Kills = enemy soldiers killed in battle. An alliance counts the sum of its members.'));
+  }
+
+  /** Castle skins: your castle is drawn with the picture of the civilization you choose (cosmetic only). */
+  function SkinsSheet({ ctx, profile, onBack, onClose, onChanged }) {
+    const [skin, setSkinState] = useState(profile ? profile.skin : null), [busy, setBusy] = useState(false);
+    const pick = async (id) => { setBusy(true); try { await api.setSkin(id); setSkinState(id); ctx.toast(id ? 'Castle skin changed' : 'Original castle restored'); onChanged && onChanged(id); } catch (e) { ctx.onError(e); } finally { setBusy(false); } };
+    const list = (profile && profile.skins) || [];
+    return h(Sheet, { title: 'Skins', sub: 'Castle look', icon: I('crown'), onBack, onClose },
+      h('p', { className: 'so1-sub' }, 'Choose how your castle looks on the map. Everybody sees it. It changes nothing else.'),
+      h('div', { className: 'so-skins' },
+        h('button', { type: 'button', disabled: busy, className: 'so-skin' + (!skin ? ' on' : ''), onClick: () => pick(null) }, h('b', null, 'My own'), h('small', null, 'original')),
+        list.map((c) => h('button', { key: c.id, type: 'button', disabled: busy, className: 'so-skin' + (skin === c.id ? ' on' : ''), onClick: () => pick(c.id) }, h('b', null, c.name), h('small', null, 'castle')))));
+  }
+
+  /** What opens when you tap your profile: your numbers and the doors to profile, rankings, alliance, skins and settings. */
+  function ProfileHub({ ctx, username, kingdomName, avatarSrc, onClose, onProfile, onAlliance, onSettings }) {
+    const [view, setView] = useState('home'), [p, setP] = useState(null);
+    useEffect(() => { let on = true; api.getProfileStats().then((r) => { if (on) setP(r.profile); }).catch(() => {}); return () => { on = false; }; }, []);
+    if (view === 'rankings') return h(RankingsSheet, { ctx, onBack: () => setView('home'), onClose });
+    if (view === 'skins') return h(SkinsSheet, { ctx, profile: p, onBack: () => setView('home'), onClose, onChanged: (id) => setP((x) => (x ? { ...x, skin: id } : x)) });
+    const go = (fn) => () => { onClose(); fn && fn(); };
+    const item = (icon, title, sub, onClick) => h('button', { type: 'button', className: 'so-hub-item', onClick }, h('span', { className: 'so-hub-ic' }, I(icon)), h('span', { className: 'so-hub-tx' }, h('b', null, title), h('small', null, sub)), h('span', { className: 'so-hub-go' }, '\u203a'));
+    const stat = (label, val, rank) => h('div', { className: 'so-hub-stat' }, h('small', null, label), h('b', null, val), rank ? h('i', null, '#' + rank) : null);
+    return h(Sheet, { title: 'Profile', sub: kingdomName, icon: I('crown'), onClose },
+      h('div', { className: 'so-hub-top' }, avatarSrc ? h('img', { className: 'so-hub-av', src: avatarSrc, alt: '' }) : null, h('div', null, h('b', null, username), h('small', null, kingdomName))),
+      h('div', { className: 'so-hub-stats' }, stat('Power', p ? fmtN(p.power) : '\u2026', p && p.rankPower), stat('Kills', p ? fmtN(p.kills) : '\u2026', p && p.rankKills), stat('Alliance', p ? (p.alliance ? '[' + p.alliance.tag + ']' : 'none') : '\u2026', p && p.alliance ? p.alliance.rankPower : null)),
+      h('div', { className: 'so-hub-list' },
+        item('crown', 'Player profile', 'Picture and name', go(onProfile)),
+        item('trophy', 'Rankings', 'Players and alliances: power and kills', () => setView('rankings')),
+        item('shield', 'Alliance', p && p.alliance ? p.alliance.name + ' \u00b7 ' + p.alliance.members + ' members' : 'Join or found an alliance', go(onAlliance)),
+        item('home', 'Skins', 'Change how your castle looks', () => setView('skins')),
+        item('gear', 'Settings', 'Sound, account, log out', go(onSettings))));
+  }
+
   /** The season calendar: the 31 days in three phases, what happens when, and how much each conquest round is worth. */
   function SeasonSheet({ ctx, onClose }) {
     const [data, setData] = useState(null);
@@ -286,7 +350,6 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
         return h('div', { key: m.id, className: 'so-card so-member' + (openMember === m.id ? ' open' : '') },
           h('button', { type: 'button', className: 'so-row', onClick: () => canAct && setOpenMember(openMember === m.id ? null : m.id), 'aria-expanded': canAct ? String(openMember === m.id) : undefined },
             h('span', { className: 'so-presence' + (m.online ? ' on' : ''), title: m.online ? 'online' : 'offline' }),
-            avatarOf(m),
             h('span', { className: 'so-row-main' }, h('b', null, m.username + (mine ? ' (you)' : '')), h('small', null, ROLE_NAME[m.role])),
             m.role !== 'member' && h('span', { className: 'so-role ' + m.role }, m.role === 'leader' ? I('crown') : h(Glyph, { d: ICON.star, size: 14 }))),
           openMember === m.id && canAct && h('div', { className: 'so-actions' },
@@ -810,16 +873,18 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
   }
 
   /** The events page: every live / coming event as a card; tapping one opens it. */
-  function EventsHub({ summary, elephant, conquest, onClose, onEvents, onElephant, onConquest, onSeason }) {
+  function EventsHub({ summary, elephant, conquest, onClose, onEvents, onElephant, onConquest, onSeason, onSeasonRanking }) {
     useTicker(15000);
     const pick = (fn) => () => { onClose(); fn && fn(); };
     const cards = buildEventCards({ summary, elephant, conquest, onClick: pick(onEvents), onElephant: pick(onElephant), onConquest: pick(onConquest) });
     return h(Sheet, { title: 'Events', sub: cards.length ? cards.length + (cards.length === 1 ? ' event' : ' events') : 'Nothing right now', icon: I('trophy'), onClose },
-      onSeason && h('button', { type: 'button', className: 'action-btn secondary', style: { width: '100%', marginBottom: '10px' }, onClick: pick(onSeason) }, I('clock'), 'Season calendar'),
+      (onSeason || onSeasonRanking) && h('div', { className: 'so-actions', style: { marginBottom: '10px' } },
+        onSeasonRanking && h('button', { type: 'button', className: 'action-btn secondary', onClick: pick(onSeasonRanking) }, I('trophy'), 'Alliance ranking'),
+        onSeason && h('button', { type: 'button', className: 'action-btn secondary', onClick: pick(onSeason) }, I('clock'), 'Season calendar')),
       cards.length ? h('div', { className: 'so-evbar hub', role: 'group', 'aria-label': 'Events' }, cards) : h('p', { className: 'so1-sub' }, 'No event is live or coming up right now.'));
   }
 
-  return { SeasonSheet, MarchCard, AllianceSheet, EventsSheet, EventsButton, EventsHub, RallyReportSheet, ElephantSheet, ConquestSheet };
+  return { SeasonRankingSheet, RankingsSheet, SkinsSheet, ProfileHub, SeasonSheet, MarchCard, AllianceSheet, EventsSheet, EventsButton, EventsHub, RallyReportSheet, ElephantSheet, ConquestSheet };
 }
 
 export function injectSocialCss() {
@@ -950,11 +1015,6 @@ const SOCIAL_CSS = `
 .so-res-tag.win { color: #7bd88f; background: color-mix(in srgb, #7bd88f 14%, transparent); }
 .so-res-tag.lose { color: #f08a80; background: color-mix(in srgb, #e8574a 14%, transparent); }
 .so-member { padding: 4px 12px; }
-.so-av { width: 34px; height: 34px; border-radius: 50%; flex: none; display: grid; place-items: center; overflow: hidden; font-weight: 700; font-size: 14px; color: var(--ink-color);
-  background: var(--paneldeep-color); border: 2px solid var(--border-color); }
-.so-av img { width: 100%; height: 100%; object-fit: cover; display: block; }
-.so-av.emblem { background: var(--accent-color); border-color: #1b1f24; }
-.so-av.emblem img { object-fit: contain; width: 74%; height: 74%; }
 .so-member.open { border-color: color-mix(in srgb, var(--accent-color) 60%, transparent); }
 .so-member .so-actions { padding-bottom: 8px; }
 .so-presence { width: 10px; height: 10px; border-radius: 50%; flex: none; background: rgba(255,255,255,.25); }
@@ -1042,6 +1102,44 @@ const SOCIAL_CSS = `
 .so-evc-ic.img { overflow: hidden; background: rgba(0,0,0,.3); }
 .so-evc-ic.img img { width: 100%; height: 100%; object-fit: cover; object-position: 38% 52%; transform: scale(1.5); }
 /* events panel under the resource bar */
+.so-tbl-wrap { overflow-x: auto; margin: 8px 0; border-radius: 10px; border: 1px solid rgba(255,255,255,.1); }
+.so-tbl { border-collapse: collapse; width: 100%; font-size: 12px; font-variant-numeric: tabular-nums; }
+.so-tbl th, .so-tbl td { padding: 7px 8px; text-align: center; white-space: nowrap; border-bottom: 1px solid rgba(255,255,255,.07); }
+.so-tbl th small { display: block; opacity: .7; font-weight: 600; }
+.so-tbl th.live { color: var(--highlight-color); }
+.so-tbl .nm { text-align: left; position: sticky; left: 0; background: var(--paneldeep-color); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.so-tbl td.live { font-style: italic; opacity: .85; }
+.so-tbl td.tot { font-weight: 800; color: var(--highlight-color); }
+.so-tbl tr.you td { background: color-mix(in srgb, var(--highlight-color) 16%, transparent); }
+.so-tbl tr.you .nm { background: color-mix(in srgb, var(--highlight-color) 24%, var(--paneldeep-color)); }
+.so-segs { display: flex; gap: 6px; margin: 6px 0; }
+.so-seg { all: unset; box-sizing: border-box; flex: 1; text-align: center; padding: 9px 8px; border-radius: 10px; cursor: pointer; font-weight: 700; font-size: 13px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.12); }
+.so-seg.on { background: var(--highlight-color); color: #1a1405; border-color: transparent; }
+.so-rk { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
+.so-rk.you { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 14%, transparent); }
+.so-rk-n { flex: none; min-width: 38px; }
+.so-rk-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
+.so-rk-name small, .so-rk-v small { opacity: .7; font-weight: 600; font-size: 11px; }
+.so-rk-v { flex: none; text-align: right; font-weight: 800; display: flex; flex-direction: column; }
+.so-rk-gap { text-align: center; opacity: .6; margin: -2px 0 4px; }
+.so-skins { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.so-skin { all: unset; box-sizing: border-box; cursor: pointer; padding: 14px 10px; border-radius: 12px; text-align: center; display: flex; flex-direction: column; gap: 2px; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.12); }
+.so-skin.on { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 16%, transparent); }
+.so-skin small { opacity: .7; }
+.so-hub-top { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.so-hub-top div { display: flex; flex-direction: column; }
+.so-hub-top small { opacity: .75; }
+.so-hub-av { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; border: 2px solid var(--highlight-color); background: var(--paneldeep-color); }
+.so-hub-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+.so-hub-stat { padding: 10px 6px; border-radius: 12px; text-align: center; background: rgba(0,0,0,.25); border: 1px solid rgba(255,255,255,.1); display: flex; flex-direction: column; gap: 2px; }
+.so-hub-stat small { opacity: .7; font-size: 11px; } .so-hub-stat b { font-size: 16px; } .so-hub-stat i { font-style: normal; color: var(--highlight-color); font-size: 12px; font-weight: 700; }
+.so-hub-list { display: flex; flex-direction: column; gap: 8px; }
+.so-hub-item { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 12px; cursor: pointer; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.1); }
+.so-hub-item:active { transform: scale(.99); }
+.so-hub-ic { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; background: color-mix(in srgb, var(--accent-color) 30%, transparent); }
+.so-hub-ic svg, .so-hub-ic .icon { width: 20px; height: 20px; }
+.so-hub-tx { flex: 1; display: flex; flex-direction: column; min-width: 0; } .so-hub-tx small { opacity: .72; }
+.so-hub-go { opacity: .6; font-size: 22px; }
 .so-cal { display: flex; align-items: center; gap: 10px; padding: 8px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
 .so-cal.now { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 18%, transparent); }
 .so-cal.past { opacity: .55; }

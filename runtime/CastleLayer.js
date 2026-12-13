@@ -105,7 +105,7 @@ export class CastleLayer {
    * @param {{id:string, name:string, civId:string, tileX:number, tileY:number, isPlayer?:boolean}} c
    */
   addCastle(c) {
-    const civ = civById(c.civId);
+    const civ = civById(c.skin || c.civId) || civById(c.civId); // a castle skin = another civilization's picture
     if (!civ) return null;
     const scene = this.scene;
     const world = this.map.tileToWorld(c.tileX, c.tileY);

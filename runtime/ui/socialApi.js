@@ -54,6 +54,10 @@ export const elephantDonate = (b) => post('/api/alliance/elephant/donate', b);  
 export const elephantClaim = (b) => post('/api/alliance/elephant/claim', b);     // { baseVersion }
 // Province Conquest
 export const getConquest = () => get('/api/conquest');
+export const getRankings = (scope, by) => get('/api/rankings?scope=' + encodeURIComponent(scope) + '&by=' + encodeURIComponent(by));
+export const getProfileStats = () => get('/api/profile');
+export const setSkin = (castleSkin) => post('/api/skin', { castleSkin });
+export const getSeasonRanking = () => get('/api/season/ranking');
 export const getConquestMap = () => get('/api/conquest/map');
 export const getTower = (provinceId) => get('/api/conquest/tower?provinceId=' + encodeURIComponent(provinceId));
 export const setTowerLayout = (b) => post('/api/conquest/tower/layout', b);        // { provinceId, layout }

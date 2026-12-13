@@ -7,6 +7,7 @@ import * as events from './events.js';
 import { createRally } from './rally.js';
 import { createElephant } from './elephant.js';
 import { createConquest } from './conquest.js';
+import * as rankings from './rankings.js';
 
 export function createSocial(world, { spawner } = {}) {
   const conquest = createConquest(world, { spawner: spawner || {} });
@@ -17,7 +18,7 @@ export function createSocial(world, { spawner } = {}) {
   world.addTickHook(() => elephant.tick()); // after the rallies: a rally launched at the last second still counts
 
   const r = Router();
-  r.use(['/alliance', '/alliances', '/rally', '/events', '/conquest'], playerAuth);
+  r.use(['/alliance', '/alliances', '/rally', '/events', '/conquest', '/rankings', '/profile', '/skin', '/season'], playerAuth);
   const ok = (fn) => async (req, res) => res.json({ ok: true, now: Date.now(), ...(await fn(req.player, req.body || {}, req)) });
 
   // ---- alliances ----
@@ -47,6 +48,11 @@ export function createSocial(world, { spawner } = {}) {
 
   // ---- Province Conquest ----
   r.get('/conquest', ok((p) => conquest.status(p)));
+  // ---- rankings, profile, skins, the season table ----
+  r.get('/rankings', ok((p, b, q) => rankings.ranking(p, { scope: q.query.scope, by: q.query.by, limit: Number(q.query.limit) || 50 })));
+  r.get('/profile', ok((p) => rankings.profile(p)));
+  r.post('/skin', ok((p, b) => rankings.setSkin(world, p, b)));
+  r.get('/season/ranking', ok((p) => conquest.seasonTable(p)));
   r.get('/conquest/map', ok(() => ({ map: conquest.map() })));
   r.get('/conquest/tower', ok((p, b, q) => conquest.tower(p, q.query.provinceId)));
   r.post('/conquest/tower/layout', ok((p, b) => conquest.setTowerLayout(p, b)));

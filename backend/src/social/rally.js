@@ -21,6 +21,7 @@ import * as mail from '../mail.js';
 import * as events from './events.js';
 import * as elephant from './elephant.js';
 import { hooks as allianceHooks, membershipOf, notify } from './alliance.js';
+import { addKills } from './stats.js';
 import { loadRow, troopsOf, resOf, withState, writeRow, staleCheck, retryStale, addTroops, addRes, RES } from './saves.js';
 
 export const MAX_ACTIVE_PER_ALLIANCE = 3;
@@ -365,6 +366,10 @@ export function createRally(world, { conquest } = {}) {
       const myLoot = {}; for (const k of RES) if (lootBy[k][i] > 0) myLoot[k] = lootBy[k][i];
       await j.update({ result: { rallyId: r.id, win: out.win, targetName: r.targetName, targetType: r.targetType, sent: j.troops, dead: deadBy[i], returned, ...(stationed ? { stationed } : {}), ...(march && !stationed ? { returnAt: march.returnAt } : {}), loot: myLoot, share: Math.round((power[i] / totalPower) * 100), ...(out.elephantDamage ? { damage: out.elephantDamage[i], elephant: out.report.elephant } : {}), ...(out.report && out.report.province ? { province: out.report.province } : {}) } });
     }
+    // kills: what the enemy lost is shared out between the donors by the power they brought; a castle's owner killed the rally's dead
+    const killed = sum(out.report && out.report.defenderLosses);
+    if (killed > 0) { const parts = allocate(killed, power); for (let i = 0; i < joins.length; i++) await addKills(joins[i].playerId, parts[i]); }
+    if (out.defenderId) await addKills(out.defenderId, sum(out.dead));
     await r.update({ status: 'done', report: { win: out.win, participants: joins.length, loot: out.loot, dead: out.dead, ...out.report, ...(march ? { march } : {}) } });
     for (const j of joins) live.send(j.playerId, { type: 'rally', phase: 'done', rallyId: r.id, win: out.win });
     await mailReports(r, joins, out, { deadBy, lootBy, power, totalPower });

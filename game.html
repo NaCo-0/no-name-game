@@ -2475,6 +2475,8 @@ function App({ account, onLogout, onAuthLost }) {
   const [ranksOpen, setRanksOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
+  const [hubOpen, setHubOpen] = useState(false);               // what opens when you tap your profile (numbers, rankings, alliance, skins, settings)
+  const [seasonRankOpen, setSeasonRankOpen] = useState(false); // the alliance ranking of the season (events screen)
   const [avatar, setAvatar] = useState(() => account.user.avatar || null);
   // saved on the server (everybody sees it); throws if the server refuses so the sheet can show why
   const changeAvatar = async (v) => { const r = await api.setAvatar(v); setAvatar(r.avatar); };
@@ -3138,7 +3140,7 @@ function App({ account, onLogout, onAuthLost }) {
       power: power.total,
       onPower: () => { sound.playClick(); setPowerOpen(true); },
       eventsDot: false,
-      onProfile: () => { sound.playClick(); setProfileOpen(true); },
+      onProfile: () => { sound.playClick(); setHubOpen(true); },
       onMenu: () => { sound.playClick(); setMenuOpen(true); },
       onStorage: () => { sound.playClick(); setStorageOpen(true); },
       onEvents: () => { sound.playClick(); setEventsHubOpen(true); }
@@ -3204,7 +3206,7 @@ function App({ account, onLogout, onAuthLost }) {
     }),
     guideOpen && battleCfg && e(BattleUI.GuideSheet, { config: battleCfg, onClose: () => setGuideOpen(false) }),
     allyOpen && e(SocialUI.AllianceSheet, { ctx: socialCtx, me: account.user.id, onClose: () => { setAllyOpen(false); refreshSocial(); } }),
-    eventsHubOpen && e(SocialUI.EventsHub, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onClose: () => setEventsHubOpen(false), onEvents: () => { sound.playClick(); setEventsOpen(true); }, onConquest: () => { sound.playClick(); setConquestInitial(null); setConquestOpen(true); }, onElephant: () => { sound.playClick(); setElephantOpen(true); }, onSeason: () => { sound.playClick(); setSeasonOpen(true); } }),
+    eventsHubOpen && e(SocialUI.EventsHub, { summary: eventsSum, elephant: elephantSum, conquest: conquestSum, onClose: () => setEventsHubOpen(false), onEvents: () => { sound.playClick(); setEventsOpen(true); }, onConquest: () => { sound.playClick(); setConquestInitial(null); setConquestOpen(true); }, onElephant: () => { sound.playClick(); setElephantOpen(true); }, onSeason: () => { sound.playClick(); setSeasonOpen(true); }, onSeasonRanking: () => { sound.playClick(); setSeasonRankOpen(true); } }),
     seasonOpen && e(SocialUI.SeasonSheet, { ctx: socialCtx, onClose: () => setSeasonOpen(false) }),
     eventsOpen && e(SocialUI.EventsSheet, { ctx: socialCtx, onChanged: setEventsSum, onClose: () => { setEventsOpen(false); refreshSocial(); } }),
     conquestOpen && e(SocialUI.ConquestSheet, { ctx: socialCtx, me: account.user.id, initial: conquestInitial, onChanged: (x) => setConquestSum({ ...x, _at: Date.now() }), onClose: () => { setConquestOpen(false); refreshSocial(); } }),
@@ -3235,7 +3237,12 @@ function App({ account, onLogout, onAuthLost }) {
     }),
     e(BattleUI.ReportSheet, { report: castleReport, role: "attacker", title: castleReport && castleReport.castleName, onClose: () => setCastleReport(null) }),
     e(BattleUI.RaidSheet, { raid, onClose: () => setRaid(null), onOpenDefense: openDefenseEditor, onOpenReport: (r) => openMail("report", r.mailId) }),
-    e(RankingsSheet, { open: ranksOpen, onClose: () => setRanksOpen(false), culture, buildingsByCulture: bByC }),
+    ranksOpen && e(SocialUI.RankingsSheet, { ctx: socialCtx, onClose: () => setRanksOpen(false) }),
+    seasonRankOpen && e(SocialUI.SeasonRankingSheet, { ctx: socialCtx, onClose: () => setSeasonRankOpen(false) }),
+    hubOpen && e(SocialUI.ProfileHub, { ctx: socialCtx, username: account.user.username,
+      kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture,
+      avatarSrc: avatarInfo(avatar, NAV_ICON_SET[culture] || "persia").src,
+      onClose: () => setHubOpen(false), onProfile: () => setProfileOpen(true), onAlliance: () => setAllyOpen(true), onSettings: () => setMenuOpen(true) }),
     e(ProfileSheet, { open: profileOpen, onClose: () => setProfileOpen(false), username: account.user.username,
       kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture, culture, avatar, onChange: changeAvatar }),
     e(MenuSheet, { open: menuOpen, onClose: () => setMenuOpen(false), soundEnabled, onToggleSound: toggleSound, username: account.user.username, saveState, onLogout: logout }),

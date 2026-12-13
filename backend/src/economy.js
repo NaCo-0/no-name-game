@@ -264,3 +264,9 @@ export function view(d, c, now) {
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),
   };
 }
+
+/** The power of a player's raw save row (no settling needed): used by the rankings. `away` = troops that are out (marches, rallies, towers). */
+export function powerOfSave(data, culture, away = {}) {
+  const buildings = (((data || {}).buildings || {})[culture] || []).filter((b) => DEF.has(b.id)).map((b) => ({ category: DEF.get(b.id).category, level: b.level }));
+  return powerOf({ buildings, troops: (((data || {}).army || {}).troops || {})[culture] || {}, away, unitPower });
+}

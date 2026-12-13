@@ -49,42 +49,39 @@ if (typeof Image !== 'undefined') loadCloudImages(); // so they are ready long b
  * draw(ctx, k): k = 0 -> clear, k = 1 -> completely covered. The clouds roll in from every side and meet in the middle.
  */
 export function createImageCloudPainter(W, H, imgs) {
-  const rand = mulberry32(20261208);
+  // Two independent random streams: `rand` only decides WHERE the clouds end up (so the layout is exactly the one that was checked
+  // to cover every pixel on phones and desktops), `anim` only decides where they come from and when.
+  const rand = mulberry32(20261208), anim = mulberry32(777);
   const b = Math.max(W, H * 0.75);                                // size unit: big on a desktop, still big on a tall phone
-  const defs = [{ img: imgs[0], w: 1.0 }, { img: imgs[1], w: 0.78 }, { img: imgs[2], w: 0.3 }];
   const cx = W / 2, cy = H / 2, far = Math.hypot(W, H) * 0.75;
   const puffs = [];
-  // Two layers of clouds: a dense BACK layer of big clouds (no gaps, so no flat background ever shows through)
-  // and the FRONT layer on top of it, which gives the fluffy, uneven look.
-  const addLayer = (layer, stepX, stepY, pick, scale) => {
+  // layer(): a staggered grid of clouds with some jitter. pick(r) chooses the picture, wf = width of each picture (x b).
+  const layer = (sx, sy, pick, wf) => {
     let row = 0;
-    for (let y = -stepY * 1.5; y <= H + stepY * 2.5; y += stepY, row++) {
-      for (let x = -stepX * 1.5 + (row % 2) * stepX * 0.5; x <= W + stepX * 1.5; x += stepX) {
-        const tx = x + (rand() - 0.5) * stepX * 0.5, ty = y + (rand() - 0.5) * stepY * 0.6;
-        const d = pick(rand());
-        const w = b * d.w * scale * (0.7 + rand() * 0.3), h = w * d.img.height / d.img.width;
+    for (let y = -sy; y <= H + sy * 2; y += sy, row++) {
+      for (let x = -sx + (row % 2) * sx * 0.5; x <= W + sx; x += sx) {
+        const tx = x + (rand() - 0.5) * sx * 0.5, ty = y + (rand() - 0.5) * sy * 0.6;
+        const d = pick(rand()), img = imgs[d], w = b * wf[d] * (0.85 + rand() * 0.3), h = w * img.height / img.width, flip = rand() < 0.5;
         let dx = tx - cx, dy = ty - cy, len = Math.hypot(dx, dy);
-        if (len < 1) { const a = rand() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); len = 1; }
-        const dist = far * (0.75 + rand() * 0.5);
-        puffs.push({ layer, img: d.img, w, h, flip: rand() < 0.5, tx, ty, sx: tx + (dx / len) * dist, sy: ty + (dy / len) * dist, delay: rand() * 0.3 });
+        if (len < 1) { const a = anim() * Math.PI * 2; dx = Math.cos(a); dy = Math.sin(a); len = 1; }
+        const dist = far * (0.75 + anim() * 0.5);
+        puffs.push({ img, w, h, flip, tx, ty, sx: tx + (dx / len) * dist, sy: ty + (dy / len) * dist, delay: anim() * 0.4 });
       }
     }
   };
-  addLayer(0, b * 0.3, H * 0.085, (r) => (r < 0.5 ? defs[0] : defs[1]), 1.1);                   // back: dense and big
-  addLayer(1, b * 0.5, H * 0.16, (r) => (r < 0.32 ? defs[0] : r < 0.68 ? defs[1] : defs[2]), 1); // front: varied
-  puffs.sort((a, c) => (a.layer - c.layer) || (a.ty - c.ty));     // back layer first; lower clouds in front of higher ones
+  // 1) a dense backdrop of big clouds that overlap each other: together they cover the whole screen (no flat colour is needed behind them)
+  layer(b * 0.26, H * 0.085, (r) => (r < 0.7 ? 1 : 2), { 0: 1.0, 1: 0.7, 2: 0.34 });
+  // 2) bigger clouds in front for depth
+  layer(b * 0.6, H * 0.22, (r) => (r < 0.6 ? 2 : 1), { 0: 1.0, 1: 0.8, 2: 0.42 });
+  puffs.sort((p, q) => p.ty - q.ty);                              // lower clouds in front of higher ones
   return {
     draw(ctx, k) {
       ctx.clearRect(0, 0, W, H);
-      // No semi-transparent colour veil any more (that is what looked like a white background over the screen).
-      // The clouds themselves cover everything; this solid fill only closes any last pixel gap at the very end.
-      const fill = smooth(0.97, 1, k);
-      if (fill > 0) { ctx.globalAlpha = fill; ctx.fillStyle = '#e9dcc6'; ctx.fillRect(0, 0, W, H); }
       for (const p of puffs) {
         const t = clamp01((k - p.delay) / 0.6);
         if (t <= 0) continue;
         const e = easeOut(t), x = p.sx + (p.tx - p.sx) * e, y = p.sy + (p.ty - p.sy) * e;
-        ctx.globalAlpha = Math.min(1, t * 4);
+        ctx.globalAlpha = Math.min(1, t * 3);
         ctx.save();
         ctx.translate(x, y);
         if (p.flip) ctx.scale(-1, 1);

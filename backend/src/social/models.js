@@ -128,3 +128,15 @@ export const SeasonScore = sequelize.define('SeasonScore', {
   wins: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },   // provinces won in the round
   pct: { type: DataTypes.DOUBLE, allowNull: false, defaultValue: 0 },
 }, { indexes: [{ unique: true, fields: ['roundId', 'allianceId'] }] });
+
+/** Lifetime kills of a player (enemy soldiers killed in any battle: camps, castles, rallies, towers). */
+export const PlayerStat = sequelize.define('PlayerStat', {
+  playerId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  kills: { type: DataTypes.INTEGER, allowNull: false, defaultValue: 0 },
+});
+
+/** Cosmetic: which civilization's castle picture a player's castle is drawn with. */
+export const PlayerSkin = sequelize.define('PlayerSkin', {
+  playerId: { type: DataTypes.INTEGER, allowNull: false, unique: true },
+  castleSkin: { type: DataTypes.STRING(16), allowNull: false },
+});

@@ -23,6 +23,7 @@ import * as C from '../battleConfig.js';
 import * as mail from '../mail.js';
 import { TROOPS, troopFor } from '../troops.js';
 import { allocate } from './rally.js';
+import { addKills } from './stats.js';
 import { loadRow, troopsOf, withState, writeRow, staleCheck, addTroops } from './saves.js';
 import { CULTURE_TO_CIV } from '../constants.js';
 import * as live from '../live.js';
@@ -164,16 +165,16 @@ export function createConquest(world, { spawner }) {
       if (scored.has(r.id)) continue;
       const provs = [...P.byId.values()].filter((p) => inRound(r, p));
       if (!provs.length || vnow < roundStart(r, start) + roundLength(r)) continue;
-      const wins = new Map(), names = {};
+      const into = new Map();
       for (const p of provs) {
         const st = await ProvinceState.findOne({ where: { provinceId: p.id } });
         if (!st || owner[p.id] !== r.id) continue;
         if (st.status === 'open') { await accrue(st, now); await close(st, p); await st.reload(); }
-        if (st.ownerId) { wins.set(st.ownerId, (wins.get(st.ownerId) || 0) + 1); names[st.ownerId] = st.names[st.ownerId] || { name: '?', tag: '?' }; }
+        scoreProvince(r.share / provs.length, st, st.ownerId, into);
       }
-      for (const [aid, w] of wins) {
-        await SeasonScore.upsert({ roundId: r.id, allianceId: aid, tag: names[aid].tag, name: names[aid].name, wins: w, pct: (r.share * w) / provs.length });
-        await notify(aid, { type: 'conquest', phase: 'season', round: r.name, pct: Math.round((r.share * w / provs.length) * 10) / 10 });
+      for (const [aid, e] of into) {
+        await SeasonScore.upsert({ roundId: r.id, allianceId: aid, tag: e.tag, name: e.name, wins: e.wins, pct: e.pct });
+        await notify(aid, { type: 'conquest', phase: 'season', round: r.name, pct: Math.round(e.pct * 10) / 10 });
       }
       scored.add(r.id); sdirty = true;
     }
@@ -191,13 +192,46 @@ export function createConquest(world, { spawner }) {
     if (sdirty) await writeMeta('season:scored', [...scored]);
   }
 
-  /** The season ranking: the points every alliance has from the finished rounds. */
-  async function seasonRanking(m) {
-    const rows = await SeasonScore.findAll();
+  /**
+   * How a round's share of the season is split. Every province of the round is worth the same pot (share / provinces).
+   * The WINNER of the province gets 60% of the pot, the other 40% is shared by everybody who fought for it, by the points they made there
+   * (capture points + holding time). A province nobody took does not score; one that only the winner fought for is all theirs.
+   */
+  const WIN_SHARE = 0.6;
+  function scoreProvince(pot, st, winnerId, into) {
+    const pts = st.points || {}, names = st.names || {}, total = Object.values(pts).reduce((a, b) => a + (Number(b) || 0), 0);
+    const add = (aid, v, win) => {
+      aid = Number(aid); if (!aid || !(v > 0)) return;
+      const e = into.get(aid) || { pct: 0, wins: 0, tag: (names[aid] && names[aid].tag) || '?', name: (names[aid] && names[aid].name) || '?' };
+      e.pct += v; if (win) e.wins++; into.set(aid, e);
+    };
+    if (winnerId) add(winnerId, pot * (total > 0 ? WIN_SHARE : 1), true);
+    if (total > 0) for (const [aid, p] of Object.entries(pts)) add(aid, pot * (winnerId ? 1 - WIN_SHARE : 1) * (Number(p) || 0) / total, false);
+  }
+
+  /** The season ranking: the finished rounds (saved) plus what the rounds that are running now would give (provisional). */
+  async function seasonRanking(m, vnow) {
+    const P = load(), start = await serverStart(), rounds = await roundsJson(vnow);
+    const owner = await readMeta('conquest:rounds', {}), scored = new Set(await readMeta('season:scored', []));
     const by = new Map();
-    for (const r of rows) { const e = by.get(r.allianceId) || { allianceId: r.allianceId, tag: r.tag, name: r.name, pct: 0, wins: 0 }; e.pct += r.pct; e.wins += r.wins; e.tag = r.tag; e.name = r.name; by.set(r.allianceId, e); }
-    const all = [...by.values()].sort((a, b) => b.pct - a.pct).map((e, i) => ({ ...e, rank: i + 1, pct: Math.round(e.pct * 10) / 10, you: !!m && e.allianceId === m.allianceId }));
-    return { top: all.slice(0, 10), mine: all.find((e) => e.you) || null, phases: PHASES };
+    const row = (aid, tag, name) => { if (!by.has(aid)) by.set(aid, { allianceId: aid, tag, name, total: 0, wins: 0, byRound: {} }); const e = by.get(aid); e.tag = tag; e.name = name; return e; };
+    for (const sc of await SeasonScore.findAll()) { const e = row(sc.allianceId, sc.tag, sc.name); e.byRound[sc.roundId] = { pct: sc.pct, wins: sc.wins }; e.total += sc.pct; e.wins += sc.wins; }
+    for (const r of ROUNDS) {
+      if (scored.has(r.id) || vnow < roundStart(r, start)) continue; // not over yet and already running: provisional
+      const provs = [...P.byId.values()].filter((p) => inRound(r, p)), into = new Map();
+      for (const p of provs) {
+        const st = await ProvinceState.findOne({ where: { provinceId: p.id } });
+        if (st && owner[p.id] === r.id) scoreProvince(r.share / provs.length, st, st.status === 'done' ? st.ownerId : st.holderId, into);
+      }
+      for (const [aid, x] of into) { const e = row(aid, x.tag, x.name); e.byRound[r.id] = { pct: x.pct, wins: x.wins, live: true }; e.total += x.pct; e.wins += x.wins; }
+    }
+    const round1 = (n) => Math.round(n * 10) / 10;
+    const all = [...by.values()].sort((a, b) => b.total - a.total || b.wins - a.wins).map((e, i) => ({
+      ...e, rank: i + 1, total: round1(e.total), you: !!m && e.allianceId === m.allianceId,
+      byRound: Object.fromEntries(Object.entries(e.byRound).map(([k, v]) => [k, { ...v, pct: round1(v.pct) }])),
+    }));
+    const chips = all.slice(0, 10).map((e) => ({ allianceId: e.allianceId, tag: e.tag, name: e.name, pct: e.total, wins: e.wins, rank: e.rank, you: e.you }));
+    return { rounds, rows: all.slice(0, 50), top: chips, mine: all.find((e) => e.you) || null, phases: PHASES };
   }
 
   // ---------------------------------------------------------------- the garrison (troops that stay in a tower)
@@ -291,6 +325,8 @@ export function createConquest(world, { spawner }) {
 
     // the defenders' losses, shared out between the players who stand in the tower; the wounded walk home
     if (players) {
+      const slain = allocate(sumT(res.attackerLosses), rows.map((r) => sumT(r.troops))); // the garrison killed the attackers' fallen
+      for (let i = 0; i < rows.length; i++) await addKills(rows[i].playerId, slain[i]);
       const deadBy = rows.map(() => ({}));
       for (const [id, n] of Object.entries(res.defenderLosses || {})) {
         allocate(n, rows.map((r) => r.troops[id] || 0)).forEach((p, i) => { if (p > 0) deadBy[i][id] = p; });
@@ -393,7 +429,7 @@ export function createConquest(world, { spawner }) {
         });
       }
     }
-    const season = { rounds: await roundsJson(vnow), ...(await seasonRanking(m)) };
+    const season = await seasonRanking(m, vnow);
     // which inner layers are still hidden by clouds on the map (opensAt = event clock ms; msToOpen counts down from the moment of this answer)
     const start = await serverStart();
     const layers = Object.fromEntries(Object.keys(LAYER_OPENS).map((l) => { const at = layerOpensAt(l, start); return [l, { opensAt: at, open: vnow >= at, msToOpen: Math.max(0, at - vnow) }]; }));
@@ -482,5 +518,5 @@ export function createConquest(world, { spawner }) {
     return { startHour: (span.startsAt - start) / HOUR_MS, endHour: (span.endsAt - start) / HOUR_MS, startsAt: span.startsAt, endsAt: span.endsAt, state: span.state, rounds: await roundsJson(vnow), slots: P.slots, stepMin: CFG.windowMin + CFG.breakMin, windowMin: CFG.windowMin };
   }
 
-  return { checkTarget, battle, tick, status, schedule, load, map, tileOf, station, releasePlayer, releaseAlliance, tower, setTowerLayout, reinforce, withdraw };
+  return { checkTarget, battle, tick, status, schedule, load, map, seasonTable: async (player) => seasonRanking(await membershipOf(player.id), await serverNow()), tileOf, station, releasePlayer, releaseAlliance, tower, setTowerLayout, reinforce, withdraw };
 }
