@@ -69,6 +69,8 @@
   .plate:hover, .plate.active { transform: translate(-50%, calc(-50% - var(--u) * .35)) scale(1.05); box-shadow: 0 calc(var(--u) * .6) calc(var(--u) * 1.3) rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.55); filter: brightness(1.06); }
   .plate-icon { width: calc(var(--u) * 2.1); height: calc(var(--u) * 2.1); flex-shrink: 0; color: var(--plate-ink); display: flex; align-items: center; justify-content: center; }
   .plate-icon .icon { width: 100%; height: 100%; }
+  .plate-icon.res { width: calc(var(--u) * 2.6); height: calc(var(--u) * 2.6); }
+  .plate-icon.res img { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 1px 0 rgba(0,0,0,.3)); }
   .plate-text { display: flex; flex-direction: column; line-height: 1.12; text-align: center; }
   .plate-name { font-family: var(--plate-font); font-size: calc(var(--u) * 1.3); font-weight: 700; color: var(--plate-ink); }
   .plate-level { font-size: calc(var(--u) * 1.0); font-weight: 700; color: var(--plate-sub); letter-spacing: .04em; }
@@ -89,6 +91,11 @@
 
   .float-pop { position: absolute; z-index: 30; pointer-events: none; font-size: calc(var(--u) * 1.5); font-weight: 800; color: var(--highlight-color); text-shadow: 0 1px 3px rgba(0,0,0,.85); animation: floatUp 1s ease-out forwards; display: flex; align-items: center; gap: 3px; white-space: nowrap; }
   .float-pop .icon { width: 1em; height: 1em; }
+  img.icon.res-img { object-fit: contain; flex: none; display: inline-block; vertical-align: middle; pointer-events: none; }
+  .cost-chip .icon.res-img { width: 22px; height: 22px; }
+  .prod-row .prod-info .icon.res-img { width: 24px; height: 24px; }
+  .collect-badge .res .icon.res-img { width: 82%; height: 82%; }
+  .float-pop .icon.res-img { width: 1.25em; height: 1.25em; }
   @keyframes floatUp { 0% { opacity: 0; transform: translate(-50%, 0) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -6px) scale(1); } 100% { opacity: 0; transform: translate(-50%, -46px) scale(1); } }
 
   .scroll-hint { position: absolute; bottom: 12px; left: 50%; transform: translateX(-50%); background: rgba(10,10,12,.88); color: #eee; font-size: 11px; font-weight: 600; padding: 6px 16px; border-radius: 999px; border: 1px solid rgba(255,255,255,.15); pointer-events: none; z-index: 20; white-space: nowrap; transition: opacity .6s; opacity: 1; display: flex; align-items: center; gap: 6px; }
@@ -1073,7 +1080,22 @@ function Icon(name) {
 }
 
 const CAT_ICON = { hq: "hall", research: "scroll", alliance: "alliance", market: "scale", barracks: "sword", mine: "iron", quarry: "stone", lumber: "wood", farm: "wheat", warehouse: "chest", wall: "shield", command: "sword" };
+const PLATE_RES_IMG = { food: "./ui/top_food.png", wood: "./ui/top_wood.png", stone: "./ui/top_stone.png", iron: "./ui/top_iron.png" };
+const PLATE_BLD_KEY = { main_hall: "hall", research: "research", alliance_hall: "alliance", market: "market", barracks_1: "barracks1", barracks_2: "barracks2", barracks_3: "barracks3", barracks_4: "barracks4", warehouse: "warehouse", wall: "wall", command: "command" };
+// Plate icon: resource buildings use the top-bar resource icons, the others use ./ui/bld_<civilization>_<type>.png
+function plateIconSrc(b, theme) {
+  if (PLATE_RES_IMG[b.produces]) return PLATE_RES_IMG[b.produces];
+  const k = PLATE_BLD_KEY[b.id];
+  return k ? "./ui/bld_" + window.__CULTURE__ + "_" + k + ".png" : null;
+}
 const RES_ICON = { food: "wheat", wood: "wood", stone: "stone", iron: "iron", coin: "coin" };
+
+// Resource icon: same pictures as the top bar (coin = the civilization's own coin picture)
+function ResIcon(r, culture) {
+  if (!RES_ICON[r]) return Icon(RES_ICON[r]);
+  const src = r === "coin" ? "./ui/" + (NAV_ICON_SET[window.__CULTURE__] || "persia") + "_coin.png" : "./ui/top_" + r + ".png";
+  return e("img", { className: "icon res-img", src, alt: "", draggable: false });
+}
 
 function fmt(n) { n = Math.floor(n); if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+"M"; if (n >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'')+"k"; return String(n); }
 
@@ -1172,17 +1194,18 @@ function nowHHMM() { const d = new Date(); return String(d.getHours()).padStart(
 // ---------- Hotspot component for City View ----------
 function Hotspot({ b, theme, showCollect, active, upgradeLeft, onSelect, onCollect }) {
   const label = theme.labels[b.id] || { name: b.id };
+  const iconSrc = plateIconSrc(b, theme);
   const zone = { left: b.x + "%", top: b.y + "%", width: b.w + "%", height: b.h + "%" };
-  const plate = { left: b.plateX + "%", top: b.plateY + "%", width: b.cover ? b.plateW + "%" : "auto", justifyContent: b.cover ? "center" : "flex-start" };
+  const plate = { left: b.plateX + "%", top: "max(" + b.plateY + "%, calc(var(--top-dock-h, 0px) - 12px + var(--u) * 2))", width: b.cover ? b.plateW + "%" : "auto", justifyContent: b.cover ? "center" : "flex-start" };
   const badgePos = { left: (b.x + b.w / 2) + "%", top: (b.y + b.h * 0.62) + "%" };
   return e(React.Fragment, null,
     e("div", { className: "hotspot", style: zone, role: "button", tabIndex: 0, onClick: () => { sound.playClick(); onSelect(b); } }),
     e("div", { className: "plate" + (active ? " active" : ""), style: plate, onClick: () => { sound.playClick(); onSelect(b); } },
-      e("div", { className: "plate-icon" }, Icon(CAT_ICON[b.category] || "hall")),
+      e("div", { className: "plate-icon" + (iconSrc ? " res" : "") }, iconSrc ? e("img", { src: iconSrc, alt: "", draggable: false }) : Icon(CAT_ICON[b.category] || "hall")),
       e("div", { className: "plate-text" }, e("span", { className: "plate-name" }, label.name), e("span", { className: "plate-level" }, upgradeLeft ? "Lv. " + b.level + " → " + b.upgrading.toLevel + " · " + upgradeLeft : "Lv. " + b.level))
     ),
     showCollect && e("div", { className: "collect-badge", style: badgePos, onClick: (ev) => { ev.stopPropagation(); onCollect(b, ev.currentTarget); } },
-      Icon("hand"), e("div", { className: "res" }, Icon(RES_ICON[b.produces])))
+      Icon("hand"), e("div", { className: "res" }, ResIcon(b.produces, theme.image)))
   );
 }
 
@@ -1216,7 +1239,7 @@ function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose
           (next ? " → " + (building.category === "warehouse" ? fmt(building.effect.next) : Math.round(building.effect.next * 100) + "%") : ""))),
       isProducer && e(React.Fragment, null,
         e("div", { className: "prod-row" },
-          e("div", { className: "prod-info" }, Icon(RES_ICON[building.produces]), fmt(building.ratePerHour) + "/hr · " + fmt(stored) + " / " + fmt(cap)),
+          e("div", { className: "prod-info" }, ResIcon(building.produces, theme.image), fmt(building.ratePerHour) + "/hr · " + fmt(stored) + " / " + fmt(cap)),
           e("div", { className: "prod-amount" }, "+" + fmt(stored))),
         e("button", { className: "collect-btn", disabled: stored < 1, onClick: (ev) => onCollect(building, ev.currentTarget) }, Icon("hand"), stored < 1 ? "Nothing to collect" : "Collect " + fmt(stored) + " " + theme.resourceNames[building.produces])),
       e("div", { className: "upgrade-box" },
@@ -1226,7 +1249,7 @@ function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose
         : next ? e(React.Fragment, null,
           e("div", { className: "ub-head" }, e("b", null, "Upgrade to Level " + next.level), e("span", { className: "arrow" }, "takes " + fmtTime(next.seconds))),
           e("div", { className: "cost-list" },
-            RES_ORDER.filter((r) => cost[r] > 0).map((r) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < cost[r] ? " insufficient" : "") }, Icon(RES_ICON[r]), fmt(cost[r])))),
+            RES_ORDER.filter((r) => cost[r] > 0).map((r) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < cost[r] ? " insufficient" : "") }, ResIcon(r, theme.image), fmt(cost[r])))),
           blockedText && e("p", { className: "sheet-desc" }, blockedText),
           e("div", { className: "action-row" }, e("button", { className: "action-btn primary", disabled: !canAfford || !!blockedText, onClick: () => onUpgrade(building) }, Icon("arrowUp"), "Upgrade")))
         : e("div", { className: "ub-head" }, e("b", null, blockedText))),
@@ -1339,7 +1362,7 @@ function BarracksSheet({ stats, bonuses, open, building, culture, theme, resourc
           e("button", { onClick: () => setQty(Math.max(1, q - 1)) }, "−"), e("b", null, q),
           e("button", { onClick: () => setQty(Math.min(Math.max(1, maxQty), q + 1)) }, "+"),
           e("button", { className: "max", onClick: () => setQty(Math.max(1, maxQty)) }, "MAX")),
-        Object.entries(unit).map(([r, v]) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < v * q ? " insufficient" : "") }, Icon(RES_ICON[r]), fmt(v * q))),
+        Object.entries(unit).map(([r, v]) => e("div", { key: r, className: "cost-chip" + ((resources[r] || 0) < v * q ? " insufficient" : "") }, ResIcon(r, culture), fmt(v * q))),
         e("button", { className: "bk-go", disabled: !canTrain, onClick: () => { onTrain(troop, q, unit); setQty(1); } }, "Train · " + fmtTime(troopUnitTime(troop) * q))),
       queue.length > 0 && e("div", { className: "bk-queue" }, queue.map((j, i) => {
         const t = allTroopsFor(culture).find((x) => x.id === j.troopId) || { name: j.troopId };
@@ -1438,7 +1461,7 @@ function StorageSheet({ open, onClose, resources, storageCap, buildings, theme, 
       resKeys.map(r => {
         const ratePerHour = rates[r] || 0;
         return e("div", { key: r, className: "prod-row", "data-res": r },
-          e("div", { className: "prod-info" }, Icon(RES_ICON[r]), theme.resourceNames[r] || "Coin", r !== 'coin' && e("span", null, " (+" + fmt(ratePerHour) + "/hr)")),
+          e("div", { className: "prod-info" }, ResIcon(r, theme.image), theme.resourceNames[r] || "Coin", r !== 'coin' && e("span", null, " (+" + fmt(ratePerHour) + "/hr)")),
           e("div", { className: "prod-amount" }, fmt(resources[r]) + (r !== "coin" && storageCap ? " / " + fmt(storageCap) : "")));
       }),
       e("div", { className: "action-row" }, e("button", { className: "action-btn primary", onClick: onCollectAll }, Icon("hand"), "Collect all")),
@@ -2507,6 +2530,7 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
 function App({ account, onLogout, onAuthLost }) {
   // The civilization is chosen once at the first login and never changes (server-side rule too).
   const culture = account.save.culture;
+  window.__CULTURE__ = culture; // ResIcon picks this civilization's coin picture
   const [viewMode, setViewMode] = useState("world"); // "city" or "world"
   const [selectedId, setSelectedId] = useState(null);
   const [mailOpen, setMailOpen] = useState(false);
@@ -3161,7 +3185,7 @@ function App({ account, onLogout, onAuthLost }) {
     // show it at once; the server's answer then replaces these numbers
     setBByC((prev) => ({ ...prev, [culture]: prev[culture].map((b) => b.id === building.id ? { ...b, stored: (b.stored || 0) - amount } : b) }));
     setRByC((prev) => ({ ...prev, [culture]: { ...prev[culture], [building.produces]: prev[culture][building.produces] + amount } }));
-    spawnPop(building.id, "+" + fmt(amount), RES_ICON[building.produces]);
+    spawnPop(building.id, "+" + fmt(amount), building.produces);
     showToast("+" + fmt(amount) + " " + theme.resourceNames[building.produces]);
     econ(() => api.collect(building.id)).catch((err) => { handleApiError(err); refreshState(); });
   };
@@ -3292,7 +3316,7 @@ function App({ account, onLogout, onAuthLost }) {
             })),
             pops.map((p) => {
               const b = buildings.find((x) => x.id === p.bid); if (!b) return null;
-              return e("div", { key: p.id, className: "float-pop", style: { left: (b.x + b.w / 2) + "%", top: (b.y + b.h * 0.5) + "%" } }, Icon(p.icon), p.text);
+              return e("div", { key: p.id, className: "float-pop", style: { left: (b.x + b.w / 2) + "%", top: (b.y + b.h * 0.5) + "%" } }, ResIcon(p.icon, culture), p.text);
             })),
           e("div", { className: "scroll-hint" + (hintVisible ? "" : " hide") }, Icon("drag"), "DRAG TO EXPLORE CITY"))
     ),

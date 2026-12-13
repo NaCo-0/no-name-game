@@ -63,7 +63,13 @@ export class CastleLayer {
     const scene = this.scene;
     const todo = CIVILIZATIONS.filter((c) => !scene.textures.exists(CastleLayer.textureKey(c.id)));
     const needDome = !scene.textures.exists(DOME_KEY);
-    if (!todo.length && !needDome) return Promise.resolve();
+    // round badges for the zoomed-out map (public/ui/mapbadge_<civ>[_gold].png); if one is missing, MapIcons draws it in code
+    const badges = [];
+    for (const c of CIVILIZATIONS) for (const gold of [false, true]) {
+      const k = `mapbadge_${c.id}${gold ? '_gold' : ''}`;
+      if (!scene.textures.exists(k)) badges.push({ key: k, url: `./ui/${k}.png` });
+    }
+    if (!todo.length && !needDome && !badges.length) return Promise.resolve();
     return new Promise((resolve) => {
       const failed = [];
       const onError = (file) => failed.push(file.key);
@@ -84,6 +90,7 @@ export class CastleLayer {
       });
       for (const c of todo) scene.load.image(CastleLayer.textureKey(c.id), this.assetBase + c.castle);
       if (needDome) scene.load.image(DOME_KEY, DOME_FILE);
+      for (const b of badges) scene.load.image(b.key, b.url);
       scene.load.start();
     });
   }
@@ -156,7 +163,7 @@ export class CastleLayer {
     });
 
     // Round icon for zoomed-out views (see MapIcons.js)
-    const icon = scene.add.image(world.x, world.y, iconTexture(scene, 'castle', civ.color, !!c.isPlayer));
+    const icon = scene.add.image(world.x, world.y, iconTexture(scene, 'castle', civ.color, !!c.isPlayer, civ.id));
     icon.setOrigin(0.5, 0.6).setDepth(LABEL_DEPTH - 2 + (c.isPlayer ? 1 : 0)).setVisible(false);
     icon.setInteractive({ useHandCursor: true });
     icon.on('pointerup', (pointer) => {
