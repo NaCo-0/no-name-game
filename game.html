@@ -833,6 +833,7 @@ import { switchView } from './runtime/ui/ViewTransition.js';
 import { createBattleUI, injectBattleCss, campPreview, fname as formName } from './runtime/ui/BattleSheets.js';
 import { createMailUI, injectMailCss } from './runtime/ui/MailPanel.js';
 import * as socialApi from './runtime/ui/socialApi.js';
+import { createKingdomUI, startResearch, donateTroops } from './runtime/ui/KingdomSheets.js';
 import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
 import * as battleApi from './runtime/ui/battleApi.js';
 
@@ -1281,7 +1282,20 @@ function fmtTime(sec) { sec = Math.max(0, Math.ceil(sec)); const h = Math.floor(
 // Horizontal body-center (0..1 of image width) of each troop picture, measured without the weapon/shield tips,
 // so the hero can be shifted to put the BODY (not the image box) at the same spot.
 const TROOP_CX = {"ansar_warrior":0.5697,"arab_archer":0.3975,"archer":0.3926,"armored_cavalry":0.5262,"berserker":0.5076,"cataphract":0.5061,"cavalry":0.5206,"elite_archer":0.4704,"guard":0.5663,"huscarl":0.5672,"immortal_guard":0.5795,"keshik":0.5095,"legionnaire":0.5075,"light_cavalry":0.5289,"light_swordsman":0.5077,"linebreaker":0.5167,"mangudai":0.5151,"praetorian_cavalry":0.5436,"samurai":0.4925,"shieldbearer":0.611,"skirmisher":0.5058,"spearman":0.3726,"swordsman":0.5416,"yumi_archer":0.4024};
-function BarracksSheet({ open, building, culture, theme, resources, army, onClose, onTrain }) {
+// Unit numbers come from the server (battle-config); the green part is what research adds.
+function TroopStats({ id, stats, bonuses }) {
+  const s = stats && stats.stats && stats.stats[id];
+  if (!s) return null;
+  const b = bonuses || {};
+  const rows = [["Power", Math.round(stats.power[id] * Math.sqrt((1 + (b.atk || 0)) * (1 + (b.hp || 0)) / (1 - (b.def || 0))) * 10) / 10],
+    ["Attack", Math.round(s.atk * 10) / 10, b.atk], ["Defense", s.armor, b.def], ["Health", s.hp, b.hp],
+    ["Piercing", Math.round(s.ap * 100) + "%"], ["Load", stats.carry && stats.carry[s.cls], b.carry]];
+  return e("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, margin: "0 0 8px", fontSize: 12 } },
+    rows.map(([name, v, plus]) => e("div", { key: name, className: "cost-chip" }, name + " " + v,
+      plus > 0 && e("b", { style: { color: "#6fd37a" } }, " +" + Math.round(plus * 100) + "%"))));
+}
+
+function BarracksSheet({ stats, bonuses, open, building, culture, theme, resources, army, onClose, onTrain }) {
   const [cls, setCls] = useState("spear");
   const [pick, setPick] = useState(null);
   const [qty, setQty] = useState(1);
@@ -1312,6 +1326,7 @@ function BarracksSheet({ open, building, culture, theme, resources, army, onClos
         e("img", { src: "/assets/troops/" + t.id + ".webp", alt: t.name, loading: "lazy", draggable: false }),
         e("span", null, t.name)))),
       e("div", { className: "bk-info" }, e("b", null, troop.name + (troop.special ? " (Level 4)" : " (Level " + troop.level + ")")), e("small", null, "Owned " + fmt(owned[troop.id] || 0) + " · " + fmtTime(troopUnitTime(troop)) + " each")),
+      e(TroopStats, { id: troop.id, stats, bonuses }),
       e("div", { className: "bk-train" },
         e("div", { className: "bk-qty" },
           e("button", { onClick: () => setQty(Math.max(1, q - 1)) }, "−"), e("b", null, q),
@@ -1443,6 +1458,7 @@ const MailUI = createMailUI({ React, Icon, BattleUI, mailApi: battleApi });
 injectMailCss();
 const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
 injectSocialCss();
+const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialApi });
 
 function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
   const [sel, setSel] = useState({});
@@ -2486,6 +2502,7 @@ function App({ account, onLogout, onAuthLost }) {
   const [mailTick, setMailTick] = useState(0);        // bumps when a new letter/report arrives while the panel is open
   const [guideOpen, setGuideOpen] = useState(false);
   const [battleCfg, setBattleCfg] = useState(null);
+  const [kingdom, setKingdom] = useState({ research: null, embassy: null, bonuses: {} });
   const [storageOpen, setStorageOpen] = useState(false);
   const [powerOpen, setPowerOpen] = useState(false);
   const [battleOpen, setBattleOpen] = useState(false);
@@ -2743,6 +2760,7 @@ function App({ account, onLogout, onAuthLost }) {
   // The server's answer to GET /state, /collect, /upgrade, /train: the whole economy (buildings + timers, resources, army).
   const adoptState = useCallback((st, announce) => {
     syncClock(st.now);
+    if (st.research) setKingdom({ research: st.research, embassy: st.embassy, bonuses: st.bonuses });
     if (st.storageCap) setStorageCap(st.storageCap);
     if (!inflightRef.current) verRef.current = st.version;
     const byId = new Map(st.buildings.map((b) => [b.id, b]));
@@ -2757,6 +2775,8 @@ function App({ account, onLogout, onAuthLost }) {
     setArmy({ troops: { ...snapRef.current.army.troops, [culture]: (st.army.troops || {})[culture] || {} }, queue: { ...snapRef.current.army.queue, [culture]: (st.army.queue || {})[culture] || [] } });
   }, [culture, showToast, theme]);
 
+  const kingdomRef = useRef(kingdom);
+  kingdomRef.current = kingdom;
   const refreshBusyRef = useRef(false);
   const refreshState = useCallback(async () => {
     if (refreshBusyRef.current || stoppedRef.current) return;
@@ -2765,6 +2785,13 @@ function App({ account, onLogout, onAuthLost }) {
     catch (err) { if (err.status === 401) onAuthLost(); }
     finally { refreshBusyRef.current = false; }
   }, [adoptState, onAuthLost]);
+
+  useEffect(() => {
+    refreshState();
+    const onSrv = (ev) => { if (ev.detail.type === 'alliance' && ev.detail.why === 'donation') refreshState(); };
+    window.addEventListener('kingdoms:server', onSrv);
+    return () => window.removeEventListener('kingdoms:server', onSrv);
+  }, [refreshState]);
 
   // every economy action: save pending marches first (so the version matches), ask the server, adopt its answer. One at a time.
   const econChain = useRef(Promise.resolve());
@@ -3060,7 +3087,8 @@ function App({ account, onLogout, onAuthLost }) {
       });
       // an upgrade or a training batch is finished -> get the real state from the server
       const snap = snapRef.current, tnow = Date.now() + expOffsetRef.current;
-      if ((snap.bByC[culture] || []).some((b) => b.upgrading && b.upgrading.endsAt <= tnow) || ((snap.army.queue[culture] || []).some((j) => j.endsAt <= tnow))) refreshState();
+      const k = kingdomRef.current;
+      if ((k.research && k.research.current && k.research.current.endsAt <= tnow) || (k.embassy && k.embassy.incoming.some((x) => x.arriveAt <= tnow)) || (snap.bByC[culture] || []).some((b) => b.upgrading && b.upgrading.endsAt <= tnow) || ((snap.army.queue[culture] || []).some((j) => j.endsAt <= tnow))) refreshState();
 
       // 2. Marches
       setMarches((prev) => {
@@ -3122,6 +3150,13 @@ function App({ account, onLogout, onAuthLost }) {
       showToast("Training " + count + " × " + troop.name);
     }).catch((err) => { handleApiError(err); refreshState(); });
   };
+
+  const study = (id) => {
+    econ(() => startResearch(id)).then(() => { sound.playUpgrade(); showToast("Research started"); }).catch((err) => { handleApiError(err); refreshState(); });
+  };
+  const donate = (playerId, troops) => econ(() => donateTroops(playerId, troops))
+    .then(() => { sound.playUpgrade(); showToast("Your troops are on their way"); return true; })
+    .catch((err) => { handleApiError(err); refreshState(); return false; });
 
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -3223,8 +3258,12 @@ function App({ account, onLogout, onAuthLost }) {
     }),
 
     // Sheets & Overlays
-    e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && selected.category !== "barracks" && selected.category !== "command" ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
-    e(BarracksSheet, { open: !!selected && selected.category === "barracks", building: selected, culture, theme, resources: available, army, onClose: () => setSelectedId(null), onTrain: train }),
+    e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && !["barracks", "command", "research", "alliance"].includes(selected.category) ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
+    selected && selected.category === "research" && !upgradeSheetId && e(KingdomUI.ResearchSheet, { research: kingdom.research, resources: available, serverNow, onStart: study,
+      onClose: () => setSelectedId(null), onUpgradeCenter: () => { setSelectedId(null); setUpgradeSheetId("research"); } }),
+    selected && selected.category === "alliance" && !upgradeSheetId && e(KingdomUI.EmbassySheet, { embassy: kingdom.embassy, troops: army.troops[culture] || {}, me: account.user.id, serverNow, onDonate: donate,
+      onClose: () => setSelectedId(null), onUpgrade: () => { setSelectedId(null); setUpgradeSheetId("alliance_hall"); } }),
+    e(BarracksSheet, { stats: battleCfg, bonuses: kingdom.bonuses, open: !!selected && selected.category === "barracks", building: selected, culture, theme, resources: available, army, onClose: () => setSelectedId(null), onTrain: train }),
     e(MailUI.MailPanel, {
       open: mailOpen, tab: mailTab, onTab: setMailTab, focusId: mailFocus, refreshKey: mailTick, unread: mailUnread, onUnread: setMailUnread,
       onClose: () => { setMailOpen(false); setMailFocus(null); }, onToast: showToast,

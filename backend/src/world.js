@@ -5,6 +5,7 @@
  *   - hamle-ha (expedition): ferestadan, jang, bargasht, gereftan-e ghanimat
  * Hame-chiz dar yek saf (serial) anjam mishe ta dota bazikon yek jaye ghale ya yek ordogah ro nagiran.
  */
+import { buffsOf } from './buffs.js';
 import { Op } from 'sequelize';
 import { Castle, NpcCamp, Expedition, GameSave, Meta, Player, Territory, sequelize } from './models.js';
 import { CIV_TO_CULTURE, CULTURE_TO_CIV, CIV_IDS } from './constants.js';
@@ -197,7 +198,7 @@ export function createWorld({ spawner, npc = {} }) {
         if (!camp) {
           report = { gone: true, win: false, survivors: e.troops, losses: {}, loot: {} }; // yeki dige zoodtar bood
         } else {
-          const r = fight(e.troops, camp.army, { defenderFormation: NPC.CAMP_TYPES[camp.type].formation });
+          const r = fight(e.troops, camp.army, { defenderFormation: NPC.CAMP_TYPES[camp.type].formation, att: await buffsOf(e.playerId) });
           await addKills(e.playerId, sumTroops(r.defenderLosses));
           report = {
             gone: false, win: r.win, ticks: r.ticks, log: r.log, events: r.events, attackerPower: r.attackerPower, defenderPower: r.defenderPower,

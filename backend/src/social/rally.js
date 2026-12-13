@@ -18,7 +18,10 @@ import * as C from '../battleConfig.js';
 import * as NPC from '../npcConfig.js';
 import * as live from '../live.js';
 import * as mail from '../mail.js';
-import { wallBonusOf } from '../economy.js';
+import { wallBonusOf, prepare } from '../economy.js';
+import { bonuses } from '../research.js';
+import { buffsOf } from '../buffs.js';
+import { embassyOf, merge, splitLosses, withEmbassy } from '../embassy.js';
 import * as events from './events.js';
 import * as elephant from './elephant.js';
 import { hooks as allianceHooks, membershipOf, notify } from './alliance.js';
@@ -275,6 +278,7 @@ export function createRally(world, { conquest } = {}) {
     for (const j of joins) for (const [id, n] of Object.entries(j.troops)) combined[id] = (combined[id] || 0) + n;
 
     let win = false, loot = {}, dead = {}, report = {}, defenderId = null, defenderNote = null;
+    const att = await buffsOf(r.hostId); // the host leads the army: the host's research counts
     if (r.targetType === 'elephant') {
       const hit = await elephant.applyRally(Number(String(r.targetKey).split(':')[1]), joins);
       if (!hit) return { refund: 'over' }; // the hunt ended before the rally launched: troops come home
@@ -282,7 +286,7 @@ export function createRally(world, { conquest } = {}) {
     }
     if (r.targetType === 'province') {
       const provinceId = Number(String(r.targetKey).split(':')[1]);
-      const out = await conquest.battle(provinceId, r.allianceId, combined, Date.now(), { attLayout: plan ? fitLayout(plan.layout, combined) : null, hostName: r.hostName });
+      const out = await conquest.battle(provinceId, r.allianceId, combined, Date.now(), { attLayout: plan ? fitLayout(plan.layout, combined) : null, hostName: r.hostName, att });
       if (!out) return { refund: 'over' }; // closed (or your alliance already holds it): troops come home
       return { win: out.win, loot: {}, dead: out.dead, report: out.report, combined, defenderId: null, defenderNote: null, station: out.win ? provinceId : null };
     }
@@ -290,7 +294,7 @@ export function createRally(world, { conquest } = {}) {
       const camp = await NpcCamp.findOne({ where: { key: r.targetKey } });
       if (!camp) return { refund: 'gone' };
       const campForm = NPC.CAMP_TYPES[camp.type]?.formation;
-      const res = plan ? simulate(fitLayout(plan.layout, combined), bestAutoLayout(camp.army, campForm || 'wedge')) : fight(combined, camp.army, { defenderFormation: campForm });
+      const res = plan ? simulate(fitLayout(plan.layout, combined), bestAutoLayout(camp.army, campForm || 'wedge'), { att }) : fight(combined, camp.army, { defenderFormation: campForm, att });
       win = res.win; dead = res.attackerLosses; loot = win ? camp.loot : {};
       report = {
         ticks: res.ticks, log: res.log, events: res.events, attackerPower: res.attackerPower, defenderPower: res.defenderPower,
@@ -308,20 +312,25 @@ export function createRally(world, { conquest } = {}) {
       const out = await retryStale(async () => {
         const def = await loadRow(defenderId);
         if (isProtected(def)) return { refund: 'protected' };
+        def.data = prepare(def.data, def.culture, Date.now());
         const defHave = troopsOf(def), defRes = resOf(def);
-        const defLayout = await defenseLayout(defenderId, defHave);
-        const res = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture) });
-        const A = applyLosses(combined, res.attackerLosses), D = applyLosses(defHave, res.defenderLosses);
+        const guests = embassyOf(def.data, def.culture).troops, all = merge(defHave, guests);
+        const defLayout = await defenseLayout(defenderId, all);
+        const res = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: bonuses(def.data, def.culture) });
+        const A = applyLosses(combined, res.attackerLosses), split = splitLosses(defHave, guests, res.defenderLosses);
+        const D = applyLosses(defHave, split.mine), G = applyLosses(guests, split.theirs);
         const got = {};
         if (res.win) {
           let cap = 0;
           for (const [id, n] of Object.entries(res.attackerSurvivors)) cap += n * (C.CARRY[C.unitStats(id)?.cls] || 0);
+          cap = Math.floor(cap * (1 + (att.carry || 0)));
           const want = Object.fromEntries(RES.map((k) => [k, Math.floor((defRes[k] || 0) * C.LOOT_SHARE)]));
           const total = RES.reduce((a, k) => a + want[k], 0);
           const f = total > cap ? cap / total : 1;
           for (const k of RES) { const n = Math.floor(want[k] * f); if (n > 0) { got[k] = n; defRes[k] -= n; } }
         }
-        await writeRow(def, withState(def, D.left, defRes));
+        await writeRow(def, withEmbassy(withState(def, D.left, defRes), def.culture, G.left));
+        D.dead = merge(D.dead, G.dead); D.wounded = merge(D.wounded, G.wounded);
         return { res, A, D, got, defLayout };
       });
       if (out.refund) return out;

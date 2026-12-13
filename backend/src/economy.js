@@ -18,6 +18,8 @@
 import { httpError } from './httpError.js';
 import { troopFor } from './troops.js';
 import { unitPower } from './battleConfig.js';
+import { bonuses, researchView, startResearch } from './research.js';
+import { settleEmbassy, embassyView } from './embassy.js';
 import { powerOf } from '../../runtime/power.js';
 
 export const MAX_LEVEL = 15;
@@ -139,12 +141,14 @@ export function initState(data, culture, now) {
   return d;
 }
 
-function accrue(b, to) {
+const rateOf = (b, bonus) => ratePerHour(b.level) * (1 + (bonus[DEF.get(b.id)?.produces] || 0));
+
+function accrue(b, to, bonus) {
   if (!(to > b.at)) return;
   const p = DEF.get(b.id)?.produces;
   if (p) {
-    const perMs = (ratePerHour(b.level) * TUNING.speed) / 3600000;
-    b.stored = Math.min(capacity(b.level), b.stored + perMs * (to - b.at));
+    const perMs = (rateOf(b, bonus) * TUNING.speed) / 3600000;
+    b.stored = Math.min(Math.round(rateOf(b, bonus) * STORAGE_HOURS), b.stored + perMs * (to - b.at));
   }
   b.at = to;
 }
@@ -155,14 +159,24 @@ export function settle(data, culture, now) {
   const bs = d.buildings[culture];
   const byId = new Map(bs.map((b) => [b.id, b]));
   const rest = [];
-  for (const it of d.build[culture].slice().sort((a, b) => a.endsAt - b.endsAt)) {
-    if (it.endsAt <= now) {
+  let bonus = bonuses(d, culture);
+  // finished upgrades and research in time order: production before each one is paid at the old rate
+  const res = d.research?.[culture];
+  const done = d.build[culture].slice();
+  if (res?.current && res.current.endsAt <= now) done.push({ ...res.current, research: true });
+  for (const it of done.sort((a, b) => a.endsAt - b.endsAt)) {
+    if (it.endsAt > now) { rest.push(it); continue; }
+    if (it.research) {
+      for (const b of bs) accrue(b, it.endsAt, bonus);
+      res.levels[it.id] = it.toLevel; res.current = null; bonus = bonuses(d, culture);
+    } else {
       const b = byId.get(it.id);
-      if (b) { accrue(b, it.endsAt); b.level = Math.min(MAX_LEVEL, Math.max(b.level, it.toLevel)); }
-    } else rest.push(it);
+      if (b) { accrue(b, it.endsAt, bonus); b.level = Math.min(MAX_LEVEL, Math.max(b.level, it.toLevel)); }
+    }
   }
   d.build[culture] = rest;
-  for (const b of bs) accrue(b, now);
+  for (const b of bs) accrue(b, now, bonus);
+  settleEmbassy(d, culture, now);
   const troops = { ...d.army.troops[culture] };
   const left = [];
   for (const j of d.army.queue[culture]) {
@@ -223,7 +237,7 @@ export function startUpgrade(d, c, id, now) {
   const miss = lacks(d.resources[c], cost);
   if (miss.length) throw httpError(409, `not enough ${miss.join(', ')}`, { code: 'not_enough_resources', missing: miss, cost });
   spend(d.resources[c], cost);
-  d.build[c].push({ id, toLevel: b.level + 1, startedAt: now, endsAt: now + Math.round((upgradeSeconds(id, b.level) * 1000) / TUNING.speed) });
+  d.build[c].push({ id, toLevel: b.level + 1, startedAt: now, endsAt: now + Math.round((upgradeSeconds(id, b.level) * 1000 * (1 - bonuses(d, c).build)) / TUNING.speed) });
 }
 
 export function startTraining(d, c, troopId, count, now) {
@@ -241,29 +255,35 @@ export function startTraining(d, c, troopId, count, now) {
   const start = q.length ? Math.max(now, q[q.length - 1].endsAt) : now;
   q.push({
     id: `${now}_${Math.random().toString(36).slice(2, 6)}`, troopId, count,
-    endsAt: start + Math.round((troopUnitSeconds(t) * count * 1000) / TUNING.speed),
+    endsAt: start + Math.round((troopUnitSeconds(t) * count * 1000 * (1 - bonuses(d, c).train)) / TUNING.speed),
   });
+}
+
+export function research(d, c, id, now) {
+  collect(d, c);
+  startResearch(d, c, id, lvl(d, c, 'research'), now, TUNING.speed);
 }
 
 /** What the client gets (data must already be prepared/settled for `now`). */
 export function view(d, c, now) {
   const hall = lvl(d, c, HALL_ID);
+  const bonus = bonuses(d, c);
   const buildings = d.buildings[c].filter((b) => DEF.has(b.id)).map((b) => {
     const dd = DEF.get(b.id);
     const up = d.build[c].find((it) => it.id === b.id) || null;
     const reason = blockedReason(d, c, b, now);
     return {
       id: b.id, category: dd.category, produces: dd.produces, level: b.level, stored: b.stored, at: b.at,
-      ratePerSec: dd.produces ? (ratePerHour(b.level) * TUNING.speed) / 3600 : 0,
-      ratePerHour: dd.produces ? ratePerHour(b.level) * TUNING.speed : 0,
+      ratePerSec: dd.produces ? (rateOf(b, bonus) * TUNING.speed) / 3600 : 0,
+      ratePerHour: dd.produces ? rateOf(b, bonus) * TUNING.speed : 0,
       // what this level does (and what the next one will do)
       effect: b.id === 'warehouse' ? { now: storageCap(b.level), next: storageCap(Math.min(MAX_LEVEL, b.level + 1)) }
         : b.id === 'wall' ? { now: wallBonus(b.level), next: wallBonus(Math.min(MAX_LEVEL, b.level + 1)) } : null,
-      cap: dd.produces ? capacity(b.level) : 0,
+      cap: dd.produces ? Math.round(rateOf(b, bonus) * STORAGE_HOURS) : 0,
       upgrading: up && { toLevel: up.toLevel, startedAt: up.startedAt, endsAt: up.endsAt },
       next: b.level >= MAX_LEVEL ? null : {
         level: b.level + 1, cost: upgradeCost(b.id, b.level),
-        seconds: Math.round((upgradeSeconds(b.id, b.level) * 1) / TUNING.speed * 10) / 10,
+        seconds: Math.round((upgradeSeconds(b.id, b.level) * (1 - bonus.build)) / TUNING.speed * 10) / 10,
         // 'queue_full' / 'upgrading' are about right now; 'hall_level' / 'max_level' need other upgrades first
         blocked: reason,
       },
@@ -272,6 +292,7 @@ export function view(d, c, now) {
   return {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: builderSlots(hall), storageHours: STORAGE_HOURS,
     buildings, resources: d.resources[c], storageCap: storageCap(lvl(d, c, 'warehouse')), queue: d.build[c], army: d.army,
+    research: researchView(d, c, lvl(d, c, 'research'), TUNING.speed), embassy: embassyView(d, c), bonuses: bonus,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),
   };

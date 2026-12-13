@@ -314,7 +314,7 @@ export function createConquest(world, { spawner }) {
     if (players) { const saved = await savedTower(provinceId); defLayout = fitLayout(saved && saved.allianceId === st.holderId ? saved.layout : null, G, CFG.garrisonFormation); }
     else defLayout = bestAutoLayout(garrisonFor(info.tier ?? info.local), CFG.garrisonFormation);
     const attLayout = opts.attLayout || bestAutoLayout(combined, pickCounterFormation(combined, defLayout.formation));
-    const res = simulate(attLayout, defLayout);
+    const res = simulate(attLayout, defLayout, { att: opts.att });
     const report = {
       ticks: res.ticks, log: res.log, events: res.events, attackerPower: res.attackerPower, defenderPower: res.defenderPower,
       attackerFormation: res.attackerFormation, defenderFormation: res.defenderFormation, effects: res.effects, slots: res.slots,

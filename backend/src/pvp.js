@@ -7,6 +7,9 @@ import { addKills, sumTroops } from './social/stats.js';
 import * as C from './battleConfig.js';
 import * as live from './live.js';
 import { prepare, wallBonusOf } from './economy.js';
+import { bonuses } from './research.js';
+import { buffsOf } from './buffs.js';
+import { embassyOf, merge, splitLosses, withEmbassy } from './embassy.js';
 
 let chain = Promise.resolve();
 const serial = (fn) => { const run = chain.then(fn, fn); chain = run.catch(() => {}); return run; };
@@ -127,18 +130,24 @@ async function resolveCastleArrival(e) {
     const def = await loadRow(castle.playerId);
     const defHave = troopsOf(def);
     if (def.revision < C.PROTECT_REVISION || C.armyPower(defHave, {}) < C.PROTECT_POWER) return gone('protected');
-    const defLayout = usable(await savedLayout(castle.playerId), defHave);
-    const r = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture) });
-    const A = apply(e.troops, r.attackerLosses), D = apply(defHave, r.defenderLosses);
+    const guests = embassyOf(def.data, def.culture).troops, all = merge(defHave, guests);
+    const saved = await savedLayout(castle.playerId);
+    const defLayout = Object.keys(guests).length ? fitLayout(saved, all, saved?.formation) : usable(saved, all);
+    const att = await buffsOf(e.playerId);
+    const r = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: bonuses(def.data, def.culture) });
+    const A = apply(e.troops, r.attackerLosses), split = splitLosses(defHave, guests, r.defenderLosses);
+    const D = apply(defHave, split.mine), G = apply(guests, split.theirs);
     const defRes = resOf(def), loot = {};
     if (r.win) {
       let cap = 0;
       for (const [id, n] of Object.entries(r.attackerSurvivors)) cap += n * (C.CARRY[C.unitStats(id)?.cls] || 0);
+      cap = Math.floor(cap * (1 + (att.carry || 0)));
       const want = Object.fromEntries(RES.map((k) => [k, Math.floor((defRes[k] || 0) * C.LOOT_SHARE)]));
       const sum = RES.reduce((a, k) => a + want[k], 0), f = sum > cap ? cap / sum : 1;
       for (const k of RES) { const n = Math.floor(want[k] * f); if (n > 0) { loot[k] = n; defRes[k] -= n; } }
     }
-    try { await write(def, withState(def, D.left, defRes)); } catch (err) { if (err.code === 'stale' && tries < 4) continue; throw err; }
+    try { await write(def, withEmbassy(withState(def, D.left, defRes), def.culture, G.left)); } catch (err) { if (err.code === 'stale' && tries < 4) continue; throw err; }
+    D.dead = merge(D.dead, G.dead); D.wounded = merge(D.wounded, G.wounded);
     await addKills(e.playerId, sumTroops(D.dead));      // the attacker killed the defender's fallen
     await addKills(castle.playerId, sumTroops(A.dead)); // the defender killed the attacker's fallen
     const report = {

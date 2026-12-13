@@ -208,10 +208,13 @@ const bySlot = (groups) => Object.fromEntries(C.SLOTS.map((s) => [s, {
 }]));
 
 /** Runs a battle between two (already normalized) layouts. */
-export function simulate(attLayout, defLayout, { wall = 0 } = {}) {
+export function simulate(attLayout, defLayout, { wall = 0, att = {}, def = {} } = {}) {
   const A = buildSide(attLayout), D = buildSide(defLayout);
   const beats = (x, y) => (C.FORMATIONS[x]?.beats.includes(y) ? 1 + C.FORMATION_BONUS : 1);
   const ba = beats(A.formation, D.formation), bd = beats(D.formation, A.formation);
+  // research: attack raises damage dealt; armor and health lower damage taken
+  const hit = (x, y) => (1 + (x.atk || 0)) * (1 - (y.def || 0)) / (1 + (y.hp || 0));
+  const might = (x) => Math.sqrt((1 + (x.atk || 0)) * (1 + (x.hp || 0)) / (1 - (x.def || 0)));
   const log = [], events = [];
   let ticks = 0, aBroke = false, dBroke = false;
   while (ticks < C.MAX_TICKS && count(A.groups) > 0 && count(D.groups) > 0) {
@@ -219,7 +222,7 @@ export function simulate(attLayout, defLayout, { wall = 0 } = {}) {
     const ab = broken(A), db = broken(D);
     if (ab && !aBroke) { aBroke = true; events.push({ tick: ticks, side: 'att', type: 'front_broken' }); }
     if (db && !dBroke) { dBroke = true; events.push({ tick: ticks, side: 'def', type: 'front_broken' }); }
-    const toD = damageOf(A, D, ba * (1 - wall), db), toA = damageOf(D, A, bd, ab); // simultaneous
+    const toD = damageOf(A, D, ba * (1 - wall) * hit(att, def), db), toA = damageOf(D, A, bd * hit(def, att), ab); // simultaneous
     D.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toD[i]); });
     A.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toA[i]); });
     log.push({ tick: ticks, attackerAlive: count(A.groups), defenderAlive: count(D.groups) });
@@ -231,7 +234,7 @@ export function simulate(attLayout, defLayout, { wall = 0 } = {}) {
   return {
     win, ticks, log, events, wallBonus: wall,
     attackerFormation: A.formation, defenderFormation: D.formation,
-    attackerPower: Math.round(C.layoutPower(attLayout, defLayout)), defenderPower: Math.round(C.layoutPower(defLayout, attLayout)),
+    attackerPower: Math.round(C.layoutPower(attLayout, defLayout) * might(att)), defenderPower: Math.round(C.layoutPower(defLayout, attLayout) * might(def)),
     effects: C.analyze(attLayout, defLayout),
     slots: { att: bySlot(A.groups), def: bySlot(D.groups) },
     defenderSent: layoutArmy(defLayout),
@@ -243,8 +246,8 @@ export function simulate(attLayout, defLayout, { wall = 0 } = {}) {
  * Old API (camps): plain armies. The defender uses `defenderFormation` (camp type) and the attacker
  * automatically picks a formation that counters it (unless `attackerFormation` is given).
  */
-export function fight(attacker, defender, { defenderFormation, attackerFormation } = {}) {
+export function fight(attacker, defender, { defenderFormation, attackerFormation, att } = {}) {
   const defL = bestAutoLayout(defender, defenderFormation || 'wedge');
   const attL = bestAutoLayout(attacker, attackerFormation || pickCounterFormation(attacker, defL.formation));
-  return simulate(attL, defL);
+  return simulate(attL, defL, { att });
 }

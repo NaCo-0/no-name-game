@@ -195,7 +195,7 @@ export function publicConfig() {
   const stats = {}, power = {};
   for (const [id, s] of STATS) { stats[id] = { cls: s.cls, level: s.level, hp: s.hp, atk: s.atk, armor: s.armor, ap: s.ap }; power[id] = POWER.get(id); }
   return {
-    stats, power, formations: FORMATIONS, slots: SLOTS, classes: TROOP_CLASSES, counters: COUNTERS,
+    stats, power, carry: CARRY, formations: FORMATIONS, slots: SLOTS, classes: TROOP_CLASSES, counters: COUNTERS,
     counterBonus: COUNTER_BONUS, formationBonus: FORMATION_BONUS, maxTicks: MAX_TICKS,
     slotClassLimit: SLOT_CLASS_LIMIT, targeting: TARGETING, exposure: EXPOSURE, affinity: SLOT_AFFINITY,
     formationMods: FORMATION_MODS, frontBreakTaken: FRONT_BREAK_TAKEN,

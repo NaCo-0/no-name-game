@@ -11,6 +11,7 @@ import { publicConfig } from '../battleConfig.js';
 import * as pvp from '../pvp.js';
 import * as mail from '../mail.js';
 import * as eco from '../economy.js';
+import * as donations from '../social/donate.js';
 import * as events from '../social/events.js';
 import { parseAvatar, avatarRef, avatarRefs, decodePhoto } from '../avatar.js';
 
@@ -152,6 +153,11 @@ export default function gameRoutes(world) {
     const id = String(req.body?.id ?? '');
     res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.startUpgrade(d, c, id, now)));
   });
+  r.post('/game/research', econLimiter, async (req, res) => {
+    res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.research(d, c, String(req.body?.id ?? ''), now)));
+  });
+  r.get('/game/embassy/:playerId', async (req, res) => res.json({ ok: true, ...(await donations.room(req.player, Number(req.params.playerId))) }));
+  r.post('/game/donate', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await donations.donate(world, req.player, req.body)) }));
   r.post('/game/train', econLimiter, async (req, res) => {
     const { troopId, count } = req.body || {};
     res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.startTraining(d, c, String(troopId ?? ''), count, now)));
