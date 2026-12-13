@@ -14,6 +14,7 @@
  */
 import Phaser from 'phaser';
 import { CIVILIZATIONS, civById } from './civilizations.js';
+import { DOME_KEY, DOME_FILE, addDome } from './ShieldDome.js';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
 
 /** Castle width on screen at zoom 1, in pixels (a mountain is ~730px wide). */
@@ -47,6 +48,7 @@ export class CastleLayer {
     this.nameScale = 1;
     this._ring = null;
     this._ringTween = null;
+    this.shielded = new Set(); // castle ids that cannot be attacked right now
 
     scene.events.on(Phaser.Scenes.Events.UPDATE, this._onUpdate, this);
     scene.events.once(Phaser.Scenes.Events.SHUTDOWN, () => this.destroy());
@@ -60,7 +62,8 @@ export class CastleLayer {
   loadTextures() {
     const scene = this.scene;
     const todo = CIVILIZATIONS.filter((c) => !scene.textures.exists(CastleLayer.textureKey(c.id)));
-    if (!todo.length) return Promise.resolve();
+    const needDome = !scene.textures.exists(DOME_KEY);
+    if (!todo.length && !needDome) return Promise.resolve();
     return new Promise((resolve) => {
       const failed = [];
       const onError = (file) => failed.push(file.key);
@@ -80,6 +83,7 @@ export class CastleLayer {
         resolve();
       });
       for (const c of todo) scene.load.image(CastleLayer.textureKey(c.id), this.assetBase + c.castle);
+      if (needDome) scene.load.image(DOME_KEY, DOME_FILE);
       scene.load.start();
     });
   }
@@ -162,6 +166,7 @@ export class CastleLayer {
 
     const entry = { data: c, sprite, shadow, label, icon, world: { x: world.x, y: world.y }, topY, isPlayer: !!c.isPlayer, labelWanted: this.namesVisible };
     this.castles.push(entry);
+    this._syncDome(entry);
     return entry;
   }
 
@@ -169,8 +174,24 @@ export class CastleLayer {
     const i = this.castles.findIndex((e) => e.data.id === id);
     if (i < 0) return;
     const [e] = this.castles.splice(i, 1);
-    for (const o of [e.sprite, e.icon, e.shadow, e.label]) o?.destroy();
+    for (const o of [e.sprite, e.icon, e.shadow, e.label, e.dome]) o?.destroy();
     this._labels = this._labels.filter((l) => l !== e.label);
+  }
+
+  /** Castle ids that have a shield / beginner protection: they get the glass dome. */
+  setShielded(ids) {
+    this.shielded = new Set(ids || []);
+    for (const e of this.castles) this._syncDome(e);
+  }
+
+  _syncDome(e) {
+    const on = this.shielded.has(e.data.id);
+    if (on && !e.dome) {
+      e.dome = addDome(this.scene, e.world.x, e.world.y, CASTLE_DISPLAY_WIDTH, e.world.y - e.topY, e.sprite.depth + 0.4);
+    } else if (!on && e.dome) {
+      e.dome.destroy();
+      e.dome = null;
+    }
   }
 
   /** All castle data objects (with worldX/worldY). */
@@ -264,6 +285,7 @@ export class CastleLayer {
     for (const e of this.castles) {
       if (t > 0 || e._iconLabel) applyIconBlend(e, t, zoom, this.nameScale);
       if (t === 0) e.label.setScale(s);
+      e.dome?.setVisible(t < 1).setAlpha(1 - t); // fades out together with the castle picture
     }
     if (this._ring) this._ring.setScale(t > 0 ? Math.max(1, (ICON_PX * 1.5) / zoom / (CASTLE_DISPLAY_WIDTH * 0.95)) : 1);
   }
@@ -278,6 +300,7 @@ export class CastleLayer {
       c.icon?.destroy();
       c.shadow?.destroy();
       c.label.destroy();
+      c.dome?.destroy();
     }
     this.castles = [];
     this._labels = [];

@@ -2191,10 +2191,28 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
 
   // Province Conquest: gold rings on open provinces, the owner's tag on finished ones.
   useEffect(() => {
-    const states = conquest && conquest.provinces ? new Map(conquest.provinces.map((x) => [x.id, { state: x.state, holderTag: x.holder && x.holder.tag, ownerTag: x.owner && x.owner.tag }])) : null;
-    pendingConquestRef.current = states;
-    const sc = sceneRef.current;
-    if (sc) { sc.pendingConquest = states; if (sc.provinces && sc.provinces.setConquest) sc.provinces.setConquest(states); }
+    // A fight window can open / end between two server answers, so the state is also moved on here with a timer.
+    const t0 = (conquest && conquest._at) || Date.now();
+    let timer = null;
+    const apply = () => {
+      const passed = Date.now() - t0;
+      let next = Infinity; // ms until the next province opens or closes
+      const states = conquest && conquest.provinces ? new Map(conquest.provinces.map((x) => {
+        const opensIn = x.state === "closed" && x.msToOpen != null ? x.msToOpen - passed : Infinity;
+        const endsIn = x.state === "open" ? x.msLeft - passed : x.state === "closed" && x.closesAt != null ? x.closesAt - conquest.serverNow - passed : Infinity;
+        let state = x.state;
+        if (state !== "done" && endsIn <= 0) state = "done";
+        else if (state === "closed" && opensIn <= 0) state = "open";
+        for (const ms of [opensIn, endsIn]) if (ms > 0 && ms < next) next = ms;
+        return [x.id, { state, holderTag: x.holder && x.holder.tag, ownerTag: x.owner && x.owner.tag }];
+      })) : null;
+      pendingConquestRef.current = states;
+      const sc = sceneRef.current;
+      if (sc) { sc.pendingConquest = states; if (sc.provinces && sc.provinces.setConquest) sc.provinces.setConquest(states); }
+      if (next < 2e9) timer = setTimeout(apply, next + 300);
+    };
+    apply();
+    return () => { if (timer) clearTimeout(timer); };
   }, [conquest]);
 
   // Clouds over the inner layers until their gates open (conquest.layers comes from the server's season calendar).

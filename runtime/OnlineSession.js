@@ -61,6 +61,7 @@ export async function startOnlineSession(scene, map, opts = {}) {
     return data;
   };
   for (const c of joined.castles) addCastle(c);
+  layer.setShielded(joined.shields);
   const player = byId.get(joined.you.id);
   loading.setProgress(1);
 
@@ -86,6 +87,7 @@ export async function startOnlineSession(scene, map, opts = {}) {
         if (added && opts.onNotice) opts.onNotice(`${added.name} joined the world`);
         break;
       }
+      case 'shields': layer.setShielded(msg.ids); break;
       case 'camp': campLayer.addCamp(msg.camp); break;
       case 'campGone': campLayer.removeCamp(msg.id); break;
       case 'presence': applyPresence(msg.ids || []); break;
@@ -112,6 +114,7 @@ export async function startOnlineSession(scene, map, opts = {}) {
     try {
       joined = await api.join(player.civId);
       for (const c of joined.castles) addCastle(c);
+      layer.setShielded(joined.shields);
       syncCamps(joined.camps);
       window.dispatchEvent(new CustomEvent('kingdoms:expedition', { detail: { phase: 'rejoined' } }));
       watch();

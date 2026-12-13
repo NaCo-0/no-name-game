@@ -20,6 +20,7 @@ import { PROVINCE_BUILDINGS, PROVINCE_CONFIG, PROVINCES_PER_CIV, LAYER_BUILDINGS
 /** The gate towers and the citadel belong to nobody's biome: gold plates. */
 const CENTER_CIV = { id: 'center', name: 'Centre', color: 0xe0b341 };
 const civOf = (p) => (p.civId === 'center' ? CENTER_CIV : CIVILIZATIONS[p.civIndex]);
+import { DOME_KEY, DOME_FILE, addDome } from './ShieldDome.js';
 import { buildProvinces, blockCapitalFootprints, NO_PROVINCE } from './ProvinceMap.js';
 
 const DEPTH_BASE = 1000; // same as CastleLayer / the exporter
@@ -222,6 +223,7 @@ export class ProvinceLayer {
     const scene = this.scene;
     const all = [...CIVILIZATIONS.map((c) => ({ key: this._textureKey(c.id), file: PROVINCE_BUILDINGS[c.id].file })),
       ...Object.entries(LAYER_BUILDINGS).map(([name, b]) => ({ key: `province_layer_${name}`, file: b.file }))];
+    all.push({ key: DOME_KEY, url: DOME_FILE });
     const todo = all.filter((t) => !scene.textures.exists(t.key));
     if (!todo.length) return Promise.resolve();
     return new Promise((resolve) => {
@@ -233,7 +235,7 @@ export class ProvinceLayer {
         if (failed.length) console.warn(`[ProvinceLayer] could not load ${failed.join(', ')} from "${this.assetBase}" - copy public/assets/provinces/*.png`);
         resolve();
       });
-      for (const t of todo) scene.load.image(t.key, this.assetBase + t.file);
+      for (const t of todo) scene.load.image(t.key, t.url ?? this.assetBase + t.file);
       scene.load.start();
     });
   }
@@ -276,7 +278,8 @@ export class ProvinceLayer {
       label.setPosition(world.x, labelY);
       label.setVisible(this.namesVisible);
       this._labels.push(label);
-      this.capitals.push({ province: p, sprite, shadow, label, ring, civ, labelX: world.x, labelY, sub: null, ringTween: null });
+      const dome = addDome(scene, world.x, world.y, w, world.y - labelY - 4, sprite.depth + 0.4)?.setVisible(false) ?? null;
+      this.capitals.push({ dome, province: p, sprite, shadow, label, ring, civ, labelX: world.x, labelY, sub: null, ringTween: null });
     }
   }
 
@@ -331,6 +334,7 @@ export class ProvinceLayer {
         if (i >= 0) this._labels[i] = c.label;
       }
       c.ring.setVisible(open);
+      c.dome?.setVisible(!!st && st.state !== 'open'); // not its fight time: it cannot be attacked
       if (open && !c.ringTween) c.ringTween = this.scene.tweens.add({ targets: c.ring, alpha: { from: 0.45, to: 1 }, duration: 900, yoyo: true, repeat: -1 });
       if (!open && c.ringTween) { c.ringTween.stop(); c.ringTween = null; c.ring.setAlpha(1); }
     }
@@ -368,6 +372,7 @@ export class ProvinceLayer {
       c.label.destroy();
       c.ringTween?.stop();
       c.ring?.destroy();
+      c.dome?.destroy();
     }
     this.outlines = [];
     this.capitals = [];

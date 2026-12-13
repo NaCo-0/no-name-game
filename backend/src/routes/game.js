@@ -171,7 +171,7 @@ export default function gameRoutes(world, spawner) {
   r.post('/game/join', async (req, res) => {
     const out = await world.joinWorld(req.player, req.body?.civId);
     const w = await world.worldJson();
-    res.json({ ok: true, returning: out.returning, you: world.castleJson(out.castle), castles: w.castles, camps: w.camps, rules: w.rules, save: publicSave(out.save), now: Date.now() });
+    res.json({ ok: true, returning: out.returning, you: world.castleJson(out.castle), castles: w.castles, camps: w.camps, shields: w.shields, rules: w.rules, save: publicSave(out.save), now: Date.now() });
   });
 
   // Hamin kar ba nam-e tamaddon (persian, mongol, ...): faghat yek bar.

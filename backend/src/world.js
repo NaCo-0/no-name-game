@@ -17,6 +17,7 @@ import { rollLevel, makeCampArmy, makeCampLoot, newCampKey } from './camps.js';
 import * as NPC from './npcConfig.js';
 import * as live from './live.js';
 import * as mail from './mail.js';
+import { protectedCastleIds } from './protection.js';
 import { prepare } from './economy.js';
 import * as events from './social/events.js';
 import { PlayerSkin } from './social/models.js';
@@ -142,6 +143,7 @@ export function createWorld({ spawner, npc = {} }) {
   const worldJson = async () => (await loadSkins(), {
     castles: (await Castle.findAll()).map(castleJson),
     camps: (await NpcCamp.findAll()).map(campJson),
+    shields: await protectedCastleIds(),
     rules,
   });
 
@@ -224,6 +226,17 @@ export function createWorld({ spawner, npc = {} }) {
   const tick = { id: null };
   const tickHooks = new Set(); // other systems (rallies) run on the same 1-second ticker
   const addTickHook = (fn) => { tickHooks.add(fn); };
+
+  // Shield domes: a shield can be used, dropped or run out at any moment, so every 2s the online players get the list if it changed.
+  let shieldsAt = 0, shieldsSent = '';
+  addTickHook(async () => {
+    if (Date.now() - shieldsAt < 2000 || !live.onlineIds().length) return;
+    shieldsAt = Date.now();
+    const ids = await protectedCastleIds(), key = ids.join();
+    if (key === shieldsSent) return;
+    shieldsSent = key;
+    live.broadcast({ type: 'shields', ids });
+  });
   const startTicker = (ms = 1000) => {
     if (tick.id) return;
     tick.id = setInterval(() => {
