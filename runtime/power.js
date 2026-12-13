@@ -11,7 +11,7 @@
  * still belong to you: pass them as `away`.
  */
 export const BUILDING_POWER = {
-  base: { hq: 60, barracks: 40, research: 35, alliance: 25, market: 20, mine: 18, quarry: 18, lumber: 18, farm: 18 },
+  base: { hq: 60, wall: 30, command: 30, warehouse: 20, barracks: 40, research: 35, alliance: 25, market: 20, mine: 18, quarry: 18, lumber: 18, farm: 18 },
   fallbackBase: 15,
   exponent: 1.55,
 };

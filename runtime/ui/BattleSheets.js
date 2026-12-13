@@ -971,7 +971,8 @@ export function createBattleUI({ React, Icon, troopName }) {
     return e(React.Fragment, null,
       e('div', { className: 'bt-banner ' + (S.att ? (r.win ? 'win' : 'loss') : (S.youWon ? 'win' : 'raid')) },
         e('h3', null, toneWord),
-        e('p', null, (S.att ? (r.win ? 'You broke ' : 'You could not break ') : (S.youWon ? 'Your defense held against ' : 'You were overrun by ')) + (title || 'the enemy') + ' in ' + (r.ticks || log.length) + ' rounds')),
+        e('p', null, (S.att ? (r.win ? 'You broke ' : 'You could not break ') : (S.youWon ? 'Your defense held against ' : 'You were overrun by ')) + (title || 'the enemy') + ' in ' + (r.ticks || log.length) + ' rounds'),
+        r.wallBonus > 0 && e('p', null, 'Castle wall: defenders took ' + Math.round(r.wallBonus * 100) + '% less damage')),
       e('div', { className: 'bt-group' },
         e('h4', null, S.att ? (r.win ? 'You looted' : 'Loot') : 'Stolen from you'),
         loot.length ? e('div', { className: 'bt-loot' }, loot.map(([k, n]) => e('span', { key: k, className: 'bt-res' + (S.att ? '' : ' neg') }, Icon(RES[k] || 'coin'), (S.att ? '+' : '\u2212') + num(n))))

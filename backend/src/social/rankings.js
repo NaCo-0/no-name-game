@@ -8,7 +8,7 @@ import { Player, GameSave, Expedition } from '../models.js';
 import { Alliance, AllianceMember, RallyJoin, TowerTroops, TroopReturn, PlayerSkin } from './models.js';
 import { powerOfSave } from '../economy.js';
 import { killsMap } from './stats.js';
-import { CIVILIZATIONS } from '../../runtime/civilizations.js';
+import { CIVILIZATIONS } from '../../../runtime/civilizations.js';
 import { httpError } from '../httpError.js';
 
 const CACHE_MS = 15000;

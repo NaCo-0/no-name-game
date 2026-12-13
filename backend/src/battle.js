@@ -208,7 +208,7 @@ const bySlot = (groups) => Object.fromEntries(C.SLOTS.map((s) => [s, {
 }]));
 
 /** Runs a battle between two (already normalized) layouts. */
-export function simulate(attLayout, defLayout) {
+export function simulate(attLayout, defLayout, { wall = 0 } = {}) {
   const A = buildSide(attLayout), D = buildSide(defLayout);
   const beats = (x, y) => (C.FORMATIONS[x]?.beats.includes(y) ? 1 + C.FORMATION_BONUS : 1);
   const ba = beats(A.formation, D.formation), bd = beats(D.formation, A.formation);
@@ -219,7 +219,7 @@ export function simulate(attLayout, defLayout) {
     const ab = broken(A), db = broken(D);
     if (ab && !aBroke) { aBroke = true; events.push({ tick: ticks, side: 'att', type: 'front_broken' }); }
     if (db && !dBroke) { dBroke = true; events.push({ tick: ticks, side: 'def', type: 'front_broken' }); }
-    const toD = damageOf(A, D, ba, db), toA = damageOf(D, A, bd, ab); // simultaneous
+    const toD = damageOf(A, D, ba * (1 - wall), db), toA = damageOf(D, A, bd, ab); // simultaneous
     D.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toD[i]); });
     A.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toA[i]); });
     log.push({ tick: ticks, attackerAlive: count(A.groups), defenderAlive: count(D.groups) });
@@ -229,7 +229,7 @@ export function simulate(attLayout, defLayout) {
   const win = aAlive > 0 && (dAlive === 0 || rem(A.groups) > rem(D.groups));
   const a = tally(A.groups), d = tally(D.groups);
   return {
-    win, ticks, log, events,
+    win, ticks, log, events, wallBonus: wall,
     attackerFormation: A.formation, defenderFormation: D.formation,
     attackerPower: Math.round(C.layoutPower(attLayout, defLayout)), defenderPower: Math.round(C.layoutPower(defLayout, attLayout)),
     effects: C.analyze(attLayout, defLayout),

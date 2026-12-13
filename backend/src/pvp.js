@@ -6,7 +6,7 @@ import * as mail from './mail.js';
 import { addKills, sumTroops } from './social/stats.js';
 import * as C from './battleConfig.js';
 import * as live from './live.js';
-import { prepare } from './economy.js';
+import { prepare, wallBonusOf } from './economy.js';
 
 let chain = Promise.resolve();
 const serial = (fn) => { const run = chain.then(fn, fn); chain = run.catch(() => {}); return run; };
@@ -128,7 +128,7 @@ async function resolveCastleArrival(e) {
     const defHave = troopsOf(def);
     if (def.revision < C.PROTECT_REVISION || C.armyPower(defHave, {}) < C.PROTECT_POWER) return gone('protected');
     const defLayout = usable(await savedLayout(castle.playerId), defHave);
-    const r = simulate(attLayout, defLayout);
+    const r = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture) });
     const A = apply(e.troops, r.attackerLosses), D = apply(defHave, r.defenderLosses);
     const defRes = resOf(def), loot = {};
     if (r.win) {
@@ -143,7 +143,7 @@ async function resolveCastleArrival(e) {
     await addKills(castle.playerId, sumTroops(A.dead)); // the defender killed the attacker's fallen
     const report = {
       castleId: castle.key, castleName: castle.name, gone: false, win: r.win, ticks: r.ticks, log: r.log,
-      attackerPower: r.attackerPower, defenderPower: r.defenderPower,
+      attackerPower: r.attackerPower, defenderPower: r.defenderPower, wallBonus: r.wallBonus,
       attackerFormation: attLayout.formation, defenderFormation: defLayout.formation,
       sent: layoutArmy(attLayout), survivors: A.left, losses: A.dead, wounded: A.wounded,
       defenderLosses: D.dead, defenderWounded: D.wounded, defenderSent: r.defenderSent, defenderSurvivors: r.defenderSurvivors, loot,

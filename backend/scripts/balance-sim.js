@@ -24,6 +24,11 @@ function simulate(checkinsPerDay) {
       for (let guard = 0; guard < 40; guard++) {
         const hallB = d.buildings[C].find((b) => b.id === 'main_hall');
         let did = false;
+        // the next hall upgrade does not fit in the warehouse -> the warehouse first
+        const wh = d.buildings[C].find((b) => b.id === 'warehouse');
+        if (hallB.level < eco.MAX_LEVEL && Math.max(...Object.values(eco.upgradeCost('main_hall', hallB.level))) > eco.storageCap(wh.level)) {
+          try { eco.startUpgrade(d, C, 'warehouse', now); continue; } catch (e) { /* busy / poor */ }
+        }
         try { eco.startUpgrade(d, C, 'main_hall', now); did = true; } catch (e) { /* busy / poor */ }
         if (did) continue;
         const hallBusy = d.build[C].some((it) => it.id === 'main_hall');

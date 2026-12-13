@@ -28,9 +28,9 @@ export const MAIN_RESOURCES = ['food', 'wood', 'stone', 'iron'];
 export const START_RESOURCES = { food: 1000, wood: 1000, stone: 1000, iron: 600, coin: 250 };
 
 const def = (id, category, produces = null) => ({ id, category, produces });
-/** Same 20 buildings in every civilization (the layout x/y lives in public/kingdom_art/kingdom_data.js). */
+/** Same 23 buildings in every civilization (the layout x/y lives in public/kingdom_art/kingdom_data.js). */
 export const BUILDINGS = [
-  def('main_hall', 'hq'), def('research', 'research'), def('alliance_hall', 'alliance'), def('market', 'market'),
+  def('main_hall', 'hq'), def('warehouse', 'warehouse'), def('wall', 'wall'), def('command', 'command'), def('research', 'research'), def('alliance_hall', 'alliance'), def('market', 'market'),
   ...[1, 2, 3, 4].map((i) => def(`barracks_${i}`, 'barracks')),
   ...[1, 2, 3].map((i) => def(`iron_mine_${i}`, 'mine', 'iron')),
   ...[1, 2, 3].map((i) => def(`quarry_${i}`, 'quarry', 'stone')),
@@ -52,6 +52,9 @@ export const TUNING = {
   weights: { food: 0.5, wood: 1, stone: 0.9, iron: 0.6 },
   speed: Number(process.env.ECONOMY_SPEED) > 0 ? Number(process.env.ECONOMY_SPEED) : 1, // dev/test: 100 = everything 100x faster
   secondBuilderHall: 5,
+  storageBase: 5000,   // warehouse level 1: how much of EACH main resource the treasury holds
+  storageGrowth: 1.75, // same as costGrowth, so the next upgrade always fits in an up-to-date warehouse
+  wallPerLevel: 0.02,  // damage the defenders do not take, per wall level above 1 (level 15 = 28%)
   // troops (same numbers as TROOP_* in game.html)
   troopBaseCost: {
     spear: { food: 20, wood: 25 }, sword: { food: 20, iron: 20 },
@@ -67,6 +70,10 @@ export const setSpeed = (x) => { TUNING.speed = x > 0 ? x : 1; };
 // ---------- pure formulas ----------
 export const ratePerHour = (level) => Math.round(TUNING.prodBase * Math.pow(TUNING.prodGrowth, level - 1));
 export const capacity = (level) => ratePerHour(level) * STORAGE_HOURS;
+export const storageCap = (level) => Math.round(TUNING.storageBase * Math.pow(TUNING.storageGrowth, level - 1));
+export const wallBonus = (level) => Math.round((level - 1) * TUNING.wallPerLevel * 100) / 100;
+/** Wall bonus of a prepared save (PvP / rally battles on a castle). */
+export const wallBonusOf = (d, c) => wallBonus(lvl(d, c, 'wall'));
 /** Real seconds the upgrade from `level` takes (before TUNING.speed). */
 export const upgradeSeconds = (id, level) => {
   const t = TUNING.upgradeSeconds[level - 1];
@@ -173,13 +180,15 @@ export const prepare = (data, culture, now) => settle(initState(data, culture, n
 /** Moves what the producers hold into the treasury (all of them, or just `onlyId`). Mutates `d` (already a private copy). */
 export function collect(d, culture, onlyId = null) {
   const res = d.resources[culture];
+  const max = storageCap(lvl(d, culture, 'warehouse'));
   let total = 0;
   for (const b of d.buildings[culture]) {
     const p = DEF.get(b.id)?.produces;
     if (!p || (onlyId && b.id !== onlyId)) continue;
-    const whole = Math.floor(b.stored);
+    // only what fits in the warehouse; the rest stays in the producer. Loot / rewards above the cap are never removed.
+    const whole = Math.min(Math.floor(b.stored), Math.floor(max - res[p]));
     if (whole < 1) continue;
-    res[p] = Math.min(1e12, res[p] + whole);
+    res[p] += whole;
     b.stored -= whole;
     total += whole;
   }
@@ -247,6 +256,9 @@ export function view(d, c, now) {
       id: b.id, category: dd.category, produces: dd.produces, level: b.level, stored: b.stored, at: b.at,
       ratePerSec: dd.produces ? (ratePerHour(b.level) * TUNING.speed) / 3600 : 0,
       ratePerHour: dd.produces ? ratePerHour(b.level) * TUNING.speed : 0,
+      // what this level does (and what the next one will do)
+      effect: b.id === 'warehouse' ? { now: storageCap(b.level), next: storageCap(Math.min(MAX_LEVEL, b.level + 1)) }
+        : b.id === 'wall' ? { now: wallBonus(b.level), next: wallBonus(Math.min(MAX_LEVEL, b.level + 1)) } : null,
       cap: dd.produces ? capacity(b.level) : 0,
       upgrading: up && { toLevel: up.toLevel, startedAt: up.startedAt, endsAt: up.endsAt },
       next: b.level >= MAX_LEVEL ? null : {
@@ -259,7 +271,7 @@ export function view(d, c, now) {
   });
   return {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: builderSlots(hall), storageHours: STORAGE_HOURS,
-    buildings, resources: d.resources[c], queue: d.build[c], army: d.army,
+    buildings, resources: d.resources[c], storageCap: storageCap(lvl(d, c, 'warehouse')), queue: d.build[c], army: d.army,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),
   };

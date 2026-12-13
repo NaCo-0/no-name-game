@@ -18,6 +18,7 @@ import * as C from '../battleConfig.js';
 import * as NPC from '../npcConfig.js';
 import * as live from '../live.js';
 import * as mail from '../mail.js';
+import { wallBonusOf } from '../economy.js';
 import * as events from './events.js';
 import * as elephant from './elephant.js';
 import { hooks as allianceHooks, membershipOf, notify } from './alliance.js';
@@ -309,7 +310,7 @@ export function createRally(world, { conquest } = {}) {
         if (isProtected(def)) return { refund: 'protected' };
         const defHave = troopsOf(def), defRes = resOf(def);
         const defLayout = await defenseLayout(defenderId, defHave);
-        const res = simulate(attLayout, defLayout);
+        const res = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture) });
         const A = applyLosses(combined, res.attackerLosses), D = applyLosses(defHave, res.defenderLosses);
         const got = {};
         if (res.win) {
@@ -326,7 +327,7 @@ export function createRally(world, { conquest } = {}) {
       if (out.refund) return out;
       win = out.res.win; loot = out.got; dead = out.A.dead;
       report = {
-        ticks: out.res.ticks, log: out.res.log, attackerPower: out.res.attackerPower, defenderPower: out.res.defenderPower,
+        ticks: out.res.ticks, log: out.res.log, attackerPower: out.res.attackerPower, defenderPower: out.res.defenderPower, wallBonus: out.res.wallBonus,
         attackerFormation: attLayout.formation, defenderFormation: out.defLayout.formation, wounded: out.A.wounded,
         defenderLosses: out.D.dead, defenderWounded: out.D.wounded, sent: layoutArmy(attLayout),
         events: out.res.events, effects: out.res.effects, slots: out.res.slots, defenderSent: out.res.defenderSent, defenderSurvivors: out.res.defenderSurvivors,

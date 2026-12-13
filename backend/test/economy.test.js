@@ -16,9 +16,9 @@ const up = (d, id, now) => eco.startUpgrade(d, C, id, now);
 /** run the clock forward and settle */
 const at = (d, now) => eco.settle(d, C, now);
 
-test('economy: a new account gets 20 level-1 buildings, a starting package and one builder', () => {
+test('economy: a new account gets 23 level-1 buildings, a starting package and one builder', () => {
   const d = fresh();
-  assert.equal(d.buildings[C].length, 20);
+  assert.equal(d.buildings[C].length, 23);
   assert.ok(d.buildings[C].every((b) => b.level === 1));
   assert.deepEqual(d.resources[C], eco.START_RESOURCES);
   const v = eco.view(d, C, 1_000_000);
@@ -128,7 +128,7 @@ test('economy API: state -> upgrade -> time passes -> new level; the server deci
   try {
     const p = await t.player('Builder', 'persia');
     const st = (await t.call('GET', '/api/game/state', { token: p.token })).json;
-    assert.equal(st.buildings.length, 20);
+    assert.equal(st.buildings.length, 23);
     assert.equal(st.resources.wood, 1000);
     assert.equal((await t.call('POST', '/api/game/upgrade', { token: p.token, body: { id: 'farm_1' } })).json.code, 'hall_level');
     assert.equal((await t.call('POST', '/api/game/upgrade', { token: p.token, body: { id: 'nope' } })).status, 404);
@@ -176,5 +176,5 @@ test('economy + PvP: a castle attack uses the settled army of both sides and the
     assert.ok(sb.resources[k] <= rich[k] - loot[k] + 5, `defender lost ${k}`);
   }
   assert.ok(sa.army.troops.persian.spearman < 5000 + 1); // the battle losses are in the server's army
-  assert.equal(sa.buildings.length, 20); // the economy survived the battle write
+  assert.equal(sa.buildings.length, 23); // the economy survived the battle write
 });

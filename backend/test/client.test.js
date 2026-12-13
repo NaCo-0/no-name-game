@@ -64,7 +64,7 @@ test('client: register stores only the token, civilization is chosen once, save 
 
 test('client: the economy through the real api.js (state, upgrade, collect, train)', async () => {
   const st = await api.getState();
-  assert.equal(st.buildings.length, 20);
+  assert.equal(st.buildings.length, 23);
   assert.equal(st.hallLevel, 1);
   const hall = st.buildings.find((b) => b.id === 'main_hall');
   assert.deepEqual(Object.keys(hall.next.cost).sort(), ['food', 'iron', 'stone', 'wood']); // coins are not an upgrade cost

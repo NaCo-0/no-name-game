@@ -881,9 +881,9 @@ function NavDock(p) {
       e("div", { className: "gn-items" },
         item("city", "City", p.onCity, p.viewMode === "city", 0),
         item("map", "Map", p.onMap, p.viewMode === "world", 0),
-        item("army", "Army", p.onArmy, false, p.armyCount),
+        p.onArmy && item("army", "Army", p.onArmy, false, p.armyCount),
         item("alliance", "Alliance", p.onAlliance, false, p.allyBadge),
-        item("letters", "Letters", p.onMail, false, p.mailCount),
+        item("letters", "Chat", p.onMail, false, p.mailCount),
         item("more", "More", p.onMore, false, 0))));
 }
 
@@ -899,14 +899,10 @@ function TopDock(p) {
     return () => ro.disconnect();
   }, []);
   const img = (src, cls) => e("img", { alt: "", draggable: false, src, className: cls });
-  const fill = (r) => {
-    let stored = 0, cap = 0;
-    (p.buildings || []).forEach((b) => { if (b.produces === r) { cap += b.cap || 0; stored += Math.min(b.stored || 0, b.cap || 0); } });
-    return cap > 0 ? Math.min(1, stored / cap) : 0;
-  };
+  const fill = (r) => (p.storageCap > 0 ? Math.min(1, (p.resources[r] || 0) / p.storageCap) : 0); // how full the warehouse is
   const slot = (r) => {
     const f = r === "coin" ? 0 : fill(r);
-    return e("div", { key: p.culture + "-" + r, className: "tp-res" + (r === "coin" ? " coin" : ""), "data-res": r, title: (p.resourceNames && p.resourceNames[r]) || "Coins" },
+    return e("div", { key: p.culture + "-" + r, className: "tp-res" + (r === "coin" ? " coin" : ""), "data-res": r, title: ((p.resourceNames && p.resourceNames[r]) || "Coins") + (r !== "coin" && p.storageCap ? ": " + fmt(p.resources[r]) + " / " + fmt(p.storageCap) : "") },
       img(r === "coin" ? `./ui/${set}_coin.png` : `./ui/top_${r}.png`),
       e("b", null, e(CountNum, { value: p.resources[r], res: r })),
       e("span", { className: "tp-cap" + (f >= 0.9 ? " full" : "") }, e("i", { style: { width: Math.round(f * 100) + "%" } })));
@@ -928,6 +924,23 @@ function TopDock(p) {
 }
 
 const COLLECT_ICON_MS = 20000;
+
+// Buildings that are not in kingdom_data.js: hotspot position in % of the city picture, per civilization.
+const EXTRA_SPOTS = {
+  japanese: {
+    warehouse: { x: 27.1, y: 12.8, w: 7.0, h: 15.2 },
+    wall:      { x: 40.1, y: 56.5, w: 11.3, h: 21.9 },
+    command:   { x: 14.4, y: 48.3, w: 12.0, h: 21.6 },
+  },
+};
+const EXTRA_LABELS = {
+  warehouse: { name: "Warehouse", desc: "Holds your food, wood, stone and iron. Each level raises how much of each you can store." },
+  wall: { name: "Castle Wall", desc: "Protects the castle. Each level lowers the damage your defenders take when you are attacked." },
+  command: { name: "Command HQ", desc: "Your armies, formations and battle plans." },
+};
+const extraSpots = (c) => Object.entries(EXTRA_SPOTS[c] || {}).map(([id, s]) => ({
+  id, category: id, level: 1, cover: false, ...s, plateX: s.x + s.w * 0.15, plateY: s.y + s.h * 0.86,
+}));
 
 // World map capital coordinates & colors matching the baked 6 territories
 const CAPITALS = {
@@ -1051,7 +1064,7 @@ function Icon(name) {
   return React.createElement("svg", c, P[name] || null);
 }
 
-const CAT_ICON = { hq: "hall", research: "scroll", alliance: "alliance", market: "scale", barracks: "sword", mine: "iron", quarry: "stone", lumber: "wood", farm: "wheat" };
+const CAT_ICON = { hq: "hall", research: "scroll", alliance: "alliance", market: "scale", barracks: "sword", mine: "iron", quarry: "stone", lumber: "wood", farm: "wheat", warehouse: "chest", wall: "shield", command: "sword" };
 const RES_ICON = { food: "wheat", wood: "wood", stone: "stone", iron: "iron", coin: "coin" };
 
 function fmt(n) { n = Math.floor(n); if (n >= 1e6) return (n/1e6).toFixed(1).replace(/\.0$/,'')+"M"; if (n >= 1000) return (n/1000).toFixed(1).replace(/\.0$/,'')+"k"; return String(n); }
@@ -1189,6 +1202,10 @@ function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose
           e("div", null, e("h2", null, label.name), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "LEVEL " + building.level)))),
         e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
       e("p", { className: "sheet-desc" }, label.desc),
+      building.effect && e("div", { className: "prod-row" },
+        e("div", { className: "prod-info" }, Icon(CAT_ICON[building.category]), building.category === "warehouse" ? "Capacity per resource" : "Defense bonus"),
+        e("div", { className: "prod-amount" }, (building.category === "warehouse" ? fmt(building.effect.now) : Math.round(building.effect.now * 100) + "%") +
+          (next ? " → " + (building.category === "warehouse" ? fmt(building.effect.next) : Math.round(building.effect.next * 100) + "%") : ""))),
       isProducer && e(React.Fragment, null,
         e("div", { className: "prod-row" },
           e("div", { className: "prod-info" }, Icon(RES_ICON[building.produces]), fmt(building.ratePerHour) + "/hr · " + fmt(stored) + " / " + fmt(cap)),
@@ -1382,7 +1399,7 @@ function PowerSheet({ open, onClose, power }) {
 }
 
 // ---------- Storage / Treasury Sheet ----------
-function StorageSheet({ open, onClose, resources, buildings, theme, onCollectAll }) {
+function StorageSheet({ open, onClose, resources, storageCap, buildings, theme, onCollectAll, onUpgradeStorage }) {
   if (!open) return null;
   const rates = { food: 0, wood: 0, stone: 0, iron: 0 };
   buildings.forEach(b => {
@@ -1400,9 +1417,10 @@ function StorageSheet({ open, onClose, resources, buildings, theme, onCollectAll
         const ratePerHour = rates[r] || 0;
         return e("div", { key: r, className: "prod-row", "data-res": r },
           e("div", { className: "prod-info" }, Icon(RES_ICON[r]), theme.resourceNames[r] || "Coin", r !== 'coin' && e("span", null, " (+" + fmt(ratePerHour) + "/hr)")),
-          e("div", { className: "prod-amount" }, fmt(resources[r])));
+          e("div", { className: "prod-amount" }, fmt(resources[r]) + (r !== "coin" && storageCap ? " / " + fmt(storageCap) : "")));
       }),
       e("div", { className: "action-row" }, e("button", { className: "action-btn primary", onClick: onCollectAll }, Icon("hand"), "Collect all")),
+      e("div", { className: "action-row" }, e("button", { className: "action-btn secondary", onClick: onUpgradeStorage }, Icon("arrowUp"), "Upgrade warehouse")),
       e("div", { className: "action-row" }, e("button", { className: "action-btn secondary", onClick: onClose }, "Close"))
     ));
 }
@@ -1524,7 +1542,7 @@ function ReportSheet({ reports, onClose, onOpenAll }) {
 }
 
 // ---------- Battle / Marches Sheet (War Room) ----------
-function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, unreadReports, onOpenDefense, onOpenMap, onOpenReports, onOpenGuide }) {
+function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, hq, onUpgradeHq, onOpenDefense, onOpenMap, onOpenGuide }) {
   if (!open) return null;
   const list = expeds || [];
   const out = marches.length + list.length;
@@ -1536,11 +1554,10 @@ function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, unr
     e("div", { className: "sheet bt-sheet" },
       e("div", { className: "sheet-head" },
         e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("sword")),
-          e("div", null, e("h2", null, "War Room"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, out === 0 ? "All armies home" : out + (out === 1 ? " army out" : " armies out"))))),
+          e("div", null, e("h2", null, "Command HQ"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, out === 0 ? "All armies home" : out + (out === 1 ? " army out" : " armies out"))))),
         e("button", { className: "close-btn", onClick: onClose, "aria-label": "Close" }, Icon("close"))),
       e("div", { className: "bt2-hero", style: { marginTop: "12px" } },
-        e("div", { className: "bt2-stat" }, e("small", null, "Armies out"), e("b", null, list.length + " / " + (maxActive || 3))),
-        e("div", { className: "bt2-stat" }, e("small", null, "New reports"), e("b", null, unreadReports || 0))),
+        e("div", { className: "bt2-stat" }, e("small", null, "Armies out"), e("b", null, list.length + " / " + (maxActive || 3)))),
       out > 0
         ? e("div", { className: "bt2-sec" },
           e("div", { className: "bt2-sec-h" }, "On the march"),
@@ -1566,8 +1583,8 @@ function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, unr
       e("div", { className: "bt2-sec" },
         row("map", "Open world map", "Pick a camp or a castle to attack.", onOpenMap),
         row("shield", "Castle defense", "How your troops stand when you are attacked. They arrange themselves if you skip it.", onOpenDefense),
-        row("scroll", "Battle reports", "Every fight, with what decided it.", onOpenReports, unreadReports),
-        row("help", "Battle guide", "Positions, formations and what counters what.", onOpenGuide)),
+        row("help", "Battle guide", "Positions, formations and what counters what.", onOpenGuide),
+        hq && row("arrowUp", "Upgrade headquarters", "Level " + hq.level, onUpgradeHq)),
       e("button", { type: "button", className: "bt2-more", onClick: onClose }, "Close")));
 }
 
@@ -2516,7 +2533,7 @@ function App({ account, onLogout, onAuthLost }) {
     const m = {};
     const initData = window.__BUILDINGS__ || {};
     CULTURE_ORDER.forEach((c) => {
-      m[c] = (initData[c] || []).map((b) => ({ ...b, stored: 0, readyAt: 0 }));
+      m[c] = [...(initData[c] || []), ...extraSpots(c)].map((b) => ({ ...b, stored: 0, readyAt: 0 }));
     });
     const saved = account.save.buildings && account.save.buildings[culture];
     if (saved && saved.length) {
@@ -2553,12 +2570,17 @@ function App({ account, onLogout, onAuthLost }) {
     resourceNames: { food: "Grain", wood: "Timber", stone: "Stone", iron: "Iron" },
     labels: {}
   };
+  theme.labels = Object.assign(theme.labels || {}, { ...EXTRA_LABELS, ...theme.labels });
+
+  const [storageCap, setStorageCap] = useState(() => (account.state && account.state.storageCap) || 0);
+  const [upgradeSheetId, setUpgradeSheetId] = useState(null); // warehouse / command upgrade, opened from another sheet
 
   const buildings = bByC[culture] || [];
   const resources = rByC[culture] || { food: 0, wood: 0, stone: 0, iron: 0, coin: 0 };
   const selected = buildings.find((b) => b.id === selectedId) || null;
   const available = { ...resources };
   for (const b of buildings) if (b.produces) available[b.produces] = (available[b.produces] || 0) + Math.floor(b.stored || 0);
+  if (storageCap) for (const r of RES_ORDER) available[r] = Math.max(resources[r] || 0, Math.min(storageCap, available[r] || 0));
   const hallLevel = (buildings.find((b) => b.id === "main_hall") || { level: 1 }).level;
 
   const vars = {
@@ -2721,6 +2743,7 @@ function App({ account, onLogout, onAuthLost }) {
   // The server's answer to GET /state, /collect, /upgrade, /train: the whole economy (buildings + timers, resources, army).
   const adoptState = useCallback((st, announce) => {
     syncClock(st.now);
+    if (st.storageCap) setStorageCap(st.storageCap);
     if (!inflightRef.current) verRef.current = st.version;
     const byId = new Map(st.buildings.map((b) => [b.id, b]));
     if (announce) {
@@ -3066,8 +3089,10 @@ function App({ account, onLogout, onAuthLost }) {
   };
 
   const collect = (building, srcEl) => {
-    const amount = Math.floor(building.stored || 0);
+    let amount = Math.floor(building.stored || 0);
     if (amount < 1) return;
+    if (storageCap) amount = Math.min(amount, Math.floor(storageCap - (resources[building.produces] || 0)));
+    if (amount < 1) { showToast("The warehouse is full. Upgrade it to store more"); return; }
     sound.playCollect();
     flyCollect(srcEl, building.produces, amount);
     // show it at once; the server's answer then replaces these numbers
@@ -3086,6 +3111,7 @@ function App({ account, onLogout, onAuthLost }) {
     econ(() => api.upgrade(building.id)).then(() => {
       sound.playUpgrade();
       setSelectedId(null);
+      setUpgradeSheetId(null);
       showToast((theme.labels[building.id] || { name: building.id }).name + ": upgrade to Level " + (building.level + 1) + " started");
     }).catch((err) => { handleApiError(err); refreshState(); });
   };
@@ -3133,7 +3159,7 @@ function App({ account, onLogout, onAuthLost }) {
   return e("div", { style: { height: "100%", display: "flex", flexDirection: "column", ...vars } },
     // Top HUD
     e(TopDock, {
-      culture, resources, buildings, resourceNames: theme.resourceNames,
+      culture, resources, storageCap, resourceNames: theme.resourceNames,
       username: account.user.username,
       kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture,
       avatar,
@@ -3190,14 +3216,14 @@ function App({ account, onLogout, onAuthLost }) {
       armyCount: marches.length + expeds.length, allyBadge, mailCount: mailUnread.report + mailUnread.letter,
       onCity: () => { sound.playClick(); goView("city"); },
       onMap: () => { sound.playClick(); goView("world"); },
-      onArmy: () => { sound.playClick(); setBattleOpen(true); },
+      onArmy: EXTRA_SPOTS[culture] ? null : () => { sound.playClick(); setBattleOpen(true); },
       onAlliance: () => { sound.playClick(); setAllyOpen(true); },
-      onMail: () => { sound.playClick(); openMail(mailUnread.report > 0 || mailUnread.letter === 0 ? "report" : "letter"); },
+      onMail: () => { sound.playClick(); openMail(mailUnread.report > 0 ? "report" : mailUnread.letter > 0 ? "letter" : "chat"); },
       onMore: () => { sound.playClick(); setRanksOpen(true); }
     }),
 
     // Sheets & Overlays
-    e(DetailSheet, { building: selected && selected.category !== "barracks" ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => setSelectedId(null), onCollect: collect, onUpgrade: upgrade }),
+    e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && selected.category !== "barracks" && selected.category !== "command" ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
     e(BarracksSheet, { open: !!selected && selected.category === "barracks", building: selected, culture, theme, resources: available, army, onClose: () => setSelectedId(null), onTrain: train }),
     e(MailUI.MailPanel, {
       open: mailOpen, tab: mailTab, onTab: setMailTab, focusId: mailFocus, refreshKey: mailTick, unread: mailUnread, onUnread: setMailUnread,
@@ -3213,8 +3239,8 @@ function App({ account, onLogout, onAuthLost }) {
     elephantOpen && e(SocialUI.ElephantSheet, { ctx: socialCtx, me: account.user.id, onChanged: (x) => setElephantSum({ ...x, _at: Date.now() }), onClose: () => { setElephantOpen(false); refreshSocial(); } }),
     e(SocialUI.RallyReportSheet, { reports: rallyReports, onClose: () => setRallyReports(null) }),
     e(PowerSheet, { open: powerOpen, onClose: () => setPowerOpen(false), power }),
-    e(StorageSheet, { open: storageOpen, onClose: () => setStorageOpen(false), resources, buildings, theme, onCollectAll: collectAll }),
-    e(BattleSheet, { open: battleOpen, onClose: () => setBattleOpen(false), marches, expeds, serverNow, maxActive: (campSel && campSel.rules && campSel.rules.maxActive) || 3, unreadReports: mailUnread.report, onOpenDefense: openDefenseEditor, onOpenMap: () => { setBattleOpen(false); goView("world"); }, onOpenReports: () => openMail("report"), onOpenGuide: () => { setBattleOpen(false); setGuideOpen(true); } }),
+    e(StorageSheet, { open: storageOpen, onClose: () => setStorageOpen(false), resources, storageCap, onUpgradeStorage: () => { setStorageOpen(false); setUpgradeSheetId("warehouse"); }, buildings, theme, onCollectAll: collectAll }),
+    e(BattleSheet, { open: battleOpen || (!!selected && selected.category === "command"), hq: buildings.find((b) => b.id === "command"), onUpgradeHq: () => { setBattleOpen(false); setSelectedId(null); setUpgradeSheetId("command"); }, onClose: () => { setBattleOpen(false); setSelectedId(null); }, marches, expeds, serverNow, maxActive: (campSel && campSel.rules && campSel.rules.maxActive) || 3, onOpenDefense: () => { setSelectedId(null); openDefenseEditor(); }, onOpenMap: () => { setBattleOpen(false); setSelectedId(null); goView("world"); }, onOpenGuide: () => { setBattleOpen(false); setSelectedId(null); setGuideOpen(true); } }),
     e(CampSheet, {
       camp: campSel && campSel.camp, home: campSel && campSel.home, rules: campSel && campSel.rules, route: campSel && campSel.route,
       troops: army.troops[culture] || {}, config: battleCfg, activeCount: expeds.length,
