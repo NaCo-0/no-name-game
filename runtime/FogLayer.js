@@ -50,7 +50,7 @@ export function createFogLayer(scene, map, opts = {}) {
     const g = scene.add.graphics().setDepth(DEPTH - 1);
     g.fillStyle(0xe9dcc6, 1);
     const pts = [];
-    for (let i = 0; i < 120; i++) { const a = (i / 120) * Math.PI * 2; pts.push(toWorld(cx + Math.cos(a) * r, cy + Math.sin(a) * r)); }
+    for (let i = 0; i < 120; i++) { const a = (i / 120) * Math.PI * 2; pts.push(toWorld(cx + Math.cos(a) * r * 0.9, cy + Math.sin(a) * r * 0.9)); }
     g.fillPoints(pts, true);
     g.setAlpha(0.96);
     bases.push({ g, r });
@@ -61,10 +61,12 @@ export function createFogLayer(scene, map, opts = {}) {
     const unit = tile.width / 2;                                // world px of one tile along an iso axis
     const baseW = Math.max(1400, ringR * unit * 0.2);           // a cloud is about a fifth of the ring's radius wide
     const stepX = baseW * 0.5, stepY = baseW * 0.2;             // lattice in WORLD pixels (the iso map is flat on screen)
-    const c = toWorld(cx, cy), half = ringR * unit * 1.05;
+    const c = toWorld(cx, cy);
+    // on screen an iso disc of radius r tiles is an ellipse of r*unit*sqrt2 by r*(tile.height/2)*sqrt2: the lattice has to cover all of it
+    const halfW = (ringR + 4) * unit * Math.SQRT2, halfH = (ringR + 4) * (tile.height / 2) * Math.SQRT2;
     let row = 0;
-    for (let y = c.y - half * 0.55; y <= c.y + half * 0.55; y += stepY, row++) {
-      for (let x = c.x - half + (row % 2) * stepX * 0.5; x <= c.x + half; x += stepX) {
+    for (let y = c.y - halfH; y <= c.y + halfH; y += stepY, row++) {
+      for (let x = c.x - halfW + (row % 2) * stepX * 0.5; x <= c.x + halfW; x += stepX) {
         const bx = x + (rand() - 0.5) * stepX * 0.7, by = y + (rand() - 0.5) * stepY * 0.9;
         const t = map.worldToTile(bx, by);
         const dist = Math.hypot(t.x - cx, t.y - cy);

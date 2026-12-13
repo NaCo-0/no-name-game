@@ -12,6 +12,7 @@ import * as pvp from '../pvp.js';
 import * as mail from '../mail.js';
 import * as eco from '../economy.js';
 import { useItem, myProvinces } from '../useItem.js';
+import { claimVip } from '../vip.js';
 import * as donations from '../social/donate.js';
 import * as events from '../social/events.js';
 import { parseAvatar, avatarRef, avatarRefs, decodePhoto } from '../avatar.js';
@@ -161,6 +162,7 @@ export default function gameRoutes(world, spawner) {
   r.post('/game/donate', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await donations.donate(world, req.player, req.body)) }));
   r.post('/game/items/use', econLimiter, async (req, res) => res.json({ ok: true, ...(await useItem(world, spawner, req.player, req.body || {})) }));
   r.get('/game/items/provinces', async (req, res) => res.json({ ok: true, provinces: await myProvinces(spawner, req.player) }));
+  r.post('/game/vip/claim', econLimiter, async (req, res) => res.json({ ok: true, ...(await mutate(req.player.id, (d, c, now) => claimVip(d, now))) }));
   r.post('/game/train', econLimiter, async (req, res) => {
     const { troopId, count } = req.body || {};
     res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.startTraining(d, c, String(troopId ?? ''), count, now)));

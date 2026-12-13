@@ -1,5 +1,6 @@
 /** Research Center: two branches. Pure (no database). Levels live in save.data.research (server-owned). */
 import { httpError } from './httpError.js';
+import { vipPerks } from './vip.js';
 
 export const MAX_TECH = 10;
 const t = (id, branch, name, desc, key, per) => ({ id, branch, name, desc, key, per });
@@ -24,7 +25,13 @@ const WEIGHTS = {
 
 export const techLevel = (d, c, id) => d?.research?.[c]?.levels?.[id] || 0;
 /** { atk, def, hp, carry, train, build, food, wood, stone, iron, embassy } as fractions. */
-export const bonuses = (d, c) => Object.fromEntries(TECHS.map((x) => [x.key, x.per * techLevel(d, c, x.id)]));
+export const bonuses = (d, c) => {
+  const out = Object.fromEntries(TECHS.map((x) => [x.key, x.per * techLevel(d, c, x.id)]));
+  const vip = vipPerks(d); // VIP perks stack on top of the research
+  for (const k of ['food', 'wood', 'stone', 'iron']) out[k] += vip.production;
+  for (const k of ['build', 'train', 'atk', 'def']) out[k] += vip[k];
+  return out;
+};
 
 export const techCost = (id, toLevel) => Object.fromEntries(
   Object.entries(WEIGHTS[DEF.get(id).branch]).map(([r, w]) => [r, Math.round(400 * 1.6 ** (toLevel - 1) * w)]));

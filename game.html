@@ -730,6 +730,9 @@
   .tp-pw:active .icon { transform: scale(.88); transition-duration: .08s; }
   .tp-pw:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; border-radius: 14px; }
   .tp-pw { pointer-events: auto; }
+  .tp-vip { position: absolute; z-index: 2; right: calc(var(--tp-h) * .16 + 44px); top: calc(100% - 14px); height: 30px; padding: 0 14px; border-radius: 999px; border: 0; cursor: pointer; pointer-events: auto;
+    background: var(--panel-color); box-shadow: inset 0 -4px 0 rgba(0,0,0,.25); color: var(--highlight-color); font: 800 13px/1 'Inter', sans-serif; }
+  .tp-vip:focus-visible { outline: 2px solid var(--highlight-color); outline-offset: 2px; }
   .tp-items { position: relative; z-index: 1; height: 100%; width: 100%; display: flex; align-items: center; color: var(--tp-cream); }
   .tp-profile { position: absolute; left: 3px; top: calc((var(--tp-h) - var(--tp-d)) / 2); width: var(--tp-d); height: var(--tp-d); border-radius: 50%; background: none; border: 0; padding: 0;
     cursor: pointer; display: grid; place-items: center; -webkit-tap-highlight-color: transparent; outline: none; }
@@ -834,6 +837,7 @@ import { createBattleUI, injectBattleCss, campPreview, fname as formName } from 
 import { createMailUI, injectMailCss } from './runtime/ui/MailPanel.js';
 import * as socialApi from './runtime/ui/socialApi.js';
 import { createInventory, useItemApi } from './runtime/ui/Inventory.js';
+import { createVip, claimVipApi } from './runtime/ui/VipSheet.js';
 import { createKingdomUI, startResearch, donateTroops } from './runtime/ui/KingdomSheets.js';
 import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
 import * as battleApi from './runtime/ui/battleApi.js';
@@ -923,6 +927,7 @@ function TopDock(p) {
             ["food", "wood", "stone", "iron", "coin"].map(slot)),
           e("button", { className: "tp-menu", onClick: p.onMenu, "aria-label": "Menu" }, img("./ui/top_menu.png"))),
         p.power != null && e("button", { className: "tp-pw", onClick: p.onPower, "aria-label": "Power", title: "Power" }, Icon("sword"), e("b", null, fmt(p.power))),
+        p.vip && e("button", { className: "tp-vip", onClick: p.onVip, "aria-label": "VIP" }, "VIP " + p.vip.level, !p.vip.claimed && e("span", { className: "tp-dot" })),
         e("button", { className: "tp-ev", onClick: p.onEvents, "aria-label": "Events" }, img("./ui/top_events.png"), p.eventsDot && e("span", { className: "tp-dot" })))));
 }
 
@@ -1461,6 +1466,7 @@ injectMailCss();
 const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
 injectSocialCss();
 const InventorySheet = createInventory({ React, Icon, fmtTime });
+const VipSheet = createVip({ React, Icon, fmtTime });
 const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialApi });
 
 function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
@@ -2525,6 +2531,8 @@ function App({ account, onLogout, onAuthLost }) {
   const [battleCfg, setBattleCfg] = useState(null);
   const [bag, setBag] = useState({ items: {}, shieldUntil: 0 });
   const [bagOpen, setBagOpen] = useState(false);
+  const [vip, setVip] = useState(null);
+  const [vipOpen, setVipOpen] = useState(false);
   const [kingdom, setKingdom] = useState({ research: null, embassy: null, bonuses: {} });
   const [storageOpen, setStorageOpen] = useState(false);
   const [powerOpen, setPowerOpen] = useState(false);
@@ -2784,6 +2792,7 @@ function App({ account, onLogout, onAuthLost }) {
   const adoptState = useCallback((st, announce) => {
     syncClock(st.now);
     if (st.items) setBag({ items: st.items, shieldUntil: st.shieldUntil });
+    if (st.vip) setVip(st.vip);
     if (st.research) setKingdom({ research: st.research, embassy: st.embassy, bonuses: st.bonuses });
     if (st.storageCap) setStorageCap(st.storageCap);
     if (!inflightRef.current) verRef.current = st.version;
@@ -3189,6 +3198,17 @@ function App({ account, onLogout, onAuthLost }) {
     if (st.teleported) setTimeout(() => location.reload(), 600); else if (body.expeditionId) refreshExpeds();
   }).catch((err) => { handleApiError(err); refreshState(); });
 
+  const claimVip = () => econ(() => claimVipApi()).then(() => {
+    sound.playCollect(); showToast("VIP points claimed");
+  }).catch((err) => { handleApiError(err); refreshState(); });
+
+  // the VIP day changes at 00:00 UTC: ask again then, so the red dot comes back
+  useEffect(() => {
+    if (!vip || !vip.claimed) return;
+    const t = setTimeout(refreshState, Math.max(1000, vip.nextClaimAt - serverNow() + 1000));
+    return () => clearTimeout(t);
+  }, [vip, refreshState]);
+
   const toggleSound = () => {
     const next = !soundEnabled;
     sound.enabled = next;
@@ -3225,6 +3245,7 @@ function App({ account, onLogout, onAuthLost }) {
   return e("div", { style: { height: "100%", display: "flex", flexDirection: "column", ...vars } },
     // Top HUD
     e(TopDock, {
+      vip, onVip: () => { sound.playClick(); setVipOpen(true); },
       culture, resources, storageCap, resourceNames: theme.resourceNames,
       username: account.user.username,
       kingdomName: (themes[culture] && themes[culture].kingdomName) || (themes[culture] && themes[culture].name) || culture,
@@ -3290,6 +3311,7 @@ function App({ account, onLogout, onAuthLost }) {
     }),
 
     // Sheets & Overlays
+    vipOpen && vip && e(VipSheet, { vip, serverNow, onClaim: claimVip, onClose: () => setVipOpen(false) }),
     bagOpen && e(InventorySheet, { items: bag.items, shieldUntil: bag.shieldUntil, expeds, serverNow, onUse: useBagItem, onClose: () => setBagOpen(false) }),
     e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && !["barracks", "command", "research", "alliance"].includes(selected.category) ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
     selected && selected.category === "research" && !upgradeSheetId && e(KingdomUI.ResearchSheet, { research: kingdom.research, resources: available, serverNow, onStart: study,

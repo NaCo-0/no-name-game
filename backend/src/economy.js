@@ -19,6 +19,7 @@ import { httpError } from './httpError.js';
 import { troopFor } from './troops.js';
 import { unitPower } from './battleConfig.js';
 import { giveItems, STARTER_ITEMS } from './items.js';
+import { vipPerks, vipView } from './vip.js';
 import { bonuses, researchView, startResearch } from './research.js';
 import { settleEmbassy, embassyView } from './embassy.js';
 import { powerOf } from '../../runtime/power.js';
@@ -96,6 +97,10 @@ export const troopUnitCost = (t) => {
   return out;
 };
 export const troopUnitSeconds = (t) => TUNING.troopLevelSeconds[t.level - 1];
+
+/** Builders and warehouse size of a save, VIP perks included. */
+const slotsOf = (d, c) => { const v = vipPerks(d); return Math.max(builderSlots(lvl(d, c, HALL_ID)), v.builders ? 2 : 1) + v.extraBuilder; };
+const storageOf = (d, c) => Math.round(storageCap(lvl(d, c, 'warehouse')) * (1 + vipPerks(d).storage));
 
 // ---------- helpers ----------
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -196,7 +201,7 @@ export const prepare = (data, culture, now) => settle(initState(data, culture, n
 /** Moves what the producers hold into the treasury (all of them, or just `onlyId`). Mutates `d` (already a private copy). */
 export function collect(d, culture, onlyId = null) {
   const res = d.resources[culture];
-  const max = storageCap(lvl(d, culture, 'warehouse'));
+  const max = storageOf(d, culture);
   let total = 0;
   for (const b of d.buildings[culture]) {
     const p = DEF.get(b.id)?.produces;
@@ -219,7 +224,7 @@ function blockedReason(d, c, b, now) {
   if (b.level >= MAX_LEVEL) return 'max_level';
   if (d.build[c].some((it) => it.id === b.id)) return 'upgrading';
   if (b.id !== HALL_ID && b.level + 1 > lvl(d, c, HALL_ID)) return 'hall_level';
-  if (d.build[c].length >= builderSlots(lvl(d, c, HALL_ID))) return 'queue_full';
+  if (d.build[c].length >= slotsOf(d, c)) return 'queue_full';
   return null;
 }
 
@@ -292,8 +297,8 @@ export function view(d, c, now) {
     };
   });
   return {
-    now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: builderSlots(hall), storageHours: STORAGE_HOURS,
-    buildings, resources: d.resources[c], storageCap: storageCap(lvl(d, c, 'warehouse')), queue: d.build[c], army: d.army,
+    now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: slotsOf(d, c), vip: vipView(d, now), storageHours: STORAGE_HOURS,
+    buildings, resources: d.resources[c], storageCap: storageOf(d, c), queue: d.build[c], army: d.army,
     items: d.items || {}, shieldUntil: d.shieldUntil || 0,
     research: researchView(d, c, lvl(d, c, 'research'), TUNING.speed), embassy: embassyView(d, c), bonuses: bonus,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)

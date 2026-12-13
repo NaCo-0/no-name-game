@@ -1,7 +1,7 @@
 /** Inventory sheet: the item cards (public/assets/items/<id>.webp) and how to use each one. */
 import { getToken, ApiError } from '../../src/api.js';
 
-async function request(method, path, body) {
+export async function request(method, path, body) {
   const headers = { Authorization: `Bearer ${getToken()}` };
   if (body) headers['Content-Type'] = 'application/json';
   const res = await fetch(path, { method, headers, body: body && JSON.stringify(body), cache: 'no-store' });
