@@ -928,9 +928,9 @@ const COLLECT_ICON_MS = 20000;
 // Buildings that are not in kingdom_data.js: hotspot position in % of the city picture, per civilization.
 const EXTRA_SPOTS = {
   japanese: {
-    warehouse: { x: 27.1, y: 12.8, w: 7.0, h: 15.2 },
-    wall:      { x: 40.1, y: 56.5, w: 11.3, h: 21.9 },
-    command:   { x: 14.4, y: 48.3, w: 12.0, h: 21.6 },
+    warehouse: { x: 27.1, y: 12.8, w: 7.0, h: 15.2, plateX: 30.7, plateY: 16.0 },
+    wall:      { x: 40.1, y: 56.5, w: 11.3, h: 21.9, plateX: 45.6, plateY: 55.5 },
+    command:   { x: 14.4, y: 48.3, w: 12.0, h: 21.6, plateX: 19.4, plateY: 48.9 },
   },
 };
 const EXTRA_LABELS = {
@@ -939,7 +939,7 @@ const EXTRA_LABELS = {
   command: { name: "Command HQ", desc: "Your armies, formations and battle plans." },
 };
 const extraSpots = (c) => Object.entries(EXTRA_SPOTS[c] || {}).map(([id, s]) => ({
-  id, category: id, level: 1, cover: false, ...s, plateX: s.x + s.w * 0.15, plateY: s.y + s.h * 0.86,
+  id, category: id, level: 1, cover: false, ...s,
 }));
 
 // World map capital coordinates & colors matching the baked 6 territories
