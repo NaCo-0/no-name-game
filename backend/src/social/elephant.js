@@ -8,6 +8,7 @@
  *     elephant's health the alliance took), top-3 bonus and a share of what you gave to the trap back. Claim them any time.
  * All balance numbers are in CFG below.
  */
+import { elephantItems, giveItems } from '../items.js';
 import { Op } from 'sequelize';
 import { ElephantHunt, ElephantScore, AllianceMember } from './models.js';
 import { GameSave, Player } from '../models.js';
@@ -218,6 +219,9 @@ export function createElephant(world) {
     const rows = await ElephantScore.findAll({ where: { playerId, claimed: false, reward: { [Op.ne]: null } } });
     let total = {};
     for (const s of rows) total = addRes(total, s.reward.total);
+    let bag = row.data;
+    for (const s of rows) bag = giveItems(bag, elephantItems(Math.max(s.reward.personalTier || 0, s.reward.allianceTier || 0)));
+    row.data = bag;
     return { count: rows.length, total };
   }
 

@@ -50,7 +50,11 @@ export async function startOnlineSession(scene, map, opts = {}) {
 
   const byId = new Map(); // castle id -> castle data (with worldX / worldY)
   const addCastle = (c) => {
-    if (byId.has(c.id)) return null;
+    const old = byId.get(c.id);
+    if (old) { // teleported: draw it again at its new place
+      if (old.tileX !== c.tileX || old.tileY !== c.tileY) { layer.removeCastle(c.id); Object.assign(old, { tileX: c.tileX, tileY: c.tileY }); layer.addCastle(old); }
+      return null;
+    }
     const data = { id: c.id, name: c.name, civId: c.civId, tileX: c.tileX, tileY: c.tileY, isPlayer: c.id === joined.you.id };
     layer.addCastle(data);
     byId.set(c.id, data);

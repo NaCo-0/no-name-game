@@ -21,6 +21,7 @@ import * as mail from '../mail.js';
 import { wallBonusOf, prepare } from '../economy.js';
 import { bonuses } from '../research.js';
 import { buffsOf } from '../buffs.js';
+import { shielded } from '../items.js';
 import { embassyOf, merge, splitLosses, withEmbassy } from '../embassy.js';
 import * as events from './events.js';
 import * as elephant from './elephant.js';
@@ -71,7 +72,7 @@ async function defenseLayout(playerId, army) {
   return autoLayout(army, saved?.formation);
 }
 
-const isProtected = (row) => row.revision < C.PROTECT_REVISION || armyPower(troopsOf(row), {}) < C.PROTECT_POWER;
+const isProtected = (row) => shielded(row.data) || row.revision < C.PROTECT_REVISION || armyPower(troopsOf(row), {}) < C.PROTECT_POWER;
 
 export function createRally(world, { conquest } = {}) {
   const serial = world.serial;

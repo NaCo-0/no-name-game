@@ -8,6 +8,7 @@
  * Used by CastleLayer and CampLayer; textures are drawn in code (no image files needed).
  */
 import Phaser from 'phaser';
+import { drawCityGlyph } from './CityGlyphs.js';
 
 /** Icon size on screen in CSS px (also the tap target: keep it >= 44). */
 export const ICON_PX = 44;
@@ -26,10 +27,15 @@ const hex = (n) => '#' + n.toString(16).padStart(6, '0');
  * @param {'castle'|'camp'} kind
  * @param {number} color  fill (civilization colour; camps use red)
  * @param {boolean} gold  the player's own castle: gold rim
+ * @param {string} [civId]  civilization id, picks the city symbol (persia, mongol, arab, japan, rome, viking)
  * @returns {string} texture key
  */
-export function iconTexture(scene, kind, color, gold = false) {
-  const key = `mapicon_${kind}_${color.toString(16)}${gold ? '_gold' : ''}`;
+export function iconTexture(scene, kind, color, gold = false, civId = null) {
+  const key = `mapicon_${kind}_${color.toString(16)}${gold ? '_gold' : ''}${civId ? '_' + civId : ''}`;
+  if (kind === 'castle' && civId) {   // picture badge, if CastleLayer loaded it
+    const badge = `mapbadge_${civId}${gold ? '_gold' : ''}`;
+    if (scene.textures.exists(badge)) return badge;
+  }
   if (scene.textures.exists(key)) return key;
   const tex = scene.textures.createCanvas(key, TEX, TEX);
   const ctx = tex.getContext();
@@ -50,7 +56,9 @@ export function iconTexture(scene, kind, color, gold = false) {
 
   ctx.fillStyle = '#ffffff';
   ctx.strokeStyle = '#ffffff';
-  if (kind === 'castle') {
+  if (kind === 'castle' && civId && drawCityGlyph(ctx, civId, hex(color))) {
+    // per-civilization city symbol (CityGlyphs.js)
+  } else if (kind === 'castle') {
     // tower with three battlements and a door
     ctx.fillRect(40, 62, 48, 34);
     ctx.fillRect(40, 46, 13, 16);

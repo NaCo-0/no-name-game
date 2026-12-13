@@ -37,7 +37,7 @@ export function createApp({ spawner, npc } = {}) {
   app.get('/api/health', (req, res) => res.json({ ok: true }));
   app.use('/api/admin', adminRoutes(world));
   app.use('/api', social.router); // alliances, rallies, events (before gameRoutes: it has a blanket /game auth)
-  app.use('/api', gameRoutes(world));
+  app.use('/api', gameRoutes(world, theSpawner));
   app.use('/api', (req, res) => res.status(404).json({ error: 'unknown_endpoint', message: 'unknown endpoint' }));
 
   // Panel-e build shode ro roo-ye /admin serve mikone

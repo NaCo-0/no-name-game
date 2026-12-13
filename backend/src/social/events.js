@@ -4,6 +4,7 @@
  *   grand_builder  - points for every building level you gain during the event
  * Points are saved per player; milestone tiers give rewards (claimed one by one); the leaderboard shows the best players.
  */
+import { EVENT_ITEMS, giveItems } from '../items.js';
 import { Op } from 'sequelize';
 import { EventScore, EventClaim } from './models.js';
 import { Player, GameSave, sequelize } from '../models.js';
@@ -127,7 +128,7 @@ export async function eventsFor(player, now = null) {
       id: def.id, name: def.name, desc: def.desc, how: def.how, unit: def.unit, state: w.state, startsAt: w.startsAt, endsAt: w.endsAt,
       points, rank, players: await EventScore.count({ where: { eventId: def.id, points: { [Op.gt]: 0 } } }),
       tiers: def.tiers.map((t, i) => ({
-        index: i, points: t.points, reward: t.reward, reached: points >= t.points,
+        index: i, points: t.points, reward: t.reward, items: EVENT_ITEMS[i] || {}, reached: points >= t.points,
         claimed: claims.some((c) => c.eventId === def.id && c.tier === i), claimable,
       })),
       top: top.map((r, i) => ({ rank: i + 1, username: r.username, points: r.points, you: r.playerId === player.id })),
@@ -156,7 +157,7 @@ export async function claim(player, body = {}) {
   const version = await sequelize.transaction(async (tx) => {
     try { await EventClaim.create({ playerId: player.id, eventId: def.id, tier }, { transaction: tx }); }
     catch { throw httpError(409, 'you already took this reward', { code: 'claimed' }); }
-    return writeRow(row, withState(row, null, res), tx);
+    return writeRow(row, giveItems(withState(row, null, res), EVENT_ITEMS[tier]), tx);
   });
-  return { reward: t.reward, save: { version, troops: troopsOf(row), resources: res } };
+  return { reward: t.reward, items: EVENT_ITEMS[tier] || {}, save: { version, troops: troopsOf(row), resources: res } };
 }

@@ -100,6 +100,14 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
       return planner.pickSpot(civ.territory, Math.random, placed) ?? planner.pickSpot(null, Math.random, placed) ?? null;
     },
     /** A random good spot anywhere (not in the neutral area), away from `placed` things. Used for NPC camps. */
+    /** The free, buildable tile closest to (x, y), at most `reach` tiles away. */
+    spotNear(x, y, placed, reach) {
+      const { planner } = load();
+      const { width } = planner.d;
+      const near = Array.from(planner._candidates(null, 0), (i) => ({ tileX: (i % width) + 0.5, tileY: Math.floor(i / width) + 0.5 }))
+        .map((s) => ({ ...s, d: Math.hypot(s.tileX - x, s.tileY - y) })).filter((s) => s.d <= reach).sort((a, b) => a.d - b.d);
+      return near.find((s) => placed.every((p) => Math.hypot(p.tileX - s.tileX, p.tileY - s.tileY) >= 8)) || null;
+    },
     pickAnySpot(placed) {
       const { planner } = load();
       return planner.pickSpot(null, Math.random, placed) ?? null;

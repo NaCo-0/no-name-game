@@ -18,6 +18,7 @@
 import { httpError } from './httpError.js';
 import { troopFor } from './troops.js';
 import { unitPower } from './battleConfig.js';
+import { giveItems, STARTER_ITEMS } from './items.js';
 import { bonuses, researchView, startResearch } from './research.js';
 import { settleEmbassy, embassyView } from './embassy.js';
 import { powerOf } from '../../runtime/power.js';
@@ -104,7 +105,7 @@ const clampInt = (v, min, max, dflt) => (isNum(v) ? Math.min(max, Math.max(min, 
 const lvl = (d, c, id) => d.buildings[c].find((b) => b.id === id)?.level ?? 1;
 
 /** Does this save still need its economy created / migrated (first visit, or a save made by the old client)? */
-export const needsInit = (data, culture) => !data || data.econ !== ECON_VERSION || !Array.isArray(data.buildings?.[culture]);
+export const needsInit = (data, culture) => !data || !data.starterItems || data.econ !== ECON_VERSION || !Array.isArray(data.buildings?.[culture]);
 
 /** Fills in everything the economy needs (idempotent). Old client-made saves are kept but clamped to the new rules. */
 export function initState(data, culture, now) {
@@ -137,6 +138,7 @@ export function initState(data, culture, now) {
   d.army = { ...army, troops: isObj(army.troops) ? army.troops : {}, queue: isObj(army.queue) ? army.queue : {} };
   if (!isObj(d.army.troops[culture])) d.army.troops[culture] = {};
   if (!Array.isArray(d.army.queue[culture])) d.army.queue[culture] = [];
+  if (!d.starterItems) Object.assign(d, giveItems(d, STARTER_ITEMS), { starterItems: true });
   d.econ = ECON_VERSION;
   return d;
 }
@@ -292,6 +294,7 @@ export function view(d, c, now) {
   return {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: builderSlots(hall), storageHours: STORAGE_HOURS,
     buildings, resources: d.resources[c], storageCap: storageCap(lvl(d, c, 'warehouse')), queue: d.build[c], army: d.army,
+    items: d.items || {}, shieldUntil: d.shieldUntil || 0,
     research: researchView(d, c, lvl(d, c, 'research'), TUNING.speed), embassy: embassyView(d, c), bonuses: bonus,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),

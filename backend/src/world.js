@@ -5,6 +5,7 @@
  *   - hamle-ha (expedition): ferestadan, jang, bargasht, gereftan-e ghanimat
  * Hame-chiz dar yek saf (serial) anjam mishe ta dota bazikon yek jaye ghale ya yek ordogah ro nagiran.
  */
+import { campDrop, giveItems } from './items.js';
 import { buffsOf } from './buffs.js';
 import { Op } from 'sequelize';
 import { Castle, NpcCamp, Expedition, GameSave, Meta, Player, Territory, sequelize } from './models.js';
@@ -204,7 +205,7 @@ export function createWorld({ spawner, npc = {} }) {
             gone: false, win: r.win, ticks: r.ticks, log: r.log, events: r.events, attackerPower: r.attackerPower, defenderPower: r.defenderPower,
             attackerFormation: r.attackerFormation, defenderFormation: r.defenderFormation, effects: r.effects, slots: r.slots,
             survivors: r.attackerSurvivors, losses: r.attackerLosses, defenderLosses: r.defenderLosses, defenderSent: r.defenderSent,
-            loot: r.win ? camp.loot : {},
+            loot: r.win ? camp.loot : {}, items: r.win ? campDrop(camp.level) : {},
           };
           if (r.win) {
             await removeCamp(camp);
@@ -314,15 +315,17 @@ export function createWorld({ spawner, npc = {} }) {
       const troops = { ...(((army.troops || {})[row.culture]) || {}) };
       const resources = { food: 0, wood: 0, stone: 0, iron: 0, coin: 0, ...(((data.resources || {})[row.culture]) || {}) };
       const reports = [];
+      let gained = data;
       for (const e of home) {
         const r = e.report || {};
         for (const [id, n] of Object.entries(r.survivors || {})) troops[id] = Math.min(1e9, (troops[id] || 0) + n);
         for (const [k, n] of Object.entries(r.loot || {})) if (k in resources) resources[k] = Math.min(1e12, resources[k] + n);
+        gained = giveItems(gained, r.items);
         reports.push({ id: e.id, campType: e.campType, campLevel: e.campLevel, sent: e.troops, ...r });
       }
       if (!home.length) return { version: row.revision, troops, resources, reports };
       army.troops = { ...(army.troops || {}), [row.culture]: troops };
-      const revision = await writeData(row, { ...data, army, resources: { ...(data.resources || {}), [row.culture]: resources } });
+      const revision = await writeData(row, { ...gained, army, resources: { ...(data.resources || {}), [row.culture]: resources } });
       await Expedition.update({ claimed: true }, { where: { id: home.map((e) => e.id) } });
       return { version: revision, troops, resources, reports };
     });

@@ -9,6 +9,7 @@ import * as live from './live.js';
 import { prepare, wallBonusOf } from './economy.js';
 import { bonuses } from './research.js';
 import { buffsOf } from './buffs.js';
+import { shielded } from './items.js';
 import { embassyOf, merge, splitLosses, withEmbassy } from './embassy.js';
 
 let chain = Promise.resolve();
@@ -98,6 +99,8 @@ export const attackCastle = (player, body = {}) => serial(async () => {
   if (def.revision < C.PROTECT_REVISION || C.armyPower(defHave, {}) < C.PROTECT_POWER) {
     throw httpError(409, 'this player is under beginner protection', { code: 'protected' });
   }
+  if (shielded(def.data)) throw httpError(409, 'this player has a shield', { code: 'shielded' });
+  att.data = { ...att.data, shieldUntil: 0 }; // attacking drops your own shield
   const mine = await Castle.findOne({ where: { playerId: player.id } });
   if (!mine) throw httpError(409, 'you have no castle yet', { code: 'no_castle' });
   const active = await Expedition.count({ where: { playerId: player.id, claimed: false } });
@@ -124,10 +127,12 @@ async function resolveCastleArrival(e) {
   const attName = (await Player.findByPk(e.playerId))?.username || 'Someone';
   const gone = (reason) => ({ gone: true, reason, win: false, castleId: castleKey, castleName: plan.castleName || 'castle', survivors: e.troops, losses: {}, loot: {} });
   if (!castle || castle.isNpc || castle.playerId === e.playerId) return gone('gone');
+  if (castle.tileX !== e.toX || castle.tileY !== e.toY) return gone('moved');
   const attLayout = fitLayout(plan.layout, e.troops);
 
   for (let tries = 0; ; tries++) {
     const def = await loadRow(castle.playerId);
+    if (shielded(def.data)) return gone('protected');
     const defHave = troopsOf(def);
     if (def.revision < C.PROTECT_REVISION || C.armyPower(defHave, {}) < C.PROTECT_POWER) return gone('protected');
     const guests = embassyOf(def.data, def.culture).troops, all = merge(defHave, guests);

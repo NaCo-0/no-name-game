@@ -165,6 +165,14 @@ export class CastleLayer {
     return entry;
   }
 
+  removeCastle(id) {
+    const i = this.castles.findIndex((e) => e.data.id === id);
+    if (i < 0) return;
+    const [e] = this.castles.splice(i, 1);
+    for (const o of [e.sprite, e.icon, e.shadow, e.label]) o?.destroy();
+    this._labels = this._labels.filter((l) => l !== e.label);
+  }
+
   /** All castle data objects (with worldX/worldY). */
   getCastles() {
     return this.castles.map((e) => e.data);

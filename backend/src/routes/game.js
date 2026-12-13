@@ -11,6 +11,7 @@ import { publicConfig } from '../battleConfig.js';
 import * as pvp from '../pvp.js';
 import * as mail from '../mail.js';
 import * as eco from '../economy.js';
+import { useItem, myProvinces } from '../useItem.js';
 import * as donations from '../social/donate.js';
 import * as events from '../social/events.js';
 import { parseAvatar, avatarRef, avatarRefs, decodePhoto } from '../avatar.js';
@@ -19,7 +20,7 @@ const isObj = (v) => v && typeof v === 'object' && !Array.isArray(v);
 const userJson = (p) => ({ id: p.id, username: p.username, avatar: avatarRef(p) });
 const chatJson = (m, avatar = null) => ({ id: m.id, playerId: m.playerId, username: m.username, avatar, culture: m.culture, channel: m.channel, text: m.text, createdAt: m.createdAt });
 
-export default function gameRoutes(world) {
+export default function gameRoutes(world, spawner) {
   const r = Router();
   // Faghat talash-e na-movafagh-e login shomorde mishe; register hamishe.
   const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: config.authLimit, skipSuccessfulRequests: true, standardHeaders: true, legacyHeaders: false, message: { error: 'too_many_requests', message: 'too many failed attempts: try again in a few minutes' } });
@@ -158,6 +159,8 @@ export default function gameRoutes(world) {
   });
   r.get('/game/embassy/:playerId', async (req, res) => res.json({ ok: true, ...(await donations.room(req.player, Number(req.params.playerId))) }));
   r.post('/game/donate', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await donations.donate(world, req.player, req.body)) }));
+  r.post('/game/items/use', econLimiter, async (req, res) => res.json({ ok: true, ...(await useItem(world, spawner, req.player, req.body || {})) }));
+  r.get('/game/items/provinces', async (req, res) => res.json({ ok: true, provinces: await myProvinces(spawner, req.player) }));
   r.post('/game/train', econLimiter, async (req, res) => {
     const { troopId, count } = req.body || {};
     res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.startTraining(d, c, String(troopId ?? ''), count, now)));

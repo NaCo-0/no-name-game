@@ -785,7 +785,8 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
       h('div', { className: 'so-track', 'aria-hidden': 'true' }, h('i', { style: { width: pct + '%' } }), ev.tiers.map((t) => h('span', { key: t.index, className: 'so-mark' + (t.reached ? ' on' : ''), style: { left: (t.points / top) * 100 + '%' } }))),
       h('div', { className: 'so-tiers' }, ev.tiers.map((t) => h('div', { key: t.index, className: 'so-tier' + (t.reached ? ' reached' : '') + (t.claimed ? ' claimed' : '') },
         h('span', { className: 'so-tier-pts' }, h('b', null, num(t.points)), h('small', null, 'points')),
-        h('span', { className: 'so-tier-rw' }, h(Resources, { r: t.reward, small: true })),
+        h('span', { className: 'so-tier-rw' }, h(Resources, { r: t.reward, small: true }),
+          Object.entries(t.items || {}).map(([id, n]) => h('span', { key: id, title: n + ' item' }, h('img', { src: '/assets/items/' + id + '.webp', alt: id, style: { height: 44, verticalAlign: 'middle' } }), '×' + n))),
         t.claimed ? h('span', { className: 'so-done' }, h(Glyph, { d: ICON.check, size: 16 }), 'Taken')
           : t.reached && t.claimable ? h('button', { className: 'action-btn primary so-claim', disabled: busy, onClick: () => onClaim(ev, t) }, h(Glyph, { d: ICON.gift, size: 16 }), 'Claim')
             : h('span', { className: 'so-lock' }, t.reached ? 'Expired' : fmt(t.points - ev.points) + ' to go')))),

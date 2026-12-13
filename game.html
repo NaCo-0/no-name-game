@@ -833,6 +833,7 @@ import { switchView } from './runtime/ui/ViewTransition.js';
 import { createBattleUI, injectBattleCss, campPreview, fname as formName } from './runtime/ui/BattleSheets.js';
 import { createMailUI, injectMailCss } from './runtime/ui/MailPanel.js';
 import * as socialApi from './runtime/ui/socialApi.js';
+import { createInventory, useItemApi } from './runtime/ui/Inventory.js';
 import { createKingdomUI, startResearch, donateTroops } from './runtime/ui/KingdomSheets.js';
 import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
 import * as battleApi from './runtime/ui/battleApi.js';
@@ -883,6 +884,7 @@ function NavDock(p) {
         item("city", "City", p.onCity, p.viewMode === "city", 0),
         item("map", "Map", p.onMap, p.viewMode === "world", 0),
         p.onArmy && item("army", "Army", p.onArmy, false, p.armyCount),
+        p.onBag && item("bag", "Inventory", p.onBag, false, 0),
         item("alliance", "Alliance", p.onAlliance, false, p.allyBadge),
         item("letters", "Chat", p.onMail, false, p.mailCount),
         item("more", "More", p.onMore, false, 0))));
@@ -1458,6 +1460,7 @@ const MailUI = createMailUI({ React, Icon, BattleUI, mailApi: battleApi });
 injectMailCss();
 const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
 injectSocialCss();
+const InventorySheet = createInventory({ React, Icon, fmtTime });
 const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialApi });
 
 function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
@@ -2502,6 +2505,8 @@ function App({ account, onLogout, onAuthLost }) {
   const [mailTick, setMailTick] = useState(0);        // bumps when a new letter/report arrives while the panel is open
   const [guideOpen, setGuideOpen] = useState(false);
   const [battleCfg, setBattleCfg] = useState(null);
+  const [bag, setBag] = useState({ items: {}, shieldUntil: 0 });
+  const [bagOpen, setBagOpen] = useState(false);
   const [kingdom, setKingdom] = useState({ research: null, embassy: null, bonuses: {} });
   const [storageOpen, setStorageOpen] = useState(false);
   const [powerOpen, setPowerOpen] = useState(false);
@@ -2760,6 +2765,7 @@ function App({ account, onLogout, onAuthLost }) {
   // The server's answer to GET /state, /collect, /upgrade, /train: the whole economy (buildings + timers, resources, army).
   const adoptState = useCallback((st, announce) => {
     syncClock(st.now);
+    if (st.items) setBag({ items: st.items, shieldUntil: st.shieldUntil });
     if (st.research) setKingdom({ research: st.research, embassy: st.embassy, bonuses: st.bonuses });
     if (st.storageCap) setStorageCap(st.storageCap);
     if (!inflightRef.current) verRef.current = st.version;
@@ -2827,6 +2833,8 @@ function App({ account, onLogout, onAuthLost }) {
       if (r.reports.length) {
         adoptServer(r.save);
         setReports(r.reports);
+        const drops = r.reports.reduce((a, x) => a + Object.values(x.items || {}).reduce((s, n) => s + n, 0), 0);
+        if (drops) setTimeout(() => showToast("+" + drops + " item(s) added to your Inventory"), 2500);
         const won = r.reports.filter((x) => x.win).length;
         showToast(won ? "Victory! Loot has been added to your storage" : "Your army is back");
         await refreshExpeds();
@@ -3158,6 +3166,11 @@ function App({ account, onLogout, onAuthLost }) {
     .then(() => { sound.playUpgrade(); showToast("Your troops are on their way"); return true; })
     .catch((err) => { handleApiError(err); refreshState(); return false; });
 
+  const useBagItem = (body) => econ(() => useItemApi(body)).then((st) => {
+    sound.playCollect(); showToast("Item used");
+    if (st.teleported) setTimeout(() => location.reload(), 600); else if (body.expeditionId) refreshExpeds();
+  }).catch((err) => { handleApiError(err); refreshState(); });
+
   const toggleSound = () => {
     const next = !soundEnabled;
     sound.enabled = next;
@@ -3252,12 +3265,14 @@ function App({ account, onLogout, onAuthLost }) {
       onCity: () => { sound.playClick(); goView("city"); },
       onMap: () => { sound.playClick(); goView("world"); },
       onArmy: EXTRA_SPOTS[culture] ? null : () => { sound.playClick(); setBattleOpen(true); },
+      onBag: () => { sound.playClick(); refreshState(); setBagOpen(true); },
       onAlliance: () => { sound.playClick(); setAllyOpen(true); },
       onMail: () => { sound.playClick(); openMail(mailUnread.report > 0 ? "report" : mailUnread.letter > 0 ? "letter" : "chat"); },
       onMore: () => { sound.playClick(); setRanksOpen(true); }
     }),
 
     // Sheets & Overlays
+    bagOpen && e(InventorySheet, { items: bag.items, shieldUntil: bag.shieldUntil, expeds, serverNow, onUse: useBagItem, onClose: () => setBagOpen(false) }),
     e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && !["barracks", "command", "research", "alliance"].includes(selected.category) ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
     selected && selected.category === "research" && !upgradeSheetId && e(KingdomUI.ResearchSheet, { research: kingdom.research, resources: available, serverNow, onStart: study,
       onClose: () => setSelectedId(null), onUpgradeCenter: () => { setSelectedId(null); setUpgradeSheetId("research"); } }),
