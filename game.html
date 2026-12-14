@@ -922,6 +922,7 @@ import { createMailUI, injectMailCss } from './runtime/ui/MailPanel.js';
 import * as socialApi from './runtime/ui/socialApi.js';
 import { createInventory, useItemApi } from './runtime/ui/Inventory.js';
 import { createVip, claimVipApi } from './runtime/ui/VipSheet.js';
+import { createArmyCamps } from './runtime/ui/ArmyCamps.js';
 import { createKingdomUI, startResearch, donateTroops } from './runtime/ui/KingdomSheets.js';
 import { createMarketUI, injectMarketCss, marketTradeApi, marketItemApi, marketOfferApi, marketAllyApi } from './runtime/ui/MarketSheets.js';
 import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
@@ -1325,7 +1326,7 @@ function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose
       e("p", { className: "sheet-desc" }, label.desc),
       building.effect && e("div", { className: "prod-row" },
         e("div", { className: "prod-info" }, Icon(CAT_ICON[building.category]), building.category === "warehouse" ? "Capacity per resource" : "Defense bonus"),
-        e("div", { className: "prod-amount" }, (building.category === "warehouse" ? fmt(building.effect.now) : Math.round(building.effect.now * 100) + "%") +
+        e("div", { className: "prod-amount" }, (building.category === "warehouse" ? fmt(building.effect.now) + " (safe from raids: " + fmt(Math.floor(building.effect.now * 0.2)) + " each)" : Math.round(building.effect.now * 100) + "%") +
           (next ? " → " + (building.category === "warehouse" ? fmt(building.effect.next) : Math.round(building.effect.next * 100) + "%") : ""))),
       isProducer && e(React.Fragment, null,
         e("div", { className: "prod-row" },
@@ -1580,6 +1581,7 @@ const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: soc
 injectSocialCss();
 const InventorySheet = createInventory({ React, Icon, fmtTime });
 const VipSheet = createVip({ React, Icon, fmtTime });
+const ArmyCamps = createArmyCamps({ React, Icon, troopName, fmtTime });
 const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialApi });
 const MarketUI = createMarketUI({ React, Icon, fmt, fmtTime, resIcon: (r) => ResIcon(r), socialApi });
 injectMarketCss();
@@ -2608,10 +2610,12 @@ function WorldMapView({ active, culture, conquest, onProvinceSelect, onJoin, onC
     showFps && e("div", { style: { position: "absolute", left: 6, top: 6, zIndex: 5, padding: "2px 6px", background: "rgba(0,0,0,.65)", color: "#7cfc9a", font: "12px monospace", pointerEvents: "none" } }, fps),
 
     // Action popup on map click
+    e(ArmyCamps, { sceneRef }),
     actionPop && e("div", { className: "action-target-pop", style: { left: actionPop.screenX + "px", top: actionPop.screenY + "px" } },
       e("b", null, "Uncharted Terrain"),
       e("span", { className: "coord" }, "Tile " + Math.round(tapTile(actionPop).x) + ", " + Math.round(tapTile(actionPop).y)),
       e("button", { className: "march-btn", onClick: dispatchScout }, Icon("sword"), "Dispatch Scout"),
+      e("button", { className: "march-btn", onClick: () => { const t = tapTile(actionPop); window.dispatchEvent(new CustomEvent("kingdoms:camp-here", { detail: { x: t.x, y: t.y } })); setActionPop(null); if (sceneRef.current) sceneRef.current.clearMarker(); } }, Icon("sword"), "Camp troops here"),
       e("button", { className: "action-btn secondary", style: { padding: "4px", fontSize: "10px" }, onClick: () => { setActionPop(null); if (sceneRef.current) sceneRef.current.clearMarker(); } }, "Cancel"))
   );
 }

@@ -10,6 +10,7 @@ import { prepare, wallBonusOf } from './economy.js';
 import { bonuses } from './research.js';
 import { buffsOf } from './buffs.js';
 import { shielded } from './items.js';
+import { lootable } from './loot.js';
 import { embassyOf, merge, splitLosses, withEmbassy } from './embassy.js';
 
 let chain = Promise.resolve();
@@ -147,7 +148,7 @@ async function resolveCastleArrival(e) {
       let cap = 0;
       for (const [id, n] of Object.entries(r.attackerSurvivors)) cap += n * (C.CARRY[C.unitStats(id)?.cls] || 0);
       cap = Math.floor(cap * (1 + (att.carry || 0)));
-      const want = Object.fromEntries(RES.map((k) => [k, Math.floor((defRes[k] || 0) * C.LOOT_SHARE)]));
+      const want = Object.fromEntries(RES.map((k) => [k, Math.floor(lootable(def.data, def.culture, defRes[k]) * C.LOOT_SHARE)]));
       const sum = RES.reduce((a, k) => a + want[k], 0), f = sum > cap ? cap / sum : 1;
       for (const k of RES) { const n = Math.floor(want[k] * f); if (n > 0) { loot[k] = n; defRes[k] -= n; } }
     }

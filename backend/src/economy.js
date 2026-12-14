@@ -23,6 +23,7 @@ import { vipPerks, vipView } from './vip.js';
 import { bonuses, researchView, startResearch } from './research.js';
 import { settleEmbassy, embassyView } from './embassy.js';
 import * as market from './market.js';
+import { settlePosts } from './posts.js';
 import { powerOf } from '../../runtime/power.js';
 
 export const MAX_LEVEL = 15;
@@ -185,6 +186,7 @@ export function settle(data, culture, now) {
   d.build[culture] = rest;
   for (const b of bs) accrue(b, now, bonus);
   settleEmbassy(d, culture, now);
+  settlePosts(d, culture, now);
   const troops = { ...d.army.troops[culture] };
   const left = [];
   for (const j of d.army.queue[culture]) {

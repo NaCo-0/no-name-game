@@ -11,6 +11,7 @@ import { publicConfig } from '../battleConfig.js';
 import * as pvp from '../pvp.js';
 import * as mail from '../mail.js';
 import * as eco from '../economy.js';
+import { listPosts, sendPost, recallPost } from '../posts.js';
 import { useItem, myProvinces } from '../useItem.js';
 import { claimVip } from '../vip.js';
 import * as donations from '../social/donate.js';
@@ -176,6 +177,9 @@ export default function gameRoutes(world, spawner) {
   r.post('/game/market/merchant', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketOffer(d, c, String(req.body?.offerId ?? ''), now))));
   r.post('/game/market/ally', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await allyTrade.send(req.player, req.body || {})) }));
   r.post('/game/vip/claim', econLimiter, async (req, res) => res.json({ ok: true, ...(await mutate(req.player.id, (d, c, now) => claimVip(d, now))) }));
+  r.get('/game/posts', async (req, res) => res.json(await listPosts(req.player)));
+  r.post('/game/posts/send', async (req, res) => res.json(await sendPost(world, spawner, req.player, req.body || {})));
+  r.post('/game/posts/recall', async (req, res) => res.json(await recallPost(world, req.player, req.body || {})));
   r.post('/game/train', econLimiter, async (req, res) => {
     const { troopId, count } = req.body || {};
     res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.startTraining(d, c, String(troopId ?? ''), count, now)));

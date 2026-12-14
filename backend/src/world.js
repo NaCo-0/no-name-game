@@ -6,6 +6,7 @@
  * Hame-chiz dar yek saf (serial) anjam mishe ta dota bazikon yek jaye ghale ya yek ordogah ro nagiran.
  */
 import { campDrop, giveItems } from './items.js';
+import { capLoot } from './loot.js';
 import { buffsOf } from './buffs.js';
 import { Op } from 'sequelize';
 import { Castle, NpcCamp, Expedition, GameSave, Meta, Player, Territory, sequelize } from './models.js';
@@ -207,7 +208,7 @@ export function createWorld({ spawner, npc = {} }) {
             gone: false, win: r.win, ticks: r.ticks, log: r.log, events: r.events, attackerPower: r.attackerPower, defenderPower: r.defenderPower,
             attackerFormation: r.attackerFormation, defenderFormation: r.defenderFormation, effects: r.effects, slots: r.slots,
             survivors: r.attackerSurvivors, losses: r.attackerLosses, defenderLosses: r.defenderLosses, defenderSent: r.defenderSent,
-            loot: r.win ? camp.loot : {}, items: r.win ? campDrop(camp.level) : {},
+            loot: r.win ? capLoot(camp.loot, r.attackerSurvivors) : {}, items: r.win ? campDrop(camp.level) : {},
           };
           if (r.win) {
             await removeCamp(camp);
