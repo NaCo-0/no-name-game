@@ -816,7 +816,84 @@
   .msg-avatar.emblem { background: var(--accent-color); }
   .msg-avatar.emblem img { object-fit: contain; padding: 3px; }
   .pf-foot { display: flex; justify-content: space-between; gap: 10px; margin-top: 14px; }
-</style>
+  /* ===== FULL-SCREEN PAGES =====
+     Every page (building sheets, Army, Inventory, Alliance, Chat, More, VIP, ...) now covers the whole screen like the battle/barracks page.
+     The bottom dock stays on top so the player can switch tabs; the page content is padded so nothing hides behind it. */
+  :root { --page-w: 640px; }
+  .gn-dock { z-index: 99; }
+  .overlay { align-items: stretch !important; justify-content: center !important; }
+  .overlay > .sheet {
+    width: 100%; max-width: var(--page-w) !important; height: 100% !important; max-height: none !important; box-sizing: border-box;
+    border-radius: 0 !important; border-top: none !important; border-left: none; border-right: none;
+    padding-top: calc(16px + env(safe-area-inset-top, 0px)) !important;
+    padding-bottom: calc(18px + env(safe-area-inset-bottom, 0px) + var(--dock-h, 0px)) !important;
+    overflow-y: auto; overscroll-behavior: contain;
+  }
+  .overlay > .sheet::before { display: none !important; }
+  .overlay > .sheet::after { border-radius: 0 !important; }
+  @media (min-width: 720px) { .overlay > .sheet { border-left: 1px solid var(--line, var(--border-color)); border-right: 1px solid var(--line, var(--border-color)); } }
+  /* chat & reports page keeps its own inner scrolling */
+  .overlay > .sheet.mp-sheet { padding-bottom: var(--dock-h, 0px) !important; overflow: hidden !important; }
+  /* sticky action bars (battle / alliance sheets) sit just above the dock */
+  .overlay > .sheet .bt-foot { bottom: calc(var(--dock-h, 0px) - 18px) !important; }
+  .overlay > .sheet .bt2-foot, .overlay > .sheet .so2-foot { bottom: calc(var(--dock-h, 0px) - 18px - env(safe-area-inset-bottom, 0px)) !important; }
+  /* barracks: the unit panel stays above the dock */
+  .barracks { --bk-panel-h: calc(330px + var(--dock-h, 0px)); }
+  .barracks .bk-panel { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px) + var(--dock-h, 0px)); }
+   /* ===== MINIMAL PAGE SKIN =====
+     Calm and flat: solid dark page, hairline borders, one accent colour, generous spacing. Same palette as the docks (theme driven). */
+  .overlay > .sheet {
+    --line2: color-mix(in srgb, var(--ink-color) 11%, transparent); --card: color-mix(in srgb, var(--ink-color) 5%, transparent);
+    color: var(--ink-color);
+    background: linear-gradient(180deg, color-mix(in srgb, var(--accent-color) 10%, var(--paneldeep-color)) 0, var(--paneldeep-color) 220px) !important;
+    padding-left: 20px !important; padding-right: 20px !important; padding-top: 0 !important;
+  }
+  .overlay > .sheet::after { display: none !important; }
+  /* header: plain row with a hairline under it */
+  .overlay > .sheet .sheet-head { position: sticky; top: 0; z-index: 6; margin: 0 -20px 18px; padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 14px 20px; gap: 12px; align-items: center;
+    background: color-mix(in srgb, var(--paneldeep-color) 92%, transparent); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); border-bottom: 1px solid var(--line2); }
+  .overlay > .sheet .sheet-title { gap: 12px; }
+  .overlay > .sheet .sheet-title .icon-wrap { width: 42px; height: 42px; border-radius: 12px; border: 0; box-shadow: none;
+    background: color-mix(in srgb, var(--accent-color) 22%, transparent); color: var(--highlight-color); }
+  .overlay > .sheet .sheet-title .icon-wrap .icon { width: 21px; height: 21px; filter: none; }
+  .overlay > .sheet .sheet-head h2 { font-size: 19px; font-weight: 700; letter-spacing: 0; color: var(--ink-color); }
+  .overlay > .sheet .level-pill { padding: 0; margin-top: 2px; background: none; border: 0; border-radius: 0; font-size: 12.5px; font-weight: 600; letter-spacing: 0; color: var(--highlight-color); }
+  .overlay > .sheet .close-btn { width: 40px; height: 40px; border-radius: 12px; border: 0; background: var(--card); box-shadow: none; color: var(--ink-color); }
+  .overlay > .sheet .close-btn .icon { width: 16px; height: 16px; filter: none; }
+  .overlay > .sheet .close-btn:active { transform: scale(.92); }
+  /* cards: flat, hairline */
+  .overlay > .sheet :is(.prod-row, .upgrade-box, .menu-item, .bt-row-btn, .bt2-stat, .bt-slot, .bt-group, .bt-split, .so1-group, .so-evc, .mk-event, .mk-form, .mk-offer, .mk-price) {
+    background: var(--card); border: 1px solid var(--line2); border-radius: 14px; box-shadow: none; color: var(--ink-color);
+  }
+  .overlay > .sheet :is(.bt-row-btn, .menu-item) { transition: background .15s, transform .12s; }
+  .overlay > .sheet :is(.bt-row-btn, .menu-item):active { transform: scale(.985); background: color-mix(in srgb, var(--ink-color) 9%, transparent); }
+  @media (hover: hover) { .overlay > .sheet :is(.bt-row-btn, .menu-item):hover { background: color-mix(in srgb, var(--ink-color) 8%, transparent); } }
+  .overlay > .sheet .bt-row-btn { padding: 14px 16px; gap: 14px; }
+  .overlay > .sheet .bt-row-btn .ic { width: 40px; height: 40px; border-radius: 11px; border: 0; box-shadow: none; background: color-mix(in srgb, var(--accent-color) 22%, transparent); color: var(--highlight-color); }
+  .overlay > .sheet .bt-row-btn .ic .icon { width: 20px; height: 20px; }
+  .overlay > .sheet .bt-row-btn strong { font-size: 15px; font-weight: 700; }
+  .overlay > .sheet .bt2-stat small { font-size: 12.5px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--inksoft-color); }
+  .overlay > .sheet .bt2-stat b { font-size: 28px; font-weight: 700; color: var(--ink-color); text-shadow: none; }
+  .overlay > .sheet .bt2-stat:last-child b { color: var(--highlight-color); }
+  .overlay > .sheet .bt2-empty { margin-bottom: 14px; background: none; border: 0; box-shadow: none; }
+  .overlay > .sheet .bt2-empty .big { border-radius: 16px; background: color-mix(in srgb, var(--accent-color) 20%, transparent); color: var(--highlight-color); box-shadow: none; border: 0; }
+  .overlay > .sheet :is(.bt2-sec-h, .bt-label) { font-size: 13px; font-weight: 700; letter-spacing: .02em; text-transform: none; color: var(--inksoft-color); text-shadow: none; }
+  .overlay > .sheet .bt-sub, .overlay > .sheet .sheet-desc { color: var(--inksoft-color); }
+  /* buttons: flat, one accent */
+  .overlay > .sheet .action-btn { min-height: 48px; border-radius: 12px; border: 1px solid var(--line2); font-size: 14.5px; font-weight: 700; letter-spacing: 0; text-transform: none; text-shadow: none; box-shadow: none; transition: transform .12s, filter .15s; }
+  .overlay > .sheet .action-btn.primary { background: var(--accent-color); border-color: transparent; color: #fff; }
+  .overlay > .sheet .action-btn.secondary { background: var(--card); color: var(--ink-color); }
+  .overlay > .sheet .action-btn:active:not(:disabled) { transform: scale(.98); }
+  .overlay > .sheet .action-btn:disabled { opacity: .4; }
+  .overlay > .sheet .cost-chip { border-radius: 9px; border: 1px solid var(--line2); background: var(--card); }
+  .overlay > .sheet :is(.bt-foot, .bt2-foot, .so2-foot) { border-top: 1px solid var(--line2); background: linear-gradient(180deg, transparent, var(--paneldeep-color) 30%); }
+  /* art icons in page headers: the game's own pictures, shown as they are (no tinted square behind them) */
+  .overlay > .sheet .sheet-title .icon-wrap:has(.art-ic:not([hidden])) { width: 52px; height: 52px; background: none; border: 0; box-shadow: none; }
+  .overlay > .sheet .art-ic { width: 100%; height: 100%; object-fit: contain; display: block; pointer-events: none; filter: drop-shadow(0 2px 3px rgba(0,0,0,.45)); }
+  .overlay > .sheet .art-ic[hidden] { display: none; }
+  .overlay > .sheet .art-ic:not([hidden]) ~ .icon { display: none; }
+  @media (prefers-reduced-motion: reduce) { .overlay > .sheet .action-btn, .overlay > .sheet .bt-row-btn, .overlay > .sheet .menu-item { transition: none; } }
+ </style>
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="gn-outline" x="-10%" y="-80%" width="120%" height="260%" color-interpolation-filters="sRGB">
@@ -872,7 +949,7 @@ function NavDock(p) {
     ring.style.opacity = "1";
     if (!animate) { void ring.offsetWidth; ring.style.transition = ""; }
   };
-  useEffect(() => { placeRing(ringInit.current); ringInit.current = true; }, [p.viewMode, p.culture]);
+  useEffect(() => { placeRing(ringInit.current); ringInit.current = true; }, [p.active, p.viewMode, p.culture]);
   useEffect(() => {
     const bar = barRef.current; if (!bar) return;
     const ro = new ResizeObserver(() => placeRing(false)); ro.observe(bar);
@@ -885,6 +962,8 @@ function NavDock(p) {
     const ro = new ResizeObserver(sync); ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  // the highlighted tab: the open page if there is one, otherwise the current view (city / map)
+  const act = p.active || (p.viewMode === "city" ? "city" : "map");
   const img = (tab) => e("img", { alt: "", draggable: false, src: `./ui/${set}_${tab}.png` });
   const badge = (n) => n > 0 && e("span", { className: "gn-badge" }, n > 99 ? "99+" : n);
   const item = (tab, label, onClick, active, count) =>
@@ -893,13 +972,13 @@ function NavDock(p) {
     e("div", { className: "gn-bar", ref: barRef },
       e("div", { className: "gn-shape", "aria-hidden": "true" }, e("i", { className: "gn-s-bar" }), e("div", { className: "gn-ring", ref: ringRef })),
       e("div", { className: "gn-items" },
-        item("city", "City", p.onCity, p.viewMode === "city", 0),
-        item("map", "Map", p.onMap, p.viewMode === "world", 0),
-        p.onArmy && item("army", "Army", p.onArmy, false, p.armyCount),
-        p.onBag && item("bag", "Inventory", p.onBag, false, 0),
-        item("alliance", "Alliance", p.onAlliance, false, p.allyBadge),
-        item("letters", "Chat", p.onMail, false, p.mailCount),
-        item("more", "More", p.onMore, false, 0))));
+        item("city", "City", p.onCity, act === "city", 0),
+        item("map", "Map", p.onMap, act === "map", 0),
+        p.onArmy && item("army", "Army", p.onArmy, act === "army", p.armyCount),
+        p.onBag && item("bag", "Inventory", p.onBag, act === "bag", 0),
+        item("alliance", "Alliance", p.onAlliance, act === "alliance", p.allyBadge),
+        item("letters", "Chat", p.onMail, act === "letters", p.mailCount),
+        item("more", "More", p.onMore, act === "more", 0))));
 }
 
 // Top dock (kingdom bar). Needs ./ui/top_food|wood|stone|iron|menu|events.png and ./ui/<set>_crest|coin.png
@@ -1089,6 +1168,14 @@ function plateIconSrc(b, theme) {
   const k = PLATE_BLD_KEY[b.id];
   return k ? "./ui/bld_" + window.__CULTURE__ + "_" + k + ".png" : null;
 }
+// The game's own art icon for a page header. "bld:market" = the building picture (the same one the city plate uses), "bag" / "letters" / "more" ... = the nav-dock icon.
+// If the picture file is missing it hides itself and the plain line icon (fallback) shows instead.
+function ArtIcon(key, fallback) {
+  const c = window.__CULTURE__, set = NAV_ICON_SET[c] || "persia";
+  const src = key.indexOf("bld:") === 0 ? "./ui/bld_" + c + "_" + key.slice(4) + ".png" : "./ui/" + set + "_" + key + ".png";
+  return e(React.Fragment, null, e("img", { className: "art-ic", alt: "", draggable: false, src, onError: (ev) => ev.currentTarget.setAttribute("hidden", "") }), fallback ? Icon(fallback) : null);
+}
+window.__artIcon = ArtIcon;
 const RES_ICON = { food: "wheat", wood: "wood", stone: "stone", iron: "iron", coin: "coin" };
 
 // Resource icon: same pictures as the top bar (coin = the civilization's own coin picture)
@@ -1230,7 +1317,7 @@ function DetailSheet({ building, theme, resources, hallLevel, serverNow, onClose
   return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e("div", { className: "sheet" },
       e("div", { className: "sheet-head" },
-        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon(CAT_ICON[building.category] || "hall")),
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, (() => { const src = plateIconSrc(building, theme); const fb = CAT_ICON[building.category] || "hall"; return src ? e(React.Fragment, null, e("img", { className: "art-ic", alt: "", draggable: false, src, onError: (ev) => ev.currentTarget.setAttribute("hidden", "") }), Icon(fb)) : Icon(fb); })()),
           e("div", null, e("h2", null, label.name), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "LEVEL " + building.level)))),
         e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
       e("p", { className: "sheet-desc" }, label.desc),
@@ -1455,7 +1542,7 @@ function StorageSheet({ open, onClose, resources, storageCap, buildings, theme, 
   return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e("div", { className: "sheet" },
       e("div", { className: "sheet-head" },
-        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("chest")),
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, ArtIcon("bld:warehouse", "chest")),
           e("div", null, e("h2", null, "Realm Treasury & Storage"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, theme.name + " Depot")))),
         e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
       e("p", { className: "sheet-desc" }, "Overview of stockpiled provisions and net hourly yields for this civilization."),
@@ -1604,7 +1691,7 @@ function BattleSheet({ open, onClose, marches, expeds, serverNow, maxActive, hq,
   return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e("div", { className: "sheet bt-sheet" },
       e("div", { className: "sheet-head" },
-        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("sword")),
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, ArtIcon("bld:command", "sword")),
           e("div", null, e("h2", null, "Command HQ"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, out === 0 ? "All armies home" : out + (out === 1 ? " army out" : " armies out"))))),
         e("button", { className: "close-btn", onClick: onClose, "aria-label": "Close" }, Icon("close"))),
       e("div", { className: "bt2-hero", style: { marginTop: "12px" } },
@@ -1651,7 +1738,7 @@ function RankingsSheet({ open, onClose, culture, buildingsByCulture }) {
   return e("div", { className: "overlay open", onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e("div", { className: "sheet" },
       e("div", { className: "sheet-head" },
-        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, Icon("trophy")),
+        e("div", { className: "sheet-title" }, e("div", { className: "icon-wrap" }, ArtIcon("more", "trophy")),
           e("div", null, e("h2", null, "Civilization Rankings"), e("div", { className: "level-row" }, e("span", { className: "level-pill" }, "Global Power")))),
         e("button", { className: "close-btn", onClick: onClose }, Icon("close"))),
       e("div", { style: { marginTop: "14px", display: "flex", flexDirection: "column", gap: "8px" } },
@@ -3269,6 +3356,19 @@ function App({ account, onLogout, onAuthLost }) {
     });
   };
 
+  // Which nav tab owns the page that is open right now (null = just the city / map view)
+  const pageTab = mailOpen ? "letters" : battleOpen ? "army" : bagOpen ? "bag" : allyOpen ? "alliance" : ranksOpen ? "more" : null;
+  // Pages are full-screen now, so a tab press first closes whatever page is open
+  const closePages = () => {
+    if (allyOpen) refreshSocial();
+    setBattleOpen(false); setBagOpen(false); setAllyOpen(false); setMailOpen(false); setMailFocus(null); setRanksOpen(false);
+    setSelectedId(null); setUpgradeSheetId(null); setVipOpen(false); setStorageOpen(false); setPowerOpen(false);
+    setMenuOpen(false); setProfileOpen(false); setHubOpen(false); setGuideOpen(false);
+    setEventsHubOpen(false); setEventsOpen(false); setSeasonOpen(false); setSeasonRankOpen(false); setConquestOpen(false); setElephantOpen(false);
+  };
+  // pressing the tab of the page that is already open closes it (and the highlight goes back to city / map)
+  const tabPage = (tab, open) => { if (pageTab === tab) closePages(); else { closePages(); open(); } };
+
   const now = Date.now();
   const resKeys = ["food", "wood", "stone", "iron"];
 
@@ -3342,15 +3442,15 @@ function App({ account, onLogout, onAuthLost }) {
 
     // Bottom Navigation HUD
     e(NavDock, {
-      culture, viewMode,
+      culture, viewMode, active: pageTab,
       armyCount: marches.length + expeds.length, allyBadge, mailCount: mailUnread.report + mailUnread.letter,
-      onCity: () => { sound.playClick(); goView("city"); },
-      onMap: () => { sound.playClick(); goView("world"); },
-      onArmy: EXTRA_SPOTS[culture] ? null : () => { sound.playClick(); setBattleOpen(true); },
-      onBag: () => { sound.playClick(); refreshState(); setBagOpen(true); },
-      onAlliance: () => { sound.playClick(); setAllyOpen(true); },
-      onMail: () => { sound.playClick(); openMail(mailUnread.report > 0 ? "report" : mailUnread.letter > 0 ? "letter" : "chat"); },
-      onMore: () => { sound.playClick(); setRanksOpen(true); }
+      onCity: () => { sound.playClick(); closePages(); goView("city"); },
+      onMap: () => { sound.playClick(); closePages(); goView("world"); },
+      onArmy: EXTRA_SPOTS[culture] ? null : () => { sound.playClick(); tabPage("army", () => setBattleOpen(true)); },
+      onBag: () => { sound.playClick(); tabPage("bag", () => { refreshState(); setBagOpen(true); }); },
+      onAlliance: () => { sound.playClick(); tabPage("alliance", () => setAllyOpen(true)); },
+      onMail: () => { sound.playClick(); tabPage("letters", () => openMail(mailUnread.report > 0 ? "report" : mailUnread.letter > 0 ? "letter" : "chat")); },
+      onMore: () => { sound.playClick(); tabPage("more", () => setRanksOpen(true)); }
     }),
 
     // Sheets & Overlays

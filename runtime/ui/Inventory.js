@@ -47,7 +47,7 @@ export function createInventory({ React, Icon, fmtTime }) {
     const left = (shieldUntil - serverNow()) / 1000;
     return e('div', { className: 'overlay open', onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
       e('div', { className: 'sheet', style: { maxHeight: '82vh', overflowY: 'auto' } },
-        e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('h2', null, 'Inventory')), e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
+        e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, window.__artIcon ? window.__artIcon('bag', 'chest') : Icon('chest')), e('h2', null, 'Inventory')), e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
         left > 0 && e('p', { className: 'sheet-desc' }, 'Shield active: ' + fmtTime(left)),
         e('div', { className: 'chat-tabs' }, TABS.map(([id, name]) => e('button', { key: id, className: 'chat-tab' + (tab === id ? ' active' : ''), onClick: () => setTab(id) }, name))),
         !ids.length && e('p', { className: 'sheet-desc' }, 'Nothing here yet. Beat camps, win events and hunt the elephant to get items.'),

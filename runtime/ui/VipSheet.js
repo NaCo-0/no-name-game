@@ -14,7 +14,7 @@ export function createVip({ React, Icon, fmtTime }) {
     const claim = () => { setBusy(true); onClaim().finally(() => setBusy(false)); };
     return e('div', { className: 'overlay open', onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
       e('div', { className: 'sheet', style: { maxHeight: '82vh', overflowY: 'auto' } },
-        e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('h2', null, 'VIP ' + vip.level)), e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
+        e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, window.__artIcon ? window.__artIcon('crest', 'trophy') : Icon('trophy')), e('h2', null, 'VIP ' + vip.level)), e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
         e('div', { style: { height: 10, borderRadius: 6, background: 'rgba(0,0,0,.4)', overflow: 'hidden' } },
           e('i', { style: { display: 'block', height: '100%', width: Math.round(done * 100) + '%', background: '#ffd34d' } })),
         e('p', { className: 'sheet-desc' }, vip.nextAt == null ? 'Highest level reached' : vip.points + ' / ' + vip.nextAt + ' points to VIP ' + (vip.level + 1)),

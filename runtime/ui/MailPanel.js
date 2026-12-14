@@ -237,7 +237,7 @@ export function createMailUI({ React, Icon, BattleUI, mailApi }) {
     return e('div', { className: 'overlay open', style: { zIndex: 95 }, onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
       e('div', { className: 'sheet bt-sheet mp-sheet' },
         e('div', { className: 'sheet-head' },
-          e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, Icon('mail')), e('div', null, e('h2', null, 'Chat & reports'), e('div', { className: 'level-row' }, e('span', { className: 'level-pill' }, un.report + un.letter > 0 ? (un.report + un.letter) + ' unread' : 'All read')))),
+          e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, window.__artIcon ? window.__artIcon('letters', 'mail') : Icon('mail')), e('div', null, e('h2', null, 'Chat & reports'), e('div', { className: 'level-row' }, e('span', { className: 'level-pill' }, un.report + un.letter > 0 ? (un.report + un.letter) + ' unread' : 'All read')))),
           e('button', { className: 'close-btn', onClick: onClose, 'aria-label': 'Close' }, Icon('close'))),
         e('div', { className: 'mp-tabs', role: 'tablist' }, tabBtn('chat', 'Chat', 'chat', 0), tabBtn('report', 'Reports', 'scroll', un.report), tabBtn('letter', 'Letters', 'mail', un.letter)),
         body));

@@ -22,7 +22,7 @@ export function createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialAp
   };
   const sheet = (title, onClose, ...body) => e('div', { className: 'overlay open', onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e('div', { className: 'sheet', style: { maxHeight: '82vh', overflowY: 'auto' } },
-      e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('h2', null, title)),
+      e('div', { className: 'sheet-head' }, e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, window.__artIcon ? window.__artIcon(/^Research/.test(title) ? 'bld:research' : 'bld:alliance', /^Research/.test(title) ? 'scroll' : 'alliance') : null), e('h2', null, title)),
         e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
       ...body));
   const row = (key, left, right) => e('div', { key, className: 'prod-row' }, e('div', { style: { minWidth: 0, flex: 1 } }, left), right);

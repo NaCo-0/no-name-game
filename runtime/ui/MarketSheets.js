@@ -89,7 +89,7 @@ export function createMarketUI({ React, Icon, fmt, fmtTime, resIcon, socialApi }
   const shell = (title, level, onClose, tab, setTab, ...body) => e('div', { className: 'overlay open', onClick: (ev) => { if (ev.target === ev.currentTarget) onClose(); } },
     e('div', { className: 'sheet', style: { maxHeight: '88vh', overflowY: 'auto' } },
       e('div', { className: 'sheet-head' },
-        e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, Icon('scale')), e('div', null, e('h2', null, title), e('div', { className: 'level-row' }, e('span', { className: 'level-pill' }, 'LEVEL ' + level)))),
+        e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, (window.__artIcon ? window.__artIcon('bld:market', 'scale') : Icon('scale'))), e('div', null, e('h2', null, title), e('div', { className: 'level-row' }, e('span', { className: 'level-pill' }, 'LEVEL ' + level)))),
         e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
       e('div', { className: 'mk-tabs' }, [['exchange', 'Exchange'], ['items', 'Items'], ['merchant', 'Merchant'], ['alliance', 'Alliance']].map(([id, name]) =>
         e('button', { key: id, className: 'chat-tab' + (tab === id ? ' active' : ''), onClick: () => setTab(id) }, name))),
