@@ -1021,13 +1021,15 @@ function TopDock(p) {
 const COLLECT_ICON_MS = 20000;
 
 // Buildings that are not in kingdom_data.js: hotspot position in % of the city picture, per civilization.
-const EXTRA_SPOTS = {
-  japanese: {
+// Same default places for every civilization; put a civilization's own numbers in SPOT_OVERRIDES.
+const DEFAULT_SPOTS = {
     warehouse: { x: 27.1, y: 12.8, w: 7.0, h: 15.2, plateX: 30.7, plateY: 16.0 },
     wall:      { x: 40.1, y: 56.5, w: 11.3, h: 21.9, plateX: 45.6, plateY: 55.5 },
     command:   { x: 14.4, y: 48.3, w: 12.0, h: 21.6, plateX: 19.4, plateY: 48.9 },
-  },
 };
+const SPOT_OVERRIDES = {}; // e.g. { roman: { wall: { x, y, w, h, plateX, plateY } } }
+const EXTRA_SPOTS = Object.fromEntries(["persian", "mongol", "arabian", "japanese", "roman", "viking"]
+  .map((c) => [c, { ...DEFAULT_SPOTS, ...SPOT_OVERRIDES[c] }]));
 const EXTRA_LABELS = {
   warehouse: { name: "Warehouse", desc: "Holds your food, wood, stone and iron. Each level raises how much of each you can store." },
   wall: { name: "Castle Wall", desc: "Protects the castle. Each level lowers the damage your defenders take when you are attacked." },
@@ -3446,7 +3448,7 @@ function App({ account, onLogout, onAuthLost }) {
       armyCount: marches.length + expeds.length, allyBadge, mailCount: mailUnread.report + mailUnread.letter,
       onCity: () => { sound.playClick(); closePages(); goView("city"); },
       onMap: () => { sound.playClick(); closePages(); goView("world"); },
-      onArmy: EXTRA_SPOTS[culture] ? null : () => { sound.playClick(); tabPage("army", () => setBattleOpen(true)); },
+      onArmy: null, // armies are opened from the Command HQ in the city
       onBag: () => { sound.playClick(); tabPage("bag", () => { refreshState(); setBagOpen(true); }); },
       onAlliance: () => { sound.playClick(); tabPage("alliance", () => setAllyOpen(true)); },
       onMail: () => { sound.playClick(); tabPage("letters", () => openMail(mailUnread.report > 0 ? "report" : mailUnread.letter > 0 ? "letter" : "chat")); },
