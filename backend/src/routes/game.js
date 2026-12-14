@@ -14,6 +14,7 @@ import * as eco from '../economy.js';
 import { useItem, myProvinces } from '../useItem.js';
 import { claimVip } from '../vip.js';
 import * as donations from '../social/donate.js';
+import * as allyTrade from '../social/trade.js';
 import * as events from '../social/events.js';
 import { parseAvatar, avatarRef, avatarRefs, decodePhoto } from '../avatar.js';
 
@@ -162,6 +163,17 @@ export default function gameRoutes(world, spawner) {
   r.post('/game/donate', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await donations.donate(world, req.player, req.body)) }));
   r.post('/game/items/use', econLimiter, async (req, res) => res.json({ ok: true, ...(await useItem(world, spawner, req.player, req.body || {})) }));
   r.get('/game/items/provinces', async (req, res) => res.json({ ok: true, provinces: await myProvinces(spawner, req.player) }));
+  // ---------- market (NPC exchange, travelling merchant, alliance trade) ----------
+  r.get('/game/market/quote', async (req, res) => {
+    const row = await GameSave.findOne({ where: { playerId: req.player.id } });
+    if (!row.culture) throw httpError(409, 'choose a civilization first (POST /api/game/join)', { code: 'no_culture' });
+    const now = Date.now();
+    const q = req.query;
+    res.json({ ok: true, now, ...eco.marketQuote(eco.prepare(row.data, row.culture, now), row.culture, { mode: q.mode, res: q.res, to: q.to, amount: q.amount }, now) });
+  });
+  r.post('/game/market/trade', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketTrade(d, c, req.body || {}, now))));
+  r.post('/game/market/merchant', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketOffer(d, c, String(req.body?.offerId ?? ''), now))));
+  r.post('/game/market/ally', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await allyTrade.send(req.player, req.body || {})) }));
   r.post('/game/vip/claim', econLimiter, async (req, res) => res.json({ ok: true, ...(await mutate(req.player.id, (d, c, now) => claimVip(d, now))) }));
   r.post('/game/train', econLimiter, async (req, res) => {
     const { troopId, count } = req.body || {};

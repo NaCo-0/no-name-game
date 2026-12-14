@@ -846,6 +846,7 @@ import * as socialApi from './runtime/ui/socialApi.js';
 import { createInventory, useItemApi } from './runtime/ui/Inventory.js';
 import { createVip, claimVipApi } from './runtime/ui/VipSheet.js';
 import { createKingdomUI, startResearch, donateTroops } from './runtime/ui/KingdomSheets.js';
+import { createMarketUI, injectMarketCss, marketTradeApi, marketOfferApi, marketAllyApi } from './runtime/ui/MarketSheets.js';
 import { createSocialUI, injectSocialCss } from './runtime/ui/SocialUI.js';
 import * as battleApi from './runtime/ui/battleApi.js';
 
@@ -1491,6 +1492,8 @@ injectSocialCss();
 const InventorySheet = createInventory({ React, Icon, fmtTime });
 const VipSheet = createVip({ React, Icon, fmtTime });
 const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialApi });
+const MarketUI = createMarketUI({ React, Icon, fmt, fmtTime, resIcon: (r) => ResIcon(r), socialApi });
+injectMarketCss();
 
 function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
   const [sel, setSel] = useState({});
@@ -2556,6 +2559,7 @@ function App({ account, onLogout, onAuthLost }) {
   const [bag, setBag] = useState({ items: {}, shieldUntil: 0 });
   const [bagOpen, setBagOpen] = useState(false);
   const [vip, setVip] = useState(null);
+  const [market, setMarket] = useState(null); // the server's view of the Market (prices, event, merchant, alliance trade)
   const [vipOpen, setVipOpen] = useState(false);
   const [kingdom, setKingdom] = useState({ research: null, embassy: null, bonuses: {} });
   const [storageOpen, setStorageOpen] = useState(false);
@@ -2817,6 +2821,7 @@ function App({ account, onLogout, onAuthLost }) {
     syncClock(st.now);
     if (st.items) setBag({ items: st.items, shieldUntil: st.shieldUntil });
     if (st.vip) setVip(st.vip);
+    if (st.market) setMarket(st.market);
     if (st.research) setKingdom({ research: st.research, embassy: st.embassy, bonuses: st.bonuses });
     if (st.storageCap) setStorageCap(st.storageCap);
     if (!inflightRef.current) verRef.current = st.version;
@@ -2845,7 +2850,7 @@ function App({ account, onLogout, onAuthLost }) {
 
   useEffect(() => {
     refreshState();
-    const onSrv = (ev) => { if (ev.detail.type === 'alliance' && ev.detail.why === 'donation') refreshState(); };
+    const onSrv = (ev) => { if (ev.detail.type === 'alliance' && (ev.detail.why === 'donation' || ev.detail.why === 'trade')) refreshState(); };
     window.addEventListener('kingdoms:server', onSrv);
     return () => window.removeEventListener('kingdoms:server', onSrv);
   }, [refreshState]);
@@ -3217,6 +3222,17 @@ function App({ account, onLogout, onAuthLost }) {
     .then(() => { sound.playUpgrade(); showToast("Your troops are on their way"); return true; })
     .catch((err) => { handleApiError(err); refreshState(); return false; });
 
+  // Market: exchange (sell / buy / swap), merchant offers, alliance trade. The server prices everything; the answer is the whole state.
+  const marketTrade = (body) => econ(() => marketTradeApi(body))
+    .then(() => { sound.playCollect(); showToast(body.mode === "sell" ? "Sold" : body.mode === "buy" ? "Bought" : "Swapped"); return true; })
+    .catch((err) => { handleApiError(err); refreshState(); return false; });
+  const marketBuyOffer = (offer) => econ(() => marketOfferApi(offer.id))
+    .then(() => { sound.playUpgrade(); showToast("Bought: " + offer.title); return true; })
+    .catch((err) => { handleApiError(err); refreshState(); return false; });
+  const marketSendAlly = (playerId, res, amount) => econ(() => marketAllyApi(playerId, res, amount))
+    .then(() => { sound.playCollect(); showToast("Sent to your ally"); return true; })
+    .catch((err) => { handleApiError(err); refreshState(); return false; });
+
   const useBagItem = (body) => econ(() => useItemApi(body)).then((st) => {
     sound.playCollect(); showToast("Item used");
     if (st.teleported) setTimeout(() => location.reload(), 600); else if (body.expeditionId) refreshExpeds();
@@ -3337,11 +3353,14 @@ function App({ account, onLogout, onAuthLost }) {
     // Sheets & Overlays
     vipOpen && vip && e(VipSheet, { vip, serverNow, onClaim: claimVip, onClose: () => setVipOpen(false) }),
     bagOpen && e(InventorySheet, { items: bag.items, shieldUntil: bag.shieldUntil, expeds, serverNow, onUse: useBagItem, onClose: () => setBagOpen(false) }),
-    e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && !["barracks", "command", "research", "alliance"].includes(selected.category) ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
+    e(DetailSheet, { building: upgradeSheetId ? buildings.find((b) => b.id === upgradeSheetId) || null : selected && !["barracks", "command", "research", "alliance", "market"].includes(selected.category) ? selected : null, theme, resources: available, hallLevel, serverNow, onClose: () => { setSelectedId(null); setUpgradeSheetId(null); }, onCollect: collect, onUpgrade: upgrade }),
     selected && selected.category === "research" && !upgradeSheetId && e(KingdomUI.ResearchSheet, { research: kingdom.research, resources: available, serverNow, onStart: study,
       onClose: () => setSelectedId(null), onUpgradeCenter: () => { setSelectedId(null); setUpgradeSheetId("research"); } }),
     selected && selected.category === "alliance" && !upgradeSheetId && e(KingdomUI.EmbassySheet, { embassy: kingdom.embassy, troops: army.troops[culture] || {}, me: account.user.id, serverNow, onDonate: donate,
       onClose: () => setSelectedId(null), onUpgrade: () => { setSelectedId(null); setUpgradeSheetId("alliance_hall"); } }),
+    selected && selected.category === "market" && !upgradeSheetId && market && e(MarketUI.MarketSheet, { market, resources: available, names: theme.resourceNames, me: account.user.id, serverNow,
+      onTrade: marketTrade, onBuyOffer: marketBuyOffer, onSendAlly: marketSendAlly,
+      onClose: () => setSelectedId(null), onUpgrade: () => { setSelectedId(null); setUpgradeSheetId("market"); } }),
     e(BarracksSheet, { stats: battleCfg, bonuses: kingdom.bonuses, open: !!selected && selected.category === "barracks", building: selected, culture, theme, resources: available, army, onClose: () => setSelectedId(null), onTrain: train }),
     e(MailUI.MailPanel, {
       open: mailOpen, tab: mailTab, onTab: setMailTab, focusId: mailFocus, refreshKey: mailTick, unread: mailUnread, onUnread: setMailUnread,

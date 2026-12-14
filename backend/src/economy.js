@@ -22,6 +22,7 @@ import { giveItems, STARTER_ITEMS } from './items.js';
 import { vipPerks, vipView } from './vip.js';
 import { bonuses, researchView, startResearch } from './research.js';
 import { settleEmbassy, embassyView } from './embassy.js';
+import * as market from './market.js';
 import { powerOf } from '../../runtime/power.js';
 
 export const MAX_LEVEL = 15;
@@ -100,7 +101,7 @@ export const troopUnitSeconds = (t) => TUNING.troopLevelSeconds[t.level - 1];
 
 /** Builders and warehouse size of a save, VIP perks included. */
 const slotsOf = (d, c) => { const v = vipPerks(d); return Math.max(builderSlots(lvl(d, c, HALL_ID)), v.builders ? 2 : 1) + v.extraBuilder; };
-const storageOf = (d, c) => Math.round(storageCap(lvl(d, c, 'warehouse')) * (1 + vipPerks(d).storage));
+export const storageOf = (d, c) => Math.round(storageCap(lvl(d, c, 'warehouse')) * (1 + vipPerks(d).storage));
 
 // ---------- helpers ----------
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -271,6 +272,16 @@ export function research(d, c, id, now) {
   startResearch(d, c, id, lvl(d, c, 'research'), now, TUNING.speed);
 }
 
+/** Market building (see market.js). Every action collects the producers first, like any other spending. */
+export function marketTrade(d, c, body, now) { collect(d, c); return market.trade(d, c, body, now, { storage: storageOf(d, c) }); }
+export function marketOffer(d, c, offerId, now) { collect(d, c); return market.buyOffer(d, c, offerId, now); }
+/** What a trade would do, without doing it (d is a private copy: collecting on it changes nothing in the database). */
+export function marketQuote(d, c, body, now) {
+  collect(d, c);
+  const { mode, res, to, give, get, coins } = market.plan(d, c, body, now, { storage: storageOf(d, c) });
+  return { mode, res, to: to ?? null, give, get, coins };
+}
+
 /** What the client gets (data must already be prepared/settled for `now`). */
 export function view(d, c, now) {
   const hall = lvl(d, c, HALL_ID);
@@ -300,6 +311,7 @@ export function view(d, c, now) {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: slotsOf(d, c), vip: vipView(d, now), storageHours: STORAGE_HOURS,
     buildings, resources: d.resources[c], storageCap: storageOf(d, c), queue: d.build[c], army: d.army,
     items: d.items || {}, shieldUntil: d.shieldUntil || 0,
+    market: market.view(d, c, now, { storage: storageOf(d, c) }),
     research: researchView(d, c, lvl(d, c, 'research'), TUNING.speed), embassy: embassyView(d, c), bonuses: bonus,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),
