@@ -16,7 +16,7 @@
  * Pure: nothing here touches the database.
  */
 import { httpError } from './httpError.js';
-import { giveItems } from './items.js';
+import { giveItems, takeItem } from './items.js';
 
 export const HOUR = 3600 * 1000;
 export const DAY = 24 * HOUR;
@@ -43,6 +43,10 @@ export const MARKET = {
   allyMinMemberMs: (Number(process.env.MARKET_ALLY_MIN_HOURS ?? 12)) * HOUR, // both must have been in the alliance this long
   logSize: 15,
 };
+
+/** Items the NPC market also buys and sells for coins (fixed prices, from the list prices below). Shields are sell-only (they are meant to come from diamonds / rewards). */
+export const SELL_ONLY_ITEMS = new Set(['shield_1', 'shield_2', 'shield_3']);
+export const itemSellFactor = (lvl) => 0.5 + 0.01 * (lvl - 1); // always below the cheapest merchant price (0.70), so merchant -> market is never a profit
 
 /** Items the merchant sells for coins: list price (coins) used to show the discount. */
 const ITEM_LIST = { shield_1: 120, shield_2: 400, shield_3: 1100, boots_1: 90, boots_2: 200, tp_province: 900, tp_world: 2600 };
@@ -211,6 +215,33 @@ export function trade(d, c, body, now, ctx) {
   return p;
 }
 
+
+// ---------- items for coins ----------
+/** body = { mode: 'sell'|'buy', item, count }. Prices are fixed (list price x factor); item sales count toward the daily coin limit. */
+export function itemPlan(d, c, body, now) {
+  const mode = body?.mode, item = body?.item, count = Math.floor(Number(body?.count));
+  if (!['sell', 'buy'].includes(mode)) throw bad('mode must be sell or buy', 'bad_mode');
+  if (!Object.hasOwn(ITEM_LIST, item)) throw bad('the market does not trade that item', 'bad_item');
+  if (!Number.isInteger(count) || count < 1 || count > 99) throw bad('count must be 1 to 99', 'bad_amount');
+  const m = state(d, c, now), lvl = marketLevel(d, c), have = resOf(d, c), list = ITEM_LIST[item];
+  if (mode === 'sell') {
+    if ((d.items?.[item] || 0) < count) throw bad('you do not have that many', 'not_enough_items', 409);
+    const coins = Math.floor(list * itemSellFactor(lvl)) * count, left = MARKET.dailyCoinIntake(lvl) - m.day.earned;
+    if (coins > left) throw bad(`the market pays at most ${Math.max(0, left)} more coins today`, 'daily_limit', 409, { left: Math.max(0, left) });
+    return { mode, item, count, coins };
+  }
+  if (SELL_ONLY_ITEMS.has(item)) throw bad('the market does not sell that item', 'bad_item');
+  const coins = Math.ceil(list * MARKET.buyFactor(lvl)) * count;
+  if ((have.coin || 0) < coins) throw bad('not enough coin', 'not_enough_resources', 409, { missing: ['coin'], cost: { coin: coins } });
+  return { mode, item, count, coins };
+}
+export function itemTrade(d, c, body, now) {
+  const p = itemPlan(d, c, body, now), have = resOf(d, c), m = state(d, c, now);
+  if (p.mode === 'sell') { takeItem(d, p.item, p.count); have.coin = (have.coin || 0) + p.coins; m.day.earned += p.coins; }
+  else { have.coin -= p.coins; Object.assign(d, giveItems(d, { [p.item]: p.count })); }
+  return p;
+}
+
 // ---------- travelling merchant ----------
 const unitValue = (res, ev) => MARKET.basePrice[res] * evMult(ev, res);
 
@@ -294,6 +325,7 @@ export function view(d, c, now, ctx) {
     sellFactor: MARKET.sellFactor(lvl), buyFactor: MARKET.buyFactor(lvl),
     event: { id: ev.id, name: ev.name, desc: ev.desc, mult: ev.mult, endsAt: slotEnd(slot) },
     prices,
+    items: Object.entries(ITEM_LIST).map(([id, list]) => ({ id, name: ITEM_NAMES[id], list, have: d.items?.[id] || 0, sell: Math.floor(list * itemSellFactor(lvl)), buy: SELL_ONLY_ITEMS.has(id) ? null : Math.ceil(list * MARKET.buyFactor(lvl)) })),
     intake: { cap: MARKET.dailyCoinIntake(lvl), earned: m.day.earned, resetsAt: (Math.floor(now / DAY) + 1) * DAY },
     merchant: { slot, endsAt: slotEnd(slot), offers: offersOfSlot(slot, lvl).map((o) => ({ ...o, bought: bought[o.id] || 0 })), itemNames: ITEM_NAMES },
     ally: { unitValue: MARKET.basePrice, tax: MARKET.allyTax, minAmount: MARKET.allyMinAmount, cap, sent: m.ally.sent, recvCap: cap * MARKET.allyReceiveFactor, recv: m.ally.recv, resetsAt: (Math.floor(now / DAY) + 1) * DAY, log: m.log },

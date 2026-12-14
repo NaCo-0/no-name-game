@@ -172,6 +172,7 @@ export default function gameRoutes(world, spawner) {
     res.json({ ok: true, now, ...eco.marketQuote(eco.prepare(row.data, row.culture, now), row.culture, { mode: q.mode, res: q.res, to: q.to, amount: q.amount }, now) });
   });
   r.post('/game/market/trade', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketTrade(d, c, req.body || {}, now))));
+  r.post('/game/market/item', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketItem(d, c, req.body || {}, now))));
   r.post('/game/market/merchant', econLimiter, async (req, res) => res.status(201).json(await mutate(req.player.id, (d, c, now) => eco.marketOffer(d, c, String(req.body?.offerId ?? ''), now))));
   r.post('/game/market/ally', econLimiter, async (req, res) => res.status(201).json({ ok: true, ...(await allyTrade.send(req.player, req.body || {})) }));
   r.post('/game/vip/claim', econLimiter, async (req, res) => res.json({ ok: true, ...(await mutate(req.player.id, (d, c, now) => claimVip(d, now))) }));

@@ -19,6 +19,7 @@ async function request(method, path, body) {
 /** body = { mode: 'sell'|'buy'|'swap', res, to?, amount }  -> the whole economy state (same as /state) */
 export const marketTradeApi = (body) => request('POST', '/api/game/market/trade', body);
 export const marketOfferApi = (offerId) => request('POST', '/api/game/market/merchant', { offerId });
+export const marketItemApi = (body) => request('POST', '/api/game/market/item', body);
 export const marketAllyApi = (playerId, res, amount) => request('POST', '/api/game/market/ally', { playerId, res, amount });
 export const marketQuoteApi = ({ mode, res, to, amount }) => {
   const q = new URLSearchParams({ mode, res, amount: String(amount) });
@@ -90,7 +91,7 @@ export function createMarketUI({ React, Icon, fmt, fmtTime, resIcon, socialApi }
       e('div', { className: 'sheet-head' },
         e('div', { className: 'sheet-title' }, e('div', { className: 'icon-wrap' }, Icon('scale')), e('div', null, e('h2', null, title), e('div', { className: 'level-row' }, e('span', { className: 'level-pill' }, 'LEVEL ' + level)))),
         e('button', { className: 'close-btn', onClick: onClose }, Icon('close'))),
-      e('div', { className: 'mk-tabs' }, [['exchange', 'Exchange'], ['merchant', 'Merchant'], ['alliance', 'Alliance']].map(([id, name]) =>
+      e('div', { className: 'mk-tabs' }, [['exchange', 'Exchange'], ['items', 'Items'], ['merchant', 'Merchant'], ['alliance', 'Alliance']].map(([id, name]) =>
         e('button', { key: id, className: 'chat-tab' + (tab === id ? ' active' : ''), onClick: () => setTab(id) }, name))),
       ...body));
 
@@ -173,6 +174,24 @@ export function createMarketUI({ React, Icon, fmt, fmtTime, resIcon, socialApi }
         'Coins paid to you today: ' + fmt(market.intake.earned) + ' / ' + fmt(market.intake.cap) + ' · resets in ' + fmtTime((market.intake.resetsAt - serverNow()) / 1000) + (left <= 0 ? ' · limit reached' : '')));
   }
 
+  // ---------- Items ----------
+  function Items({ market, resources, serverNow, onItem }) {
+    const [qty, setQty] = useState(1);
+    const [busy, setBusy] = useState('');
+    const go = async (mode, it) => { setBusy(mode + it.id); await onItem({ mode, item: it.id, count: qty }); setBusy(''); };
+    const left = Math.max(0, market.intake.cap - market.intake.earned);
+    return e(React.Fragment, null,
+      e('div', { className: 'mk-event' }, e('b', null, 'Items'),
+        e('div', null, 'Sell spare items for coins or buy the ones you need. Prices are fixed. Item sales count toward the daily coin limit (' + fmt(market.intake.earned) + ' / ' + fmt(market.intake.cap) + ').')),
+      e('div', { className: 'mk-row', style: { margin: '10px 14px 0' } }, e('label', null, 'Amount'),
+        [1, 5, 10].map((q) => e('button', { key: q, className: 'chat-tab' + (qty === q ? ' active' : ''), onClick: () => setQty(q) }, '×' + q))),
+      e('div', { className: 'mk-offers' }, market.items.map((it) => e('div', { key: it.id, className: 'mk-offer' },
+        e('div', { className: 'top' }, e('div', { className: 'title' }, it.name), e('span', { className: 'kind' }, 'You have ' + it.have)),
+        e('div', { className: 'action-row' },
+          e('button', { className: 'action-btn secondary', disabled: it.have < qty || it.sell * qty > left || busy === 'sell' + it.id, onClick: () => go('sell', it) }, 'Sell ' + fmt(it.sell * qty) + ' ' + resName('coin')),
+          it.buy != null && e('button', { className: 'action-btn primary', disabled: (resources.coin || 0) < it.buy * qty || busy === 'buy' + it.id, onClick: () => go('buy', it) }, 'Buy ' + fmt(it.buy * qty) + ' ' + resName('coin')))))));
+  }
+
   // ---------- Merchant ----------
   function Merchant({ market, resources, serverNow, onBuy }) {
     const m = market.merchant;
@@ -227,13 +246,14 @@ export function createMarketUI({ React, Icon, fmt, fmtTime, resIcon, socialApi }
         a.log.map((l, i) => e('div', { key: i }, (l.dir === 'sent' ? 'Sent ' + fmt(l.amount) + ' ' + resName(l.res) + ' to ' : 'Received ' + fmt(l.net) + ' ' + resName(l.res) + ' from ') + l.who + (l.dir === 'sent' ? ' (they got ' + fmt(l.net) + ')' : '')))));
   }
 
-  function MarketSheet({ market, resources, names, me, serverNow, onClose, onUpgrade, onTrade, onBuyOffer, onSendAlly }) {
+  function MarketSheet({ market, resources, names, me, serverNow, onClose, onUpgrade, onTrade, onTradeItem, onBuyOffer, onSendAlly }) {
     useSecond();
     if (names) resName = (r) => names[r] || (r === 'coin' ? 'Coins' : r);
     const [tab, setTab] = useState('exchange');
     if (!market) return null;
     return shell('Market', market.level, onClose, tab, setTab,
       tab === 'exchange' && e(Exchange, { market, resources, serverNow, onTrade }),
+      tab === 'items' && e(Items, { market, resources, serverNow, onItem: onTradeItem }),
       tab === 'merchant' && e(Merchant, { market, resources, serverNow, onBuy: onBuyOffer }),
       tab === 'alliance' && e(Ally, { market, resources, me, serverNow, onSend: onSendAlly }),
       e('div', { className: 'action-row', style: { padding: '12px 14px' } },

@@ -148,3 +148,28 @@ test('alliance trade: only allies, 25% tax, daily caps, no coins, receiver wareh
   assert.equal(over.status, 409);
   assert.equal(over.json.code, 'daily_limit');
 });
+
+test('items: sell and buy for coins at fixed prices, shields are sell-only, no profit loop with the merchant', async () => {
+  const a = await t.player('MktItems');
+  await withRes(a, { coin: 1000 });
+  const st = await state(a);
+  const have = st.items.boots_1 || 0;
+  assert.ok(have > 0, 'starter boots');
+  const row = st.market.items.find((i) => i.id === 'boots_1');
+  assert.ok(row.buy > row.sell);
+  const sold = await api('POST', '/api/game/market/item', a.token, { mode: 'sell', item: 'boots_1', count: 1 });
+  assert.equal(sold.status, 201);
+  assert.equal(sold.json.resources.coin, 1000 + row.sell);
+  assert.equal(sold.json.items.boots_1, have - 1);
+  const bought = await api('POST', '/api/game/market/item', a.token, { mode: 'buy', item: 'boots_1', count: 2 });
+  assert.equal(bought.status, 201);
+  assert.equal(bought.json.items.boots_1, have + 1);
+  assert.equal(bought.json.resources.coin, 1000 + row.sell - 2 * row.buy);
+  assert.equal((await api('POST', '/api/game/market/item', a.token, { mode: 'buy', item: 'shield_2', count: 1 })).json.code, 'bad_item');
+  assert.equal((await api('POST', '/api/game/market/item', a.token, { mode: 'sell', item: 'tp_world', count: 50 })).json.code, 'not_enough_items');
+  assert.equal((await api('POST', '/api/game/market/item', a.token, { mode: 'sell', item: 'gold', count: 1 })).json.code, 'bad_item');
+  for (let s = 3000; s < 3100; s++) for (const o of market.offersOfSlot(s, 15).filter((x) => x.kind === 'item')) {
+    const [id] = Object.keys(o.reward.items);
+    assert.ok(o.cost.coin > Math.floor({ shield_1: 120, shield_2: 400, shield_3: 1100, boots_1: 90, boots_2: 200, tp_province: 900, tp_world: 2600 }[id] * market.itemSellFactor(15)));
+  }
+});

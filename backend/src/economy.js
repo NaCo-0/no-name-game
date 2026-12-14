@@ -274,6 +274,7 @@ export function research(d, c, id, now) {
 
 /** Market building (see market.js). Every action collects the producers first, like any other spending. */
 export function marketTrade(d, c, body, now) { collect(d, c); return market.trade(d, c, body, now, { storage: storageOf(d, c) }); }
+export function marketItem(d, c, body, now) { collect(d, c); return market.itemTrade(d, c, body, now); }
 export function marketOffer(d, c, offerId, now) { collect(d, c); return market.buyOffer(d, c, offerId, now); }
 /** What a trade would do, without doing it (d is a private copy: collecting on it changes nothing in the database). */
 export function marketQuote(d, c, body, now) {
