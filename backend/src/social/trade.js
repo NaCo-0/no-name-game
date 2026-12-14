@@ -40,12 +40,12 @@ export const send = (player, body = {}) => serial(async () => {
 
     const mm = market.state(me.data, me.culture, now), om = market.state(other.data, other.culture, now);
     const value = market.allyValue(res, amount);
-    const sendCap = market.allyCap(market.marketLevel(me.data, me.culture));
+    const sendCap = market.allyCap(me.data, me.culture);
     if (mm.ally.sent + value > sendCap) fail('daily_limit', `daily send limit reached (${mm.ally.sent} / ${sendCap} coin-value): upgrade your Market or come back after 00:00 UTC`);
-    const recvCap = market.allyCap(market.marketLevel(other.data, other.culture)) * market.MARKET.allyReceiveFactor;
+    const recvCap = market.allyCap(other.data, other.culture) * market.MARKET.allyReceiveFactor;
     if (om.ally.recv + value > recvCap) fail('receiver_limit', `${to.username} cannot receive more today`);
 
-    const tax = market.allyTax(amount), net = amount - tax;
+    const tax = market.allyTax(amount, market.allyTaxRate(me.data, me.culture)), net = amount - tax;
     const theirs = other.data.resources[other.culture];
     const room = Math.max(0, storageOf(other.data, other.culture) - (theirs[res] || 0));
     if (net > room) fail('receiver_full', `${to.username}'s warehouse only has room for ${room} ${res}`);

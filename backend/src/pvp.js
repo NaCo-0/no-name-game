@@ -6,8 +6,8 @@ import * as mail from './mail.js';
 import { addKills, sumTroops } from './social/stats.js';
 import * as C from './battleConfig.js';
 import * as live from './live.js';
-import { prepare, wallBonusOf } from './economy.js';
-import { bonuses } from './research.js';
+import { prepare, wallBonusOf, marchCapacity } from './economy.js';
+import { bonuses, asDefender } from './research.js';
 import { buffsOf } from './buffs.js';
 import { shielded } from './items.js';
 import { lootable } from './loot.js';
@@ -109,9 +109,11 @@ export const attackCastle = (player, body = {}) => serial(async () => {
 
   if (W.route && W.route(mine, castle) === null) throw W.noRoad(); // the mountains block every way (checked before the troops are spent)
   const sent = layoutArmy(attLayout), left = { ...attHave };
+  const cap = marchCapacity(att.data, att.culture), sentTotal = Object.values(sent).reduce((a, n) => a + n, 0);
+  if (sentTotal > cap) throw httpError(409, `one army can have at most ${cap} troops (upgrade the Command building or study Field Command)`, { code: 'march_cap', cap });
   for (const [id, n] of Object.entries(sent)) { left[id] -= n; if (left[id] <= 0) delete left[id]; }
   const version = await write(att, withState(att, left, resOf(att)));
-  const now = Date.now(), oneWay = W.marchMs(mine, castle);
+  const now = Date.now(), oneWay = W.marchMs(mine, castle, C.armySpeed(sent, bonuses(att.data, att.culture)));
   const e = await Expedition.create({
     playerId: player.id, campKey: `castle:${castle.key}`, campType: 'castle', campLevel: 0, troops: sent,
     fromX: mine.tileX, fromY: mine.tileY, toX: castle.tileX, toY: castle.tileY,
@@ -140,7 +142,7 @@ async function resolveCastleArrival(e) {
     const saved = await savedLayout(castle.playerId);
     const defLayout = Object.keys(guests).length ? fitLayout(saved, all, saved?.formation) : usable(saved, all);
     const att = await buffsOf(e.playerId);
-    const r = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: bonuses(def.data, def.culture) });
+    const r = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: asDefender(bonuses(def.data, def.culture)) });
     const A = apply(e.troops, r.attackerLosses), split = splitLosses(defHave, guests, r.defenderLosses);
     const D = apply(defHave, split.mine), G = apply(guests, split.theirs);
     const defRes = resOf(def), loot = {};

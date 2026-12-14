@@ -19,7 +19,9 @@ import * as NPC from './npcConfig.js';
 import * as live from './live.js';
 import * as mail from './mail.js';
 import { protectedCastleIds } from './protection.js';
-import { prepare } from './economy.js';
+import { prepare, marchCapacity } from './economy.js';
+import { bonuses } from './research.js';
+import { armySpeed, DEFAULT_SPEED } from './battleConfig.js';
 import * as events from './social/events.js';
 import { PlayerSkin } from './social/models.js';
 import { addKills, sumTroops } from './social/stats.js';
@@ -29,13 +31,17 @@ export function createWorld({ spawner, npc = {} }) {
     campsPerType: NPC.CAMPS_PER_TYPE, respawnMs: NPC.RESPAWN_MS, marchMsPerTile: NPC.MARCH_MS_PER_TILE,
     marchMinMs: NPC.MARCH_MIN_MS, maxActive: NPC.MAX_ACTIVE_EXPEDITIONS, ...npc,
   };
-  const rules = { marchMsPerTile: N.marchMsPerTile, marchMinMs: N.marchMinMs, maxActive: N.maxActive, unitPower: NPC.UNIT_POWER };
+  const rules = { marchMsPerTile: N.marchMsPerTile, normalMsPerTile: NPC.MARCH_MS_PER_TILE, marchMinMs: N.marchMinMs, maxActive: N.maxActive, unitPower: NPC.UNIT_POWER };
 
   // ---- roads: armies walk AROUND the mountains (runtime/MarchPath.js through the map spawner) -------------------------------------
   /** { pts, len } | null (no road leads there) | undefined (no baked map / no router: callers fall back to the straight line) */
   const roadOf = (a, b) => { try { return spawner && spawner.route ? spawner.route(a, b) : undefined; } catch { return undefined; } };
   const walkTiles = (a, b) => { const r = roadOf(a, b); return r ? r.len : Math.hypot(a.tileX - b.tileX, a.tileY - b.tileY); };
-  const marchMs = (a, b) => Math.max(N.marchMinMs, Math.round(walkTiles(a, b) * N.marchMsPerTile));
+  /**
+   * One-way march time in ms. `speed` = the army's speed in TILES PER SECOND (battleConfig.armySpeed: the weighted average of its troops).
+   * N.marchMsPerTile only scales time (400 = normal; tests use 0 to make marches instant).
+   */
+  const marchMs = (a, b, speed = DEFAULT_SPEED) => Math.max(N.marchMinMs, Math.round((walkTiles(a, b) / (speed > 0 ? speed : DEFAULT_SPEED)) * 1000 * (N.marchMsPerTile / NPC.MARCH_MS_PER_TILE)));
   const noRoad = () => httpError(409, 'No road leads there: the mountains block the way', { code: 'no_road' });
 
   // ---- json-haye ke be client mirran ---------------------------------------------------
@@ -292,13 +298,15 @@ export function createWorld({ spawner, npc = {} }) {
         sent[id] = n; total += n;
       }
       if (!total) throw httpError(400, 'troops: send at least one soldier');
+      const cap = marchCapacity(data, row.culture);
+      if (total > cap) throw httpError(409, `one army can have at most ${cap} troops (upgrade the Command building or study Field Command)`, { code: 'march_cap', cap });
       const active = await Expedition.count({ where: { playerId: player.id, claimed: false } });
       if (active >= N.maxActive) throw httpError(409, `at most ${N.maxActive} armies can be out at the same time`);
       const castle = await Castle.findOne({ where: { playerId: player.id } });
       if (!castle) throw httpError(409, 'you have no castle yet');
 
       if (roadOf(castle, camp) === null) throw noRoad();
-      const oneWay = marchMs(castle, camp);
+      const oneWay = marchMs(castle, camp, armySpeed(sent, bonuses(data, row.culture)));
       const now = Date.now();
       const left = { ...have };
       for (const [id, n] of Object.entries(sent)) { left[id] -= n; if (left[id] <= 0) delete left[id]; }

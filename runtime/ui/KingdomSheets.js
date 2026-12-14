@@ -30,23 +30,59 @@ export function createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialAp
 
   function ResearchSheet({ research, resources, serverNow, onClose, onStart, onUpgradeCenter }) {
     useSecond();
-    const [branch, setBranch] = useState('military');
+    const [branch, setBranch] = useState('economy');
+    const [picked, setPicked] = useState(null);
     if (!research) return null;
     const cur = research.current;
     return sheet('Research Center · Lv ' + research.centerLevel, onClose,
-      e('div', { className: 'chat-tabs' }, [['military', 'Military'], ['civil', 'Economy & realm']].map(([id, name]) =>
+      e('div', { className: 'chat-tabs' }, [['economy', 'Economy'], ['military', 'Military']].map(([id, name]) =>
         e('button', { key: id, className: 'chat-tab' + (branch === id ? ' active' : ''), onClick: () => setBranch(id) }, name))),
       e('div', { className: 'action-row' }, e('button', { className: 'action-btn secondary', onClick: onUpgradeCenter }, 'Upgrade the Center')),
       cur && e('p', { className: 'sheet-desc' }, 'Studying ' + research.techs.find((t) => t.id === cur.id).name + ' · ' + fmtTime((cur.endsAt - serverNow()) / 1000) + ' left'),
-      research.techs.filter((t) => t.branch === branch).map((t) => {
-        const n = t.next, poor = n && Object.entries(n.cost).some(([r, v]) => (resources[r] || 0) < v);
-        return row(t.id, e(React.Fragment, null,
-          e('b', null, t.name + '  ' + t.level + '/' + t.max),
-          e('div', { style: { fontSize: 12, opacity: .8 } }, t.desc + ': +' + Math.round(t.level * t.per * 100) + '%' + (n ? ' → +' + Math.round((t.level + 1) * t.per * 100) + '%' : '')),
-          n && e('div', { style: { fontSize: 11, opacity: .65 } }, Object.entries(n.cost).map(([r, v]) => fmt(v) + ' ' + r).join(' · ') + ' · ' + fmtTime(n.seconds))),
-        !n ? e('b', null, 'MAX') : n.blocked === 'center_level' ? button('Center Lv ' + (t.level + 1), onUpgradeCenter)
-          : button('Study', () => onStart(t.id), !!cur || poor));
+      tree(),
+      detail());
+
+    // ---- the tree: one row per tier, lines from each prerequisite ----
+    function tree() {
+      const list = research.techs.filter((t) => t.branch === branch);
+      if (list.some((t) => t.tier === undefined)) return e('p', { className: 'sheet-desc' }, 'Restart the game server to load the research tree.');
+      const byId = Object.fromEntries(list.map((t) => [t.id, t]));
+      const ROW = 112, BOX = 70, height = (Math.max(...list.map((t) => t.tier)) + 1) * ROW;
+      const lines = list.flatMap((t) => t.requires.map((r) => {
+        const from = byId[r.id], x1 = from.col * 100, y1 = from.tier * ROW + BOX, x2 = t.col * 100, y2 = t.tier * ROW, mid = y2 - (ROW - BOX) / 2;
+        return e('path', { key: r.id + t.id, d: `M${x1} ${y1} V${mid} H${x2} V${y2}`, fill: 'none', strokeWidth: r.met ? 3 : 2,
+          stroke: r.met ? '#e7b94a' : '#6b625a', strokeDasharray: r.met ? undefined : '5 4', vectorEffect: 'non-scaling-stroke' });
       }));
+      return e('div', { style: { position: 'relative', height, margin: '10px 0', flex: '0 0 auto' } },
+        e('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', style: { position: 'absolute', inset: 0, width: '100%', height } }, lines),
+        list.map((t) => e('button', {
+          key: t.id, onClick: () => setPicked(t.id),
+          style: {
+            position: 'absolute', top: t.tier * ROW, left: `calc(${t.col * 100}% - 22%)`, width: '44%', height: BOX, borderRadius: 12, cursor: 'pointer',
+            color: '#f4efe0', background: t.level ? '#3b2f1c' : '#24201c', opacity: t.locked || (t.next && t.next.blocked === 'center_level') ? 0.55 : 1,
+            border: '2px solid ' + (picked === t.id ? '#fff' : cur && cur.id === t.id ? '#6fd37a' : t.level ? '#e7b94a' : '#6b625a'),
+          },
+        },
+          e('b', { style: { display: 'block', fontSize: 13 } }, (t.locked || (t.next && t.next.blocked === 'center_level') ? '🔒 ' : '') + t.name),
+          e('span', { style: { fontSize: 12, opacity: .8 } }, cur && cur.id === t.id ? fmtTime((cur.endsAt - serverNow()) / 1000) : t.level + ' / ' + t.max),
+          e('span', { style: { display: 'block', fontSize: 10, opacity: .55 } }, 'Layer ' + t.layer + ' · Center ' + t.centerNeeded))));
+    }
+
+    function detail() {
+      const t = research.techs.find((x) => x.id === picked && x.branch === branch);
+      if (!t) return e('p', { className: 'sheet-desc' }, 'Tap a research to see it.');
+      const n = t.next, poor = n && Object.entries(n.cost).some(([r, v]) => (resources[r] || 0) < v);
+      const pct = (level) => '+' + Math.round(level * t.per * 100) + '%';
+      return e('div', { style: { position: 'sticky', bottom: 0, background: '#1b1612', border: '1px solid #5a4c38', borderRadius: 12, padding: 10, flex: '0 0 auto' } },
+        e('b', null, t.name + ' · Lv ' + t.level + '/' + t.max),
+        e('div', { style: { fontSize: 13, opacity: .85 } }, t.desc + ': ' + pct(t.level) + (n ? ' → ' + pct(t.level + 1) : '')),
+        e('div', { style: { fontSize: 12, color: research.centerLevel >= t.centerNeeded ? '#6fd37a' : '#ff8a7a' } }, (research.centerLevel >= t.centerNeeded ? '✓ ' : '✗ ') + 'Research Center Lv ' + t.centerNeeded),
+        (t.requires || []).map((r) => e('div', { key: r.id, style: { fontSize: 12, color: r.met || !t.locked ? '#6fd37a' : '#ff8a7a' } }, (r.met || !t.locked ? '✓ ' : '✗ ') + 'Needs ' + r.name + ' Lv ' + r.level)),
+        n && e('div', { style: { fontSize: 12, opacity: .7 } }, Object.entries(n.cost).map(([r, v]) => fmt(v) + ' ' + r).join(' · ') + ' · ' + fmtTime(n.seconds)),
+        e('div', { className: 'action-row' }, !n ? e('b', null, 'MAX')
+          : n.blocked === 'center_level' ? button('Upgrade Center to Lv ' + t.centerNeeded, onUpgradeCenter)
+            : button(t.locked ? 'Locked' : cur ? 'Busy' : poor ? 'Not enough resources' : 'Study', () => onStart(t.id), t.locked || !!cur || poor)));
+    }
   }
 
   function EmbassySheet({ embassy, troops, me, serverNow, onClose, onDonate, onUpgrade }) {

@@ -1408,14 +1408,28 @@ function TroopStats({ id, stats, bonuses }) {
   const s = stats && stats.stats && stats.stats[id];
   if (!s) return null;
   const b = bonuses || {};
-  const rows = [["Power", Math.round(stats.power[id] * Math.sqrt((1 + (b.atk || 0)) * (1 + (b.hp || 0)) / (1 - (b.def || 0))) * 10) / 10],
-    ["Attack", Math.round(s.atk * 10) / 10, b.atk], ["Defense", s.armor, b.def], ["Health", s.hp, b.hp],
-    ["Piercing", Math.round(s.ap * 100) + "%"], ["Load", stats.carry && stats.carry[s.cls], b.carry]];
+  // what THIS troop gets: the bonus for all troops plus the one for its class (swordsmen, spearmen, archers, cavalry)
+  const cb = (k) => (b[k] || 0) + ((b.cls && b.cls[s.cls] && b.cls[s.cls][k]) || 0);
+  const speedPlus = (b.move || 0) + ((b.cls && b.cls[s.cls] && b.cls[s.cls].speed) || 0);
+  const rows = [["Power", Math.round(stats.power[id] * Math.sqrt((1 + cb("atk")) * (1 + cb("hp")) / (1 - cb("def"))) * 10) / 10],
+    ["Attack", Math.round(s.atk * 10) / 10, cb("atk")], ["Defense", s.armor, cb("def")], ["Health", s.hp, cb("hp")],
+    ["Piercing", Math.round(s.ap * 100) + "%"], ["Speed", s.speed + " t/s", speedPlus], ["Load", stats.carry && stats.carry[s.cls], b.carry]];
   return e("div", { style: { display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4, margin: "0 0 8px", fontSize: 12 } },
     rows.map(([name, v, plus]) => e("div", { key: name, className: "cost-chip" }, name + " " + v,
       plus > 0 && e("b", { style: { color: "#6fd37a" } }, " +" + Math.round(plus * 100) + "%"))));
 }
 
+// March speed of an army in TILES PER SECOND: the average of the troops' speeds weighted by how many there are (same maths as the server).
+function armySpeedOf(troops, stats, b) {
+  let sum = 0, n = 0;
+  for (const [id, count] of Object.entries(troops || {})) {
+    const s = stats && stats.stats && stats.stats[id];
+    if (!s || !(count > 0)) continue;
+    sum += count * s.speed * (1 + ((b && b.move) || 0) + ((b && b.cls && b.cls[s.cls] && b.cls[s.cls].speed) || 0));
+    n += count;
+  }
+  return n > 0 ? sum / n : 2.5;
+}
 function BarracksSheet({ stats, bonuses, open, building, culture, theme, resources, army, onClose, onTrain }) {
   const [cls, setCls] = useState("spear");
   const [pick, setPick] = useState(null);
@@ -1586,7 +1600,7 @@ const KingdomUI = createKingdomUI({ React, Icon, troopName, fmt, fmtTime, social
 const MarketUI = createMarketUI({ React, Icon, fmt, fmtTime, resIcon: (r) => ResIcon(r), socialApi });
 injectMarketCss();
 
-function CampSheet({ camp, home, rules, route, troops, config, activeCount, onClose, onAttack }) {
+function CampSheet({ camp, home, rules, route, troops, config, bonuses, activeCount, onClose, onAttack }) {
   const [sel, setSel] = useState({});
   const [busy, setBusy] = useState(false);
   const [mode, setMode] = useState("rec"); // rec | all | custom
@@ -1615,7 +1629,8 @@ function CampSheet({ camp, home, rules, route, troops, config, activeCount, onCl
   const foePower = preview ? preview.foePower : camp.power;
   const walk = home && route ? route(home, camp) : null; // the road around the mountains (tiles), the same one the server uses
   const dist = home ? (walk != null ? walk : Math.hypot(camp.tileX - home.tileX, camp.tileY - home.tileY)) : 0;
-  const oneWay = rules ? Math.max(rules.marchMinMs, dist * rules.marchMsPerTile) : 0;
+  const speed = armySpeedOf(sel, config, bonuses); // tiles per second of the army you picked
+  const oneWay = rules ? Math.max(rules.marchMinMs, Math.round(dist / speed * 1000 * (rules.marchMsPerTile / (rules.normalMsPerTile || 400)))) : 0;
   const full = rules && activeCount >= rules.maxActive;
   const ratio = foePower > 0 ? myPower / foePower : 0;
   // [style, icon, headline, advice]
@@ -1646,7 +1661,7 @@ function CampSheet({ camp, home, rules, route, troops, config, activeCount, onCl
         /* 3. what it costs / gives */
         e("div", { className: "bt2-facts" },
           e("div", { className: "bt2-fact" }, e("small", null, "Loot if you win"), e("b", null, lootText(camp.loot))),
-          e("div", { className: "bt2-fact" }, e("small", null, "Time to get there"), e("b", null, fmtTime(oneWay / 1000)))),
+          e("div", { className: "bt2-fact" }, e("small", null, "Time to get there"), e("b", null, fmtTime(oneWay / 1000) + (total ? " · " + (Math.round(speed * 100) / 100) + " tiles/s" : "")))),
         /* 4. who goes */
         e("div", { className: "bt2-sec" },
           e("div", { className: "bt2-sec-h" }, "Who goes", e("span", { className: "bt2-sec-sub" }, total + " soldiers")),
@@ -3489,7 +3504,7 @@ function App({ account, onLogout, onAuthLost }) {
     e(BattleSheet, { open: battleOpen || (!!selected && selected.category === "command"), hq: buildings.find((b) => b.id === "command"), onUpgradeHq: () => { setBattleOpen(false); setSelectedId(null); setUpgradeSheetId("command"); }, onClose: () => { setBattleOpen(false); setSelectedId(null); }, marches, expeds, serverNow, maxActive: (campSel && campSel.rules && campSel.rules.maxActive) || 3, onOpenDefense: () => { setSelectedId(null); openDefenseEditor(); }, onOpenMap: () => { setBattleOpen(false); setSelectedId(null); goView("world"); }, onOpenGuide: () => { setBattleOpen(false); setSelectedId(null); setGuideOpen(true); } }),
     e(CampSheet, {
       camp: campSel && campSel.camp, home: campSel && campSel.home, rules: campSel && campSel.rules, route: campSel && campSel.route,
-      troops: army.troops[culture] || {}, config: battleCfg, activeCount: expeds.length,
+      troops: army.troops[culture] || {}, config: battleCfg, bonuses: kingdom.bonuses, activeCount: expeds.length,
       onClose: () => setCampSel(null), onAttack: attackCamp
     }),
     e(ReportSheet, { reports, onClose: () => setReports(null), onOpenAll: () => { setReports(null); openMail("report"); } }),

@@ -1,12 +1,11 @@
 /** Embassy (the alliance_hall building): troops donated by alliance members. They defend this castle. Pure. */
-import { techLevel } from './research.js';
 
 export const EMBASSY_PER_LEVEL = 50;
 const sum = (m) => Object.values(m || {}).reduce((a, n) => a + n, 0);
 export const embassyOf = (d, c) => d?.embassy?.[c] || { troops: {}, incoming: [] };
 export const embassyCap = (d, c) => {
   const level = d?.buildings?.[c]?.find((b) => b.id === 'alliance_hall')?.level || 1;
-  return Math.floor(EMBASSY_PER_LEVEL * level * (1 + 0.08 * techLevel(d, c, 'diplomacy')));
+  return Math.floor(EMBASSY_PER_LEVEL * level);
 };
 export const embassyUsed = (d, c) => { const e = embassyOf(d, c); return sum(e.troops) + e.incoming.reduce((a, x) => a + sum(x.troops), 0); };
 export const embassyView = (d, c) => ({ ...embassyOf(d, c), cap: embassyCap(d, c), used: embassyUsed(d, c) });

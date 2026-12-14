@@ -79,7 +79,7 @@ export const capacity = (level) => ratePerHour(level) * STORAGE_HOURS;
 export const storageCap = (level) => Math.round(TUNING.storageBase * Math.pow(TUNING.storageGrowth, level - 1));
 export const wallBonus = (level) => Math.round((level - 1) * TUNING.wallPerLevel * 100) / 100;
 /** Wall bonus of a prepared save (PvP / rally battles on a castle). */
-export const wallBonusOf = (d, c) => wallBonus(lvl(d, c, 'wall'));
+export const wallBonusOf = (d, c) => Math.min(0.9, wallBonus(lvl(d, c, 'wall')) * (1 + bonuses(d, c).fort));
 /** Real seconds the upgrade from `level` takes (before TUNING.speed). */
 export const upgradeSeconds = (id, level) => {
   const t = TUNING.upgradeSeconds[level - 1];
@@ -102,7 +102,10 @@ export const troopUnitSeconds = (t) => TUNING.troopLevelSeconds[t.level - 1];
 
 /** Builders and warehouse size of a save, VIP perks included. */
 const slotsOf = (d, c) => { const v = vipPerks(d); return Math.max(builderSlots(lvl(d, c, HALL_ID)), v.builders ? 2 : 1) + v.extraBuilder; };
-export const storageOf = (d, c) => Math.round(storageCap(lvl(d, c, 'warehouse')) * (1 + vipPerks(d).storage));
+export const storageOf = (d, c) => Math.round(storageCap(lvl(d, c, 'warehouse')) * (1 + vipPerks(d).storage + bonuses(d, c).storage));
+/** Most troops one march can carry: the Command building plus the Field Command research. */
+export const MARCH_CAP_BASE = 1000, MARCH_CAP_PER_LEVEL = 500;
+export const marchCapacity = (d, c) => Math.floor((MARCH_CAP_BASE + MARCH_CAP_PER_LEVEL * (lvl(d, c, 'command') - 1)) * (1 + bonuses(d, c).marchCap));
 
 // ---------- helpers ----------
 const clone = (o) => JSON.parse(JSON.stringify(o ?? {}));
@@ -150,7 +153,7 @@ export function initState(data, culture, now) {
   return d;
 }
 
-const rateOf = (b, bonus) => ratePerHour(b.level) * (1 + (bonus[DEF.get(b.id)?.produces] || 0));
+const rateOf = (b, bonus) => ratePerHour(b.level) * (1 + (bonus[DEF.get(b.id)?.produces] || 0) + (bonus.prod || 0));
 
 function accrue(b, to, bonus) {
   if (!(to > b.at)) return;
@@ -247,7 +250,7 @@ export function startUpgrade(d, c, id, now) {
   const miss = lacks(d.resources[c], cost);
   if (miss.length) throw httpError(409, `not enough ${miss.join(', ')}`, { code: 'not_enough_resources', missing: miss, cost });
   spend(d.resources[c], cost);
-  d.build[c].push({ id, toLevel: b.level + 1, startedAt: now, endsAt: now + Math.round((upgradeSeconds(id, b.level) * 1000 * (1 - bonuses(d, c).build)) / TUNING.speed) });
+  d.build[c].push({ id, toLevel: b.level + 1, startedAt: now, endsAt: now + Math.round((upgradeSeconds(id, b.level) * 1000) / (TUNING.speed * (1 + bonuses(d, c).build))) });
 }
 
 export function startTraining(d, c, troopId, count, now) {
@@ -265,7 +268,7 @@ export function startTraining(d, c, troopId, count, now) {
   const start = q.length ? Math.max(now, q[q.length - 1].endsAt) : now;
   q.push({
     id: `${now}_${Math.random().toString(36).slice(2, 6)}`, troopId, count,
-    endsAt: start + Math.round((troopUnitSeconds(t) * count * 1000 * (1 - bonuses(d, c).train)) / TUNING.speed),
+    endsAt: start + Math.round((troopUnitSeconds(t) * count * 1000) / (TUNING.speed * (1 + bonuses(d, c).train))),
   });
 }
 
@@ -304,7 +307,7 @@ export function view(d, c, now) {
       upgrading: up && { toLevel: up.toLevel, startedAt: up.startedAt, endsAt: up.endsAt },
       next: b.level >= MAX_LEVEL ? null : {
         level: b.level + 1, cost: upgradeCost(b.id, b.level),
-        seconds: Math.round((upgradeSeconds(b.id, b.level) * (1 - bonus.build)) / TUNING.speed * 10) / 10,
+        seconds: Math.round(upgradeSeconds(b.id, b.level) / (TUNING.speed * (1 + bonus.build)) * 10) / 10,
         // 'queue_full' / 'upgrading' are about right now; 'hall_level' / 'max_level' need other upgrades first
         blocked: reason,
       },
@@ -314,7 +317,7 @@ export function view(d, c, now) {
     now, maxLevel: MAX_LEVEL, hallLevel: hall, slots: slotsOf(d, c), vip: vipView(d, now), storageHours: STORAGE_HOURS,
     buildings, resources: d.resources[c], storageCap: storageOf(d, c), queue: d.build[c], army: d.army,
     items: d.items || {}, shieldUntil: d.shieldUntil || 0,
-    market: market.view(d, c, now, { storage: storageOf(d, c) }),
+    market: market.view(d, c, now, { storage: storageOf(d, c) }), marchCap: marchCapacity(d, c),
     research: researchView(d, c, lvl(d, c, 'research'), TUNING.speed), embassy: embassyView(d, c), bonuses: bonus,
     // buildings by level + the troops at home (the game adds the troops that are out on marches)
     power: powerOf({ buildings, troops: d.army.troops[c] || {}, unitPower }),

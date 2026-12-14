@@ -19,7 +19,7 @@ import * as NPC from '../npcConfig.js';
 import * as live from '../live.js';
 import * as mail from '../mail.js';
 import { wallBonusOf, prepare } from '../economy.js';
-import { bonuses } from '../research.js';
+import { bonuses, asDefender } from '../research.js';
 import { buffsOf } from '../buffs.js';
 import { shielded } from '../items.js';
 import { lootable, capLoot } from '../loot.js';
@@ -318,7 +318,7 @@ export function createRally(world, { conquest } = {}) {
         const defHave = troopsOf(def), defRes = resOf(def);
         const guests = embassyOf(def.data, def.culture).troops, all = merge(defHave, guests);
         const defLayout = await defenseLayout(defenderId, all);
-        const res = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: bonuses(def.data, def.culture) });
+        const res = simulate(attLayout, defLayout, { wall: wallBonusOf(def.data, def.culture), att, def: asDefender(bonuses(def.data, def.culture)) });
         const A = applyLosses(combined, res.attackerLosses), split = splitLosses(defHave, guests, res.defenderLosses);
         const D = applyLosses(defHave, split.mine), G = applyLosses(guests, split.theirs);
         const got = {};
@@ -439,7 +439,10 @@ export function createRally(world, { conquest } = {}) {
     const host = await Castle.findOne({ where: { playerId: r.hostId } }), to = await tileOfTarget(r);
     if (!host || !to) return refundAll(r, 'gone'); // the target vanished while the rally was gathering
     if (world.route && world.route(host, to) === null) return refundAll(r, 'no_road'); // walled in by mountains: everybody gets their troops back
-    const oneWay = world.marchMs(host, to);
+    // the whole army walks at the speed of everybody's troops together (weighted average, each donor with their own research)
+    const donors = await RallyJoin.findAll({ where: { rallyId: r.id } });
+    const speed = C.armySpeed(await Promise.all(donors.filter((j) => !j.result).map(async (j) => [j.troops, await buffsOf(j.playerId)])));
+    const oneWay = world.marchMs(host, to, speed);
     const march = { from: { tileX: host.tileX, tileY: host.tileY }, to, startAt: now, arriveAt: now + oneWay, returnAt: now + 2 * oneWay };
     await r.update({ status: 'marching', report: { ...(r.report || {}), march } });
     const joins = await RallyJoin.findAll({ where: { rallyId: r.id } });

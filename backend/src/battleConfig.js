@@ -7,13 +7,18 @@ import { COUNTERS, COUNTER_BONUS } from './npcConfig.js';
 
 export { COUNTERS, COUNTER_BONUS };
 
-/** Base stats per class (level 1). armor reduces damage, ap = armor piercing (0..1). */
+/**
+ * Base stats per class (level 1). armor reduces damage, ap = armor piercing (0..1),
+ * speed = tiles per SECOND on the march (the same for every level of a class; research can add to it).
+ */
 export const BASE_STATS = {
-  spear: { hp: 60, atk: 10, armor: 6, ap: 0.2 },
-  sword: { hp: 55, atk: 13, armor: 4, ap: 0.3 },
-  cav: { hp: 70, atk: 12, armor: 3, ap: 0.1 },
-  archer: { hp: 35, atk: 14, armor: 1, ap: 0.4 },
+  spear: { hp: 60, atk: 10, armor: 6, ap: 0.2, speed: 2.0 },
+  sword: { hp: 55, atk: 13, armor: 4, ap: 0.3, speed: 2.2 },
+  cav: { hp: 70, atk: 12, armor: 3, ap: 0.1, speed: 3.5 },
+  archer: { hp: 35, atk: 14, armor: 1, ap: 0.4, speed: 2.4 },
 };
+/** Used when an army has no known troops (and for old data): the old fixed pace of 400 ms per tile. */
+export const DEFAULT_SPEED = 2.5;
 /** hp and atk are multiplied by this per troop level. */
 export const LEVEL_MULT = { 1: 1, 2: 2.2, 3: 4.5, 4: 9 };
 export const ABILITY = { spear: 1, sword: 1, cav: 1, archer: 1 };
@@ -85,10 +90,30 @@ const rawPower = (s) => Math.sqrt(effHp(s) * s.atk * (1 + 0.6 * s.ap) * s.abilit
 const STATS = new Map();
 for (const t of TROOPS.values()) {
   const b = BASE_STATS[t.cls], m = LEVEL_MULT[t.level];
-  STATS.set(t.id, { id: t.id, cls: t.cls, level: t.level, hp: Math.round(b.hp * m), atk: Math.round(b.atk * m * 100) / 100, armor: b.armor, ap: b.ap, ability: ABILITY[t.cls] });
+  STATS.set(t.id, { id: t.id, cls: t.cls, level: t.level, hp: Math.round(b.hp * m), atk: Math.round(b.atk * m * 100) / 100, armor: b.armor, ap: b.ap, speed: b.speed, ability: ABILITY[t.cls] });
 }
 const K = 10 / rawPower(STATS.get('spearman'));
 const POWER = new Map([...STATS].map(([id, s]) => [id, Math.round(rawPower(s) * K * 100) / 100]));
+
+/**
+ * March speed of an army in TILES PER SECOND: the average of the troops' speeds weighted by how many of each there are.
+ *   troops = { troopId: count }; bonus = research bonuses ({ move, cls: { cav: { speed } } }): every troop is
+ *   multiplied by (1 + move + its class's own speed bonus) before averaging.
+ * Several armies marching together (a rally) pass all their troops in one list: [[troops, bonus], ...].
+ */
+export function armySpeed(troops, bonus = {}) {
+  const groups = Array.isArray(troops) ? troops : [[troops, bonus]];
+  let sum = 0, n = 0;
+  for (const [tr, b] of groups) {
+    for (const [id, count] of Object.entries(tr || {})) {
+      const st = STATS.get(id);
+      if (!st || !(count > 0)) continue;
+      sum += count * st.speed * (1 + (b?.move || 0) + (b?.cls?.[st.cls]?.speed || 0));
+      n += count;
+    }
+  }
+  return n > 0 ? sum / n : DEFAULT_SPEED;
+}
 
 /** Stats of one troop, or null. */
 export const unitStats = (id) => STATS.get(id) || null;
@@ -193,7 +218,7 @@ export function analyze(attLayout, defLayout) {
 /** What the client needs (GET /api/game/battle-config). */
 export function publicConfig() {
   const stats = {}, power = {};
-  for (const [id, s] of STATS) { stats[id] = { cls: s.cls, level: s.level, hp: s.hp, atk: s.atk, armor: s.armor, ap: s.ap }; power[id] = POWER.get(id); }
+  for (const [id, s] of STATS) { stats[id] = { cls: s.cls, level: s.level, hp: s.hp, atk: s.atk, armor: s.armor, ap: s.ap, speed: s.speed }; power[id] = POWER.get(id); }
   return {
     stats, power, carry: CARRY, formations: FORMATIONS, slots: SLOTS, classes: TROOP_CLASSES, counters: COUNTERS,
     counterBonus: COUNTER_BONUS, formationBonus: FORMATION_BONUS, maxTicks: MAX_TICKS,

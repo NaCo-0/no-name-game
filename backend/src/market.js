@@ -17,6 +17,11 @@
  */
 import { httpError } from './httpError.js';
 import { giveItems, takeItem } from './items.js';
+import { bonuses } from './research.js';
+
+/** Market terms of a player: market level, fee reduction and trade capacity bonus (both from research). A plain number means level N without research. */
+const T = (t) => (typeof t === 'number' ? { lvl: t, fee: 0, cap: 0 } : t);
+export const terms = (d, c) => { const b = bonuses(d, c); return { lvl: marketLevel(d, c), fee: b.fee, cap: b.tradeCap }; };
 
 export const HOUR = 3600 * 1000;
 export const DAY = 24 * HOUR;
@@ -31,13 +36,14 @@ export const MARKET = {
   maxSellPressure: 0.9,           // you can not sell below 40% of the price (e^-0.9)
   maxBuyPressure: 0.5,            // you can not buy above 165% of the price (e^0.5)
   minTrade: 100,                  // units
-  sellFactor: (lvl) => 0.75 + 0.01 * (lvl - 1), // the market pays this share of the middle price (level 15: 89%)
-  buyFactor: (lvl) => 1.25 - 0.01 * (lvl - 1),  // the market asks this much of the middle price (level 15: 111%)
-  dailyCoinIntake: (lvl) => 2000 + 400 * (lvl - 1), // most coins the NPC market pays one player per UTC day (keeps coin inflation in check)
+  // All of these take the player's market terms (see terms()) or just a market level. Research: Market Bargaining (fee) narrows the spread, Great Caravans (cap) widens limits.
+  sellFactor: (t) => Math.min(0.93, 0.75 + 0.01 * (T(t).lvl - 1) + T(t).fee / 2), // the market pays this share of the middle price (level 15: 89%)
+  buyFactor: (t) => Math.max(1.05, 1.25 - 0.01 * (T(t).lvl - 1) - T(t).fee / 2),  // the market asks this much of the middle price (level 15: 111%)
+  dailyCoinIntake: (t) => Math.round((2000 + 400 * (T(t).lvl - 1)) * (1 + T(t).cap)), // most coins the NPC market pays one player per UTC day (keeps coin inflation in check)
   slotHours: Number(process.env.MARKET_SLOT_HOURS) > 0 ? Number(process.env.MARKET_SLOT_HOURS) : 6, // events + merchant refresh
   extraOfferLevels: [5, 10],      // the merchant brings 3 offers, +1 at market level 5, +1 at level 10
   allyTax: 0.25,                  // share of every alliance transfer that is destroyed
-  allyDailyValue: (lvl) => 1200 + 250 * (lvl - 1), // coin-value a player may SEND per UTC day (1000 wood = 80)
+  allyDailyValue: (t) => Math.round((1200 + 250 * (T(t).lvl - 1)) * (1 + T(t).cap)), // coin-value a player may SEND per UTC day (1000 wood = 80)
   allyReceiveFactor: 2,           // may RECEIVE this many times the send cap per day
   allyMinAmount: 500,
   allyMinMemberMs: (Number(process.env.MARKET_ALLY_MIN_HOURS ?? 12)) * HOUR, // both must have been in the alliance this long
@@ -46,7 +52,7 @@ export const MARKET = {
 
 /** Items the NPC market also buys and sells for coins (fixed prices, from the list prices below). Shields are sell-only (they are meant to come from diamonds / rewards). */
 export const SELL_ONLY_ITEMS = new Set(['shield_1', 'shield_2', 'shield_3']);
-export const itemSellFactor = (lvl) => 0.5 + 0.01 * (lvl - 1); // always below the cheapest merchant price (0.70), so merchant -> market is never a profit
+export const itemSellFactor = (t) => Math.min(0.69, 0.5 + 0.01 * (T(t).lvl - 1) + T(t).fee / 2); // always below the cheapest merchant price (0.70), so merchant -> market is never a profit
 
 /** Items the merchant sells for coins: list price (coins) used to show the discount. */
 const ITEM_LIST = { shield_1: 120, shield_2: 400, shield_3: 1100, boots_1: 90, boots_2: 200, tp_province: 900, tp_world: 2600 };
@@ -119,7 +125,7 @@ export function state(d, c, now) {
 }
 
 // ---------- prices ----------
-const liquidity = (res, lvl) => MARKET.liquidity[res] * (1 + MARKET.liquidityPerLevel * (lvl - 1));
+const liquidity = (res, t) => MARKET.liquidity[res] * (1 + MARKET.liquidityPerLevel * (T(t).lvl - 1)) * (1 + T(t).cap);
 /** Average of e^-p while p moves from p0 to p1 (the price multiplier along a trade). */
 const avgExp = (p0, p1) => (Math.abs(p1 - p0) < 1e-9 ? Math.exp(-p0) : (Math.exp(-p0) - Math.exp(-p1)) / (p1 - p0));
 
@@ -177,14 +183,14 @@ export function plan(d, c, body, now, ctx) {
   if (!RES.includes(res)) throw bad('unknown resource', 'bad_resource');
   if (mode === 'swap' && (!RES.includes(to) || to === res)) throw bad('choose two different resources', 'bad_resource');
   if (!Number.isInteger(amount) || amount < MARKET.minTrade || amount > 1e9) throw bad(`the minimum trade is ${MARKET.minTrade}`, 'bad_amount');
-  const m = state(d, c, now), lvl = marketLevel(d, c), have = resOf(d, c);
+  const m = state(d, c, now), lvl = terms(d, c), have = resOf(d, c);
   const room = (r) => Math.max(0, (ctx?.storage ?? Infinity) - (have[r] || 0));
 
   if (mode === 'sell') {
     if ((have[res] || 0) < amount) throw bad(`not enough ${res}`, 'not_enough_resources', 409, { missing: [res] });
     const q = sellQuote(m, res, amount, lvl, now);
     const left = MARKET.dailyCoinIntake(lvl) - m.day.earned;
-    if (q.coins > left) throw bad(`the market pays at most ${Math.max(0, left)} more coins today (market level ${lvl}); come back after 00:00 UTC or upgrade the Market`, 'daily_limit', 409, { left: Math.max(0, left) });
+    if (q.coins > left) throw bad(`the market pays at most ${Math.max(0, left)} more coins today (market level ${lvl.lvl}); come back after 00:00 UTC or upgrade the Market`, 'daily_limit', 409, { left: Math.max(0, left) });
     if (q.coins < 1) throw bad('that is worth less than 1 coin', 'bad_amount');
     return { mode, res, give: { [res]: amount }, get: { coin: q.coins }, coins: q.coins, steps: { spend: { [res]: amount }, gain: { coin: q.coins }, press: { [res]: q.p1 }, earned: q.coins } };
   }
@@ -223,7 +229,7 @@ export function itemPlan(d, c, body, now) {
   if (!['sell', 'buy'].includes(mode)) throw bad('mode must be sell or buy', 'bad_mode');
   if (!Object.hasOwn(ITEM_LIST, item)) throw bad('the market does not trade that item', 'bad_item');
   if (!Number.isInteger(count) || count < 1 || count > 99) throw bad('count must be 1 to 99', 'bad_amount');
-  const m = state(d, c, now), lvl = marketLevel(d, c), have = resOf(d, c), list = ITEM_LIST[item];
+  const m = state(d, c, now), lvl = terms(d, c), have = resOf(d, c), list = ITEM_LIST[item];
   if (mode === 'sell') {
     if ((d.items?.[item] || 0) < count) throw bad('you do not have that many', 'not_enough_items', 409);
     const coins = Math.floor(list * itemSellFactor(lvl)) * count, left = MARKET.dailyCoinIntake(lvl) - m.day.earned;
@@ -255,7 +261,7 @@ export function offersOfSlot(slot, level) {
   const packs = [];
   for (const res of RES) for (const tier of [2, 3]) {
     const units = PACK[tier], list = Math.round(units * unitValue(res, ev) * 1.2);
-    const price = Math.max(1, Math.round(units * unitValue(res, ev) * (0.92 + rand() * 0.05)));
+    const price = Math.max(1, Math.round(units * unitValue(res, ev) * (0.95 + rand() * 0.05)));
     packs.push({ id: `pack_${res}_${tier}`, kind: 'pack', title: `${units / 1000}K ${RES_NAME[res]}`, cost: { coin: price }, reward: { items: { [`${res}_${tier}`]: 1 } }, listPrice: list, stock: 1 });
   }
   const items = Object.keys(ITEM_LIST).map((it) => {
@@ -299,16 +305,18 @@ export function buyOffer(d, c, offerId, now) {
 }
 
 // ---------- alliance trade rules (the database part is in social/trade.js) ----------
-export const allyCap = (lvl) => MARKET.allyDailyValue(lvl);
+export const allyCap = (d, c) => MARKET.allyDailyValue(terms(d, c));
 export const allyValue = (res, amount) => Math.ceil(amount * MARKET.basePrice[res]); // neutral value (no event), so events can not be used to dodge the cap
-export const allyTax = (amount) => Math.floor(amount * MARKET.allyTax);
+/** Share destroyed in an alliance transfer: 25%, lowered by Market Bargaining (never below 10%). */
+export const allyTaxRate = (d, c) => Math.max(0.10, MARKET.allyTax - bonuses(d, c).fee);
+export const allyTax = (amount, rate = MARKET.allyTax) => Math.floor(amount * rate);
 export function logEntry(m, entry) {
   m.log = [entry, ...m.log].slice(0, MARKET.logSize);
 }
 
 // ---------- what the client gets ----------
 export function view(d, c, now, ctx) {
-  const m = state(d, c, now), lvl = marketLevel(d, c), ev = eventAt(now), slot = slotOf(now);
+  const m = state(d, c, now), lvl = terms(d, c), ev = eventAt(now), slot = slotOf(now);
   const prices = {};
   for (const r of RES) {
     const p = priceOf(m, r, lvl, now);
@@ -319,15 +327,15 @@ export function view(d, c, now, ctx) {
     };
   }
   const bought = m.trader.slot === slot ? m.trader.bought : {};
-  const cap = allyCap(lvl);
+  const cap = allyCap(d, c);
   return {
-    level: lvl, slotHours: MARKET.slotHours, minTrade: MARKET.minTrade, storage: ctx?.storage ?? null,
+    level: lvl.lvl, slotHours: MARKET.slotHours, minTrade: MARKET.minTrade, storage: ctx?.storage ?? null,
     sellFactor: MARKET.sellFactor(lvl), buyFactor: MARKET.buyFactor(lvl),
     event: { id: ev.id, name: ev.name, desc: ev.desc, mult: ev.mult, endsAt: slotEnd(slot) },
     prices,
     items: Object.entries(ITEM_LIST).map(([id, list]) => ({ id, name: ITEM_NAMES[id], list, have: d.items?.[id] || 0, sell: Math.floor(list * itemSellFactor(lvl)), buy: SELL_ONLY_ITEMS.has(id) ? null : Math.ceil(list * MARKET.buyFactor(lvl)) })),
     intake: { cap: MARKET.dailyCoinIntake(lvl), earned: m.day.earned, resetsAt: (Math.floor(now / DAY) + 1) * DAY },
-    merchant: { slot, endsAt: slotEnd(slot), offers: offersOfSlot(slot, lvl).map((o) => ({ ...o, bought: bought[o.id] || 0 })), itemNames: ITEM_NAMES },
-    ally: { unitValue: MARKET.basePrice, tax: MARKET.allyTax, minAmount: MARKET.allyMinAmount, cap, sent: m.ally.sent, recvCap: cap * MARKET.allyReceiveFactor, recv: m.ally.recv, resetsAt: (Math.floor(now / DAY) + 1) * DAY, log: m.log },
+    merchant: { slot, endsAt: slotEnd(slot), offers: offersOfSlot(slot, lvl.lvl).map((o) => ({ ...o, bought: bought[o.id] || 0 })), itemNames: ITEM_NAMES },
+    ally: { unitValue: MARKET.basePrice, tax: allyTaxRate(d, c), minAmount: MARKET.allyMinAmount, cap, sent: m.ally.sent, recvCap: cap * MARKET.allyReceiveFactor, recv: m.ally.recv, resetsAt: (Math.floor(now / DAY) + 1) * DAY, log: m.log },
   };
 }

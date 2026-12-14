@@ -3,6 +3,7 @@
  * Layout = { formation, slots: { S1: {troopId: n}, S2, S3, S4 } }, up to two troop types (classes) per slot.
  * `fight(attacker, defender)` keeps the old result shape for world.js (camps).
  */
+import { classBonus } from './research.js';
 import { TROOPS } from './troops.js';
 import { httpError } from './httpError.js';
 import * as C from './battleConfig.js';
@@ -163,7 +164,7 @@ const count = (gs) => gs.reduce((a, g) => a + alive(g), 0);
 const broken = (side) => side.frontSent && !side.groups.some((g) => g.slot === 'S1' && g.pool > 1e-9);
 
 /** Damage `from` deals to each group of `to` this tick. */
-function damageOf(from, to, bonus, toBroken) {
+function damageOf(from, to, bonus, toBroken, fb = {}, tb = {}) {
   const targets = to.groups;
   const dmg = targets.map(() => 0);
   const slotPool = {};
@@ -173,7 +174,7 @@ function damageOf(from, to, bonus, toBroken) {
     const a = alive(g);
     if (!a) continue;
     const gm = C.groupMods(g.slot, g.st.cls, from.formation);
-    const base = a * g.st.atk * C.DAMAGE_SCALE * bonus * gm.atk;
+    const base = a * g.st.atk * C.DAMAGE_SCALE * bonus * gm.atk * (1 + classBonus(fb, g.st.cls, 'atk')); // research: attack of all troops + of this class
     const row = C.TARGETING[g.slot];
     const eff = (s) => (1 - spread) * row[s] + spread * 0.25;
     const W = Object.keys(slotPool).reduce((x, s) => x + eff(s), 0);
@@ -187,7 +188,9 @@ function damageOf(from, to, bonus, toBroken) {
       if (C.COUNTERS[t.st.cls] === g.st.cls) mult -= C.COUNTER_BONUS;
       const red = (t.st.armor / (t.st.armor + C.ARMOR_K)) * (1 - g.st.ap);
       const take = C.groupMods(t.slot, t.st.cls, to.formation).take * (toBroken ? C.FRONT_BREAK_TAKEN : 1);
-      dmg[i] += base * w * share * mult * (1 - red) * take;
+      // research of the one who is hit: armor and health of all troops + of this class
+      const guard = (1 - Math.min(0.8, classBonus(tb, t.st.cls, 'def'))) / (1 + classBonus(tb, t.st.cls, 'hp'));
+      dmg[i] += base * w * share * mult * (1 - red) * take * guard;
     });
   }
   return dmg;
@@ -212,8 +215,6 @@ export function simulate(attLayout, defLayout, { wall = 0, att = {}, def = {} } 
   const A = buildSide(attLayout), D = buildSide(defLayout);
   const beats = (x, y) => (C.FORMATIONS[x]?.beats.includes(y) ? 1 + C.FORMATION_BONUS : 1);
   const ba = beats(A.formation, D.formation), bd = beats(D.formation, A.formation);
-  // research: attack raises damage dealt; armor and health lower damage taken
-  const hit = (x, y) => (1 + (x.atk || 0)) * (1 - (y.def || 0)) / (1 + (y.hp || 0));
   const might = (x) => Math.sqrt((1 + (x.atk || 0)) * (1 + (x.hp || 0)) / (1 - (x.def || 0)));
   const log = [], events = [];
   let ticks = 0, aBroke = false, dBroke = false;
@@ -222,7 +223,7 @@ export function simulate(attLayout, defLayout, { wall = 0, att = {}, def = {} } 
     const ab = broken(A), db = broken(D);
     if (ab && !aBroke) { aBroke = true; events.push({ tick: ticks, side: 'att', type: 'front_broken' }); }
     if (db && !dBroke) { dBroke = true; events.push({ tick: ticks, side: 'def', type: 'front_broken' }); }
-    const toD = damageOf(A, D, ba * (1 - wall) * hit(att, def), db), toA = damageOf(D, A, bd * hit(def, att), ab); // simultaneous
+    const toD = damageOf(A, D, ba * (1 - wall), db, att, def), toA = damageOf(D, A, bd, ab, def, att); // simultaneous
     D.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toD[i]); });
     A.groups.forEach((g, i) => { g.pool = Math.max(0, g.pool - toA[i]); });
     log.push({ tick: ticks, attackerAlive: count(A.groups), defenderAlive: count(D.groups) });

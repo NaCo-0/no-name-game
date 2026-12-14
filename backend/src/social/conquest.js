@@ -27,6 +27,7 @@ import { addKills } from './stats.js';
 import { loadRow, troopsOf, withState, writeRow, staleCheck, addTroops } from './saves.js';
 import { CULTURE_TO_CIV } from '../constants.js';
 import * as live from '../live.js';
+import { buffsOf } from '../buffs.js';
 import { httpError } from '../httpError.js';
 import { membershipOf, notify } from './alliance.js';
 import { serverStart, serverNow, DAY_MS, HOUR_MS } from './clock.js';
@@ -240,13 +241,14 @@ export function createConquest(world, { spawner }) {
   const garrisonRows = (provinceId) => TowerTroops.findAll({ where: { provinceId }, order: [['id', 'ASC']] });
   const totalOf = (rows) => rows.reduce((t, r) => addTroops(t, r.troops), {});
   const tileOf = (provinceId) => { const i = load().byId.get(provinceId); return i && i.capital ? { tileX: i.capital.tileX, tileY: i.capital.tileY } : null; };
-  async function walkMs(playerId, provinceId) {
+  /** How long the troops walk home: the speed of THIS army (weighted average of its troops + the owner's research). */
+  async function walkMs(playerId, provinceId, troops) {
     const castle = await Castle.findOne({ where: { playerId } }), to = tileOf(provinceId);
-    return castle && to && world.marchMs ? world.marchMs(castle, to) : 5000;
+    return castle && to && world.marchMs ? world.marchMs(castle, to, C.armySpeed(troops, await buffsOf(playerId))) : 5000;
   }
   async function sendHome(playerId, provinceId, troops, why, now = Date.now()) {
     if (sumT(troops) <= 0) return;
-    await TroopReturn.create({ playerId, troops, returnAt: now + (await walkMs(playerId, provinceId)), why });
+    await TroopReturn.create({ playerId, troops, returnAt: now + (await walkMs(playerId, provinceId, troops)), why });
   }
   async function savedTower(provinceId) {
     const m = await Meta.findByPk(towerKey(provinceId));
@@ -504,7 +506,7 @@ export function createConquest(world, { spawner }) {
     const provinceId = Math.floor(Number(body.provinceId));
     const row = await TowerTroops.findOne({ where: { provinceId, playerId: player.id } });
     if (!row) throw err(404, 'not_in_tower', 'you have no troops in this tower');
-    const ms = await walkMs(player.id, provinceId);
+    const ms = await walkMs(player.id, provinceId, row.troops);
     await releaseRows([row], 'withdrawn');
     return { ok: true, returnsInMs: ms };
   });
