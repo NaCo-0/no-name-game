@@ -47,25 +47,38 @@ export function createKingdomUI({ React, Icon, troopName, fmt, fmtTime, socialAp
       const list = research.techs.filter((t) => t.branch === branch);
       if (list.some((t) => t.tier === undefined)) return e('p', { className: 'sheet-desc' }, 'Restart the game server to load the research tree.');
       const byId = Object.fromEntries(list.map((t) => [t.id, t]));
-      const ROW = 112, BOX = 70, height = (Math.max(...list.map((t) => t.tier)) + 1) * ROW;
+      // Columns are laid out per row so boxes never overlap: 3 per row -> thirds, 2 -> halves, 1 -> centered.
+      const rowCount = {};
+      list.forEach((t) => { rowCount[t.tier] = (rowCount[t.tier] || 0) + 1; });
+      const slot = (t) => {
+        const n = rowCount[t.tier];
+        if (n >= 3) return { cx: t.col < 0.35 ? 100 / 6 : t.col > 0.65 ? 500 / 6 : 50, w: 100 / 3 - 2 };
+        if (n === 2) return { cx: t.col < 0.5 ? 25 : 75, w: 46 };
+        return { cx: 50, w: 46 };
+      };
+      const ROW = 104, BOX = 78, height = (Math.max(...list.map((t) => t.tier)) + 1) * ROW - (ROW - BOX);
       const lines = list.flatMap((t) => t.requires.map((r) => {
-        const from = byId[r.id], x1 = from.col * 100, y1 = from.tier * ROW + BOX, x2 = t.col * 100, y2 = t.tier * ROW, mid = y2 - (ROW - BOX) / 2;
+        const from = byId[r.id], x1 = slot(from).cx, y1 = from.tier * ROW + BOX, x2 = slot(t).cx, y2 = t.tier * ROW, mid = y2 - (ROW - BOX) / 2;
         return e('path', { key: r.id + t.id, d: `M${x1} ${y1} V${mid} H${x2} V${y2}`, fill: 'none', strokeWidth: r.met ? 3 : 2,
           stroke: r.met ? '#e7b94a' : '#6b625a', strokeDasharray: r.met ? undefined : '5 4', vectorEffect: 'non-scaling-stroke' });
       }));
       return e('div', { style: { position: 'relative', height, margin: '10px 0', flex: '0 0 auto' } },
         e('svg', { viewBox: `0 0 100 ${height}`, preserveAspectRatio: 'none', style: { position: 'absolute', inset: 0, width: '100%', height } }, lines),
-        list.map((t) => e('button', {
-          key: t.id, onClick: () => setPicked(t.id),
-          style: {
-            position: 'absolute', top: t.tier * ROW, left: `calc(${t.col * 100}% - 22%)`, width: '44%', height: BOX, borderRadius: 12, cursor: 'pointer',
-            color: '#f4efe0', background: t.level ? '#3b2f1c' : '#24201c', opacity: t.locked || (t.next && t.next.blocked === 'center_level') ? 0.55 : 1,
-            border: '2px solid ' + (picked === t.id ? '#fff' : cur && cur.id === t.id ? '#6fd37a' : t.level ? '#e7b94a' : '#6b625a'),
+        list.map((t) => {
+          const { cx, w } = slot(t), blocked = t.locked || (t.next && t.next.blocked === 'center_level');
+          return e('button', {
+            key: t.id, onClick: () => setPicked(t.id),
+            style: {
+              position: 'absolute', top: t.tier * ROW, left: `${cx - w / 2}%`, width: `${w}%`, height: BOX, borderRadius: 12, cursor: 'pointer', padding: '6px 6px', boxSizing: 'border-box', overflow: 'hidden',
+              display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', gap: 3, lineHeight: 1.15,
+              color: '#f4efe0', background: t.level ? '#3b2f1c' : '#24201c', opacity: blocked ? 0.6 : 1,
+              border: (blocked && !t.level && picked !== t.id ? '2px dashed ' : '2px solid ') + (picked === t.id ? '#fff' : cur && cur.id === t.id ? '#6fd37a' : t.level ? '#e7b94a' : '#6b625a'),
+            },
           },
-        },
-          e('b', { style: { display: 'block', fontSize: 13 } }, (t.locked || (t.next && t.next.blocked === 'center_level') ? '🔒 ' : '') + t.name),
-          e('span', { style: { fontSize: 12, opacity: .8 } }, cur && cur.id === t.id ? fmtTime((cur.endsAt - serverNow()) / 1000) : t.level + ' / ' + t.max),
-          e('span', { style: { display: 'block', fontSize: 10, opacity: .55 } }, 'Layer ' + t.layer + ' · Center ' + t.centerNeeded))));
+            e('b', { style: { fontSize: 11.5, wordBreak: 'break-word' } }, t.name),
+            e('span', { style: { fontSize: 12, fontWeight: 600 } }, cur && cur.id === t.id ? fmtTime((cur.endsAt - serverNow()) / 1000) : t.level + ' / ' + t.max),
+            e('span', { style: { fontSize: 9.5, opacity: .6 } }, 'Lv ' + t.centerNeeded));
+        }));
     }
 
     function detail() {
