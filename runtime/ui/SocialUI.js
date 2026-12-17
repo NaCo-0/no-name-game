@@ -10,7 +10,7 @@
  * ctx (from game.html): { serverNow(), troops: {id:n}, power: {id:unitPower}, call(name, body) -> server answer
  *   (saves first, sends baseVersion, adopts the new troops), toast(msg), onError(err), refreshKey }
  */
-export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
+export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avatarOf }) {
   const { useState, useEffect, useCallback, useMemo, useRef } = React;
   const h = React.createElement;
   const num = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
@@ -151,11 +151,12 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api }) {
     const [scope, setScope] = useState('players'), [by, setBy] = useState('power'), [d, setD] = useState(null);
     useEffect(() => { let on = true; setD(null); api.getRankings(scope, by).then((r) => { if (on) setD(r); }).catch((e) => ctx.onError(e)); return () => { on = false; }; }, [scope, by]);
     const seg = (val, cur, set, label) => h('button', { key: val, type: 'button', className: 'so-seg' + (cur === val ? ' on' : ''), onClick: () => set(val) }, label);
-    const row = (r) => h('div', { key: r.id, className: 'so-rk' + (r.you ? ' you' : '') },
-      h('b', { className: 'so-rk-n' }, '#' + r.rank),
+    const row = (r) => h('div', { key: r.id, className: 'so-rk' + (r.you ? ' you' : '') + (r.rank <= 3 ? ' top' + r.rank : '') },
+      r.rank <= 3 ? h('b', { className: 'so-rk-n medal' }, h('img', { src: './ui/rank_' + r.rank + '.png', alt: '#' + r.rank, draggable: false })) : h('b', { className: 'so-rk-n' }, '#' + r.rank),
+      scope === 'players' && avatarOf ? (() => { const av = avatarOf(r.avatar, r.culture); return h('span', { className: 'so-rk-av' + (av.photo ? ' pic' : '') }, h('img', { src: av.src, alt: '', draggable: false, loading: 'lazy' })); })() : null,
       h('span', { className: 'so-rk-name' }, scope === 'alliances' ? '[' + r.tag + '] ' + r.name : r.name, h('small', null, scope === 'alliances' ? r.members + (r.members === 1 ? ' member' : ' members') : (r.tag ? '[' + r.tag + ']' : 'no alliance'))),
       h('span', { className: 'so-rk-v' }, fmtN(r.value), h('small', null, by === 'power' ? 'power' : 'kills')));
-    return h(Sheet, { title: 'Rankings', sub: scope === 'players' ? 'Players' : 'Alliances', icon: I('trophy'), onBack, onClose },
+    return h(Sheet, { title: 'Rankings', sub: scope === 'players' ? 'Players' : 'Alliances', icon: h('img', { className: 'so-rk-trophy', src: './ui/rank_trophy.png', alt: '', draggable: false }), onBack, onClose },
       h('div', { className: 'so-segs' }, seg('players', scope, setScope, 'Players'), seg('alliances', scope, setScope, 'Alliances')),
       h('div', { className: 'so-segs' }, seg('power', by, setBy, 'Power'), seg('kills', by, setBy, 'Kills')),
       !d ? h('p', { className: 'so1-sub' }, 'Loading...')
@@ -1119,6 +1120,14 @@ const SOCIAL_CSS = `
 .so-rk { display: flex; align-items: center; gap: 10px; padding: 9px 10px; margin-bottom: 6px; border-radius: 10px; background: rgba(0,0,0,.22); border: 1px solid rgba(255,255,255,.08); }
 .so-rk.you { border-color: var(--highlight-color); background: color-mix(in srgb, var(--highlight-color) 14%, transparent); }
 .so-rk-n { flex: none; min-width: 38px; }
+.so-rk-n.medal { min-width: 44px; display: flex; align-items: center; justify-content: center; }
+.so-rk-n.medal img { height: 40px; width: auto; display: block; filter: drop-shadow(0 2px 2px rgba(0,0,0,.5)); }
+.icon-wrap .so-rk-trophy { width: 82%; height: 82%; object-fit: contain; display: block; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+.so-rk-av { flex: none; width: 42px; height: 42px; border-radius: 50%; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--accent-color); border: 2px solid var(--highlight-color); box-shadow: 0 2px 6px rgba(0,0,0,.45); }
+.so-rk-av img { width: 100%; height: 100%; object-fit: contain; padding: 5px; display: block; }
+.so-rk-av.pic img { object-fit: cover; padding: 0; }
+.so-rk.top1 .so-rk-n { color: #f0c95a; } .so-rk.top2 .so-rk-n { color: #d5d9de; } .so-rk.top3 .so-rk-n { color: #d9955a; }
+.so-rk.top1 .so-rk-av { border-color: #f0c95a; } .so-rk.top2 .so-rk-av { border-color: #d5d9de; } .so-rk.top3 .so-rk-av { border-color: #d9955a; }
 .so-rk-name { flex: 1; min-width: 0; display: flex; flex-direction: column; font-weight: 700; overflow: hidden; text-overflow: ellipsis; }
 .so-rk-name small, .so-rk-v small { opacity: .7; font-weight: 600; font-size: 11px; }
 .so-rk-v { flex: none; text-align: right; font-weight: 800; display: flex; flex-direction: column; }

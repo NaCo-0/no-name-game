@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no">
 <title>Kingdoms: Realm & World</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@600;700&family=Vazirmatn:wght@400;500;600;700&family=Amiri:wght@700&family=Bitter:wght@700&display=swap" rel="stylesheet">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<!-- Fonts load WITHOUT blocking the first paint (a slow / blocked fonts.googleapis.com used to hold the whole page);
+     the system font shows until they arrive. React is served from our own folder (public/vendor), not a CDN. -->
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=Noto+Serif+JP:wght@600;700&family=Vazirmatn:wght@400;500;600;700&family=Amiri:wght@700&family=Bitter:wght@700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+<script src="/vendor/react.production.min.js"></script>
+<script src="/vendor/react-dom.production.min.js"></script>
 <script src="./kingdom_art/kingdom_data.js"></script>
 <style>
   :root { --canvas: #05070a; color-scheme: dark; }
@@ -1610,7 +1612,7 @@ const BattleUI = createBattleUI({ React, Icon, troopName });
 injectBattleCss();
 const MailUI = createMailUI({ React, Icon, BattleUI, mailApi: battleApi });
 injectMailCss();
-const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi });
+const SocialUI = createSocialUI({ React, Icon, troopName, fmt, fmtTime, api: socialApi, avatarOf: (v, culture) => avatarInfo(v, NAV_ICON_SET[culture] || "persia") });
 injectSocialCss();
 const InventorySheet = createInventory({ React, Icon, fmtTime });
 const VipSheet = createVip({ React, Icon, fmtTime });
@@ -3464,7 +3466,7 @@ function App({ account, onLogout, onAuthLost }) {
       viewMode === "city" &&
         e("div", { className: "city-container", ref: scrollerRef, onScroll: () => setHintVisible(false) },
           e("div", { className: "city-inner", style: { "--u": (mapH / 100) + "px", height: mapH + "px" } },
-            e("img", { src: `./kingdom_art/${culture}.jpg`, alt: theme.kingdomName, draggable: false }),
+            e("img", { src: `./kingdom_art/${culture}.webp`, alt: theme.kingdomName, draggable: false, decoding: "async" }),
             buildings.map((b) => e(Hotspot, {
               key: culture + "-" + b.id, b, theme,
               showCollect: !!b.produces && (b.stored || 0) >= 1,

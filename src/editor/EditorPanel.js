@@ -147,7 +147,7 @@ export class EditorPanel {
 
     const formatSelect = document.createElement('select');
     formatSelect.className = 'editor-select';
-    for (const [v, label] of [['webp', 'Terrain format: WebP (smaller)'], ['png', 'Terrain format: PNG (lossless)']]) {
+    for (const [v, label] of [['webp', 'Terrain format: WebP (smaller)'], ['png', 'Terrain format: PNG (lossless, ~50x bigger - not for phones)']]) {
       const o = document.createElement('option');
       o.value = v;
       o.textContent = label;

@@ -16,6 +16,7 @@ import Phaser from 'phaser';
 import { CIVILIZATIONS, civById } from './civilizations.js';
 import { DOME_KEY, DOME_FILE, addDome } from './ShieldDome.js';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
+import { addPlate } from './LabelPlate.js';
 
 /** Castle width on screen at zoom 1, in pixels (a mountain is ~730px wide). */
 export const CASTLE_DISPLAY_WIDTH = 170;
@@ -253,15 +254,10 @@ export class CastleLayer {
     const w = text.width + padX * 2;
     const h = text.height + padY * 2;
 
-    const plate = scene.add.graphics();
-    plate.fillStyle(0x10131a, 0.78);
-    plate.fillRoundedRect(-w / 2, -h, w, h, 10);
-    plate.fillStyle(civ.color, 1);
-    plate.fillRoundedRect(-w / 2, -h, w, 7, { tl: 10, tr: 10, bl: 0, br: 0 });
-    if (c.isPlayer) {
-      plate.lineStyle(3, 0xffd34d, 1);
-      plate.strokeRoundedRect(-w / 2, -h, w, h, 10);
-    }
+    const plate = addPlate(scene, {
+      w, h, radius: 10, fill: 0x10131a, fillAlpha: 0.78, stripe: civ.color, stripeH: 7,
+      ...(c.isPlayer ? { border: 0xffd34d, borderWidth: 3 } : {}),
+    });
     text.setPosition(0, -padY);
     if (c.isPlayer) text.setColor('#ffe28a');
 

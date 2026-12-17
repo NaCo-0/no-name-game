@@ -27,10 +27,14 @@ import Phaser from 'phaser';
  *  so the MULTIPLY blend mode is switched once per frame instead of once per object. */
 export const SHADOW_DEPTH = 1;
 import { getCastShadow, DEFAULT_LIGHT } from './CastShadow.js';
+const IS_PHONE = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
 /** Below this zoom, shadows are skipped (invisible at that size anyway). */
 const SHADOW_MIN_ZOOM = 0.12;
-/** Terrain tiles kept (hidden) after they leave the screen. */
-const RETAIN_TILES = 10;
+/**
+ * Terrain tiles kept (hidden) after they leave the screen. Each 1024x1024 tile is 4 MB of GPU memory whatever its file
+ * size, so a phone keeps far fewer (a browser tab that uses too much GPU memory is simply killed on iOS / low-end Android).
+ */
+const RETAIN_TILES = IS_PHONE ? 4 : 10;
 /**
  * Neighbouring terrain tiles overlap on every side (world px = at least this, and 3 texels of the level).
  * Without it, at fractional zoom / high-DPI the GPU leaves a hairline gap between two tiles.
@@ -44,7 +48,7 @@ const LOD_HYSTERESIS = 0.08;
  */
 export const OBJECT_GROUP_SCALE = { trees: 0.65 };
 /** Drawn objects smaller than this on screen are skipped: phones need more skipping than desktops. */
-const MIN_OBJECT_PX = (typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(pointer: coarse)').matches) ? 6 : 3;
+const MIN_OBJECT_PX = IS_PHONE ? 6 : 3;
 
 export class BakedMap {
   /**

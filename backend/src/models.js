@@ -1,6 +1,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Sequelize, DataTypes } from 'sequelize';
+import { Sequelize, DataTypes, Transaction } from 'sequelize';
 import { config } from './config.js';
 
 export const CULTURES = ['persian', 'mongol', 'arabian', 'japanese', 'roman', 'viking'];
@@ -8,7 +8,17 @@ export const ROLES = ['viewer', 'moderator', 'superadmin'];
 
 if (config.dbStorage !== ':memory:') fs.mkdirSync(path.dirname(config.dbStorage), { recursive: true });
 
-export const sequelize = new Sequelize({ dialect: 'sqlite', storage: config.dbStorage, logging: false });
+// SQLite allows ONE writer at a time, and Sequelize gives every transaction its own connection. Two "deferred"
+// transactions that both READ and then WRITE (e.g. two saves, or a save + the world ticker) deadlock, and SQLite answers
+// SQLITE_BUSY at once (500 for the player). So:
+//   - transactions start with BEGIN IMMEDIATE: they take the write lock up front, a second one waits for its turn;
+//   - a query that still meets a busy database (BEGIN included) is tried again a moment later (it was not executed).
+// See also WAL in initDb().
+export const sequelize = new Sequelize({
+  dialect: 'sqlite', storage: config.dbStorage, logging: false,
+  transactionType: Transaction.TYPES.IMMEDIATE,
+  retry: { match: [/SQLITE_BUSY/], max: 10, backoffBase: 30, backoffExponent: 1.4 },
+});
 
 export const Territory = sequelize.define('Territory', {
   culture: { type: DataTypes.STRING, allowNull: false, unique: true },
@@ -165,7 +175,11 @@ async function migrateOld() {
 }
 
 export async function initDb() {
-  if (config.dbStorage !== ':memory:') await migrateOld();
+  if (config.dbStorage !== ':memory:') {
+    // WAL: readers no longer block the writer (and the other way round); stored in the file, so set once is enough.
+    await sequelize.query('PRAGMA journal_mode=WAL');
+    await migrateOld();
+  }
   await sequelize.sync();
   for (const t of DEFAULT_TERRITORIES) await Territory.findOrCreate({ where: { culture: t.culture }, defaults: t });
 }

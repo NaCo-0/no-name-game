@@ -8,3 +8,4 @@ admin-panel/node_modules/
 admin-panel/dist/
 backend/.env
 .game-data/
+.terrain-png-backup/

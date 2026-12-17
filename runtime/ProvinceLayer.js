@@ -22,10 +22,27 @@ const CENTER_CIV = { id: 'center', name: 'Centre', color: 0xe0b341 };
 const civOf = (p) => (p.civId === 'center' ? CENTER_CIV : CIVILIZATIONS[p.civIndex]);
 import { DOME_KEY, DOME_FILE, addDome } from './ShieldDome.js';
 import { buildProvinces, blockCapitalFootprints, NO_PROVINCE } from './ProvinceMap.js';
+import { addPlate } from './LabelPlate.js';
 
 const DEPTH_BASE = 1000; // same as CastleLayer / the exporter
 const OUTLINE_DEPTH = 2; // above terrain (0) and shadows (1), below every object (>= 1000)
 const LABEL_DEPTH = 99000; // under castle name plates (100000)
+/**
+ * Outlines are Phaser Graphics, and Phaser re-tessellates EVERY point of a Graphics on EVERY frame (WebGL has no
+ * cached geometry for them). Drawn naively (one Graphics per province, all smoothed points) that was ~42k path
+ * commands and ~25 ms of CPU per frame. So:
+ *   - the smoothed lines are simplified (Ramer-Douglas-Peucker) - most Chaikin points lie on a straight line anyway,
+ *   - they are cut into spatial cells, so zoomed in only the few cells on screen are drawn,
+ *   - zoomed out, coarser copies in bigger cells are used (a screen pixel there is many world px wide).
+ */
+// minZoom = on-screen zoom (camera zoom / DPR) from which a level is used; tol = allowed error in world px
+// (tol x zoom = error in CSS px: always <= ~1.5 px, invisible on a faint 2.5 px line).
+const OUTLINE_LEVELS = [
+  { minZoom: 0.3, tol: 3, cell: 2048 },
+  { minZoom: 0.12, tol: 10, cell: 6144 },
+  { minZoom: 0, tol: 28, cell: 16384 },
+];
+const OUTLINE_PIECE_POINTS = 48;                 // a polyline is split into pieces of this many points, each lands in one cell
 
 /** Builds the province data for a BakedMap (no Phaser needed; also used by the server). */
 export function provincesForMap({ width, height, territory, collision, objects }, config = PROVINCE_CONFIG) {
@@ -61,6 +78,34 @@ function chaikin(points, closed, rounds) {
     pts = out;
   }
   return pts;
+}
+
+/** Ramer-Douglas-Peucker: drops points that are closer than `tol` to the line through their neighbours. */
+function simplify(pts, tol) {
+  const n = pts.length;
+  if (n < 3) return pts.slice();
+  const keep = new Uint8Array(n);
+  keep[0] = keep[n - 1] = 1;
+  const t2 = tol * tol;
+  const stack = [0, n - 1];
+  while (stack.length) {
+    const b = stack.pop();
+    const a = stack.pop();
+    const ax = pts[a].x, ay = pts[a].y, dx = pts[b].x - ax, dy = pts[b].y - ay;
+    const len2 = dx * dx + dy * dy;
+    let maxD = 0, idx = -1;
+    for (let i = a + 1; i < b; i++) {
+      const px = pts[i].x - ax, py = pts[i].y - ay;
+      let d;
+      if (len2 === 0) d = px * px + py * py;
+      else { const c = px * dy - py * dx; d = (c * c) / len2; }
+      if (d > maxD) { maxD = d; idx = i; }
+    }
+    if (maxD > t2) { keep[idx] = 1; stack.push(a, idx, idx, b); }
+  }
+  const out = [];
+  for (let i = 0; i < n; i++) if (keep[i]) out.push(pts[i]);
+  return out;
 }
 
 /**
@@ -177,33 +222,52 @@ export class ProvinceLayer {
     const ids = this.provinces.map((p) => p.id);
     const traced = traceOutlines(this.grid, width, height, ids);
     const cfg = this.cfg;
-    for (const [id, lines] of traced) {
-      const g = this.scene.add.graphics();
-      g.setDepth(OUTLINE_DEPTH);
-      let minX = Infinity;
-      let minY = Infinity;
-      let maxX = -Infinity;
-      let maxY = -Infinity;
-      const paths = lines.map(({ pts, closed }) => {
+
+    // smoothed world-space polylines of every province (closed loops get their first point again at the end)
+    const lines = [];
+    for (const provLines of traced.values()) {
+      for (const { pts, closed } of provLines) {
         const smooth = chaikin(pts, closed, 2).map((p) => this.map.tileToWorld(p.x, p.y));
-        for (const p of smooth) {
-          minX = Math.min(minX, p.x);
-          minY = Math.min(minY, p.y);
-          maxX = Math.max(maxX, p.x);
-          maxY = Math.max(maxY, p.y);
-        }
-        return { smooth, closed };
-      });
-      // soft dark under-line, then the light line on top: readable on every biome, still faint
-      for (const [w, color, a] of [
-        [cfg.lineWidth * 2.2, 0x000000, cfg.lineAlpha * 0.45],
-        [cfg.lineWidth, cfg.lineColor, cfg.lineAlpha],
-      ]) {
-        g.lineStyle(w, color, a);
-        for (const { smooth, closed } of paths) g.strokePoints(smooth, closed, closed);
+        if (closed && smooth.length) smooth.push(smooth[0]);
+        lines.push(smooth);
       }
-      this.outlines.push({ g, bounds: new Phaser.Geom.Rectangle(minX - 20, minY - 20, maxX - minX + 40, maxY - minY + 40) });
     }
+
+    // soft dark under-line, then the light line on top: readable on every biome, still faint
+    const passes = [
+      [cfg.lineWidth * 2.2, 0x000000, cfg.lineAlpha * 0.45],
+      [cfg.lineWidth, cfg.lineColor, cfg.lineAlpha],
+    ];
+    const build = ({ tol, cell }, level) => {
+      const cells = new Map(); // "cx,cy" -> { pieces, minX, minY, maxX, maxY }
+      for (const line of lines) {
+        const s = simplify(line, tol);
+        for (let i = 0; i < s.length - 1; i += OUTLINE_PIECE_POINTS - 1) {
+          const piece = s.slice(i, i + OUTLINE_PIECE_POINTS); // shares its first point with the previous piece: no gaps
+          let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+          for (const p of piece) {
+            if (p.x < minX) minX = p.x; if (p.x > maxX) maxX = p.x;
+            if (p.y < minY) minY = p.y; if (p.y > maxY) maxY = p.y;
+          }
+          const key = `${Math.floor((minX + maxX) / 2 / cell)},${Math.floor((minY + maxY) / 2 / cell)}`;
+          let c = cells.get(key);
+          if (!c) cells.set(key, (c = { pieces: [], minX, minY, maxX, maxY }));
+          c.pieces.push(piece);
+          c.minX = Math.min(c.minX, minX); c.minY = Math.min(c.minY, minY);
+          c.maxX = Math.max(c.maxX, maxX); c.maxY = Math.max(c.maxY, maxY);
+        }
+      }
+      for (const c of cells.values()) {
+        const g = this.scene.add.graphics().setDepth(OUTLINE_DEPTH).setVisible(false);
+        for (const [w, color, a] of passes) {
+          g.lineStyle(w, color, a);
+          for (const piece of c.pieces) g.strokePoints(piece, false, false);
+        }
+        const pad = cfg.lineWidth * 3;
+        this.outlines.push({ g, level, bounds: new Phaser.Geom.Rectangle(c.minX - pad, c.minY - pad, c.maxX - c.minX + 2 * pad, c.maxY - c.minY + 2 * pad) });
+      }
+    };
+    OUTLINE_LEVELS.forEach((lv, i) => build(lv, i));
   }
 
   // ---- capitals ----------------------------------------------------------------
@@ -302,11 +366,7 @@ export class ProvinceLayer {
     }
     const w = Math.max(text.width, subText ? subText.width : 0) + padX * 2;
     const h = text.height + padY * 2 + (subText ? subText.height + 2 : 0);
-    const plate = scene.add.graphics();
-    plate.fillStyle(0x10131a, 0.7);
-    plate.fillRoundedRect(-w / 2, -h, w, h, 9);
-    plate.fillStyle(civ.color, 1);
-    plate.fillRoundedRect(-w / 2, -h, w, 5, { tl: 9, tr: 9, bl: 0, br: 0 });
+    const plate = addPlate(scene, { w, h, radius: 9, fill: 0x10131a, fillAlpha: 0.7, stripe: civ.color, stripeH: 5 });
     text.setPosition(0, -padY - (subText ? subText.height + 2 : 0));
     if (subText) subText.setPosition(0, -padY);
     return scene.add.container(0, 0, subText ? [plate, text, subText] : [plate, text]).setDepth(LABEL_DEPTH);
@@ -354,9 +414,13 @@ export class ProvinceLayer {
     const cam = this.scene.cameras.main;
     const zoom = (cam.zoom || 1) / (this.scene.dpr || 1);
     const view = cam.worldView;
-    // Graphics are re-issued every frame by Phaser: only draw the ones on screen.
+    // Graphics are re-issued every frame by Phaser: only draw the cells on screen, from the set that fits the zoom.
     if (this.outlinesVisible) {
-      for (const o of this.outlines) o.g.setVisible(Phaser.Geom.Rectangle.Overlaps(view, o.bounds));
+      const level = OUTLINE_LEVELS.findIndex((lv) => zoom >= lv.minZoom);
+      for (const o of this.outlines) {
+        const v = o.level === level && Phaser.Geom.Rectangle.Overlaps(view, o.bounds);
+        if (o.g.visible !== v) o.g.setVisible(v);
+      }
     }
     const s = Phaser.Math.Clamp(1 / zoom, 1, 2.2);
     for (const l of this._labels) l.setScale(s);

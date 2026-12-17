@@ -88,6 +88,11 @@ export function createWorld({ spawner, npc = {} }) {
     const key = spawner.mapKey();
     if (!key) return;
     const saved = await Meta.findByPk('mapKey');
+    // A world saved with the old (file modification time) key of THIS very file: same map, only switch to the new key.
+    if (saved && spawner.legacyMapKey && saved.value !== key && saved.value === spawner.legacyMapKey()) {
+      await Meta.upsert({ key: 'mapKey', value: key });
+      saved.value = key;
+    }
     if (saved && saved.value === key && (await Castle.count({ where: { isNpc: true } })) > 0) return;
     await Castle.destroy({ where: { isNpc: true } });
     for (const n of spawner.makeNpcs()) await Castle.create({ ...n, isNpc: true, isCapital: true });

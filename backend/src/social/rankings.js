@@ -10,6 +10,7 @@ import { powerOfSave } from '../economy.js';
 import { killsMap } from './stats.js';
 import { CIVILIZATIONS } from '../../../runtime/civilizations.js';
 import { httpError } from '../httpError.js';
+import { avatarRefs } from '../avatar.js';
 
 const CACHE_MS = 15000;
 let cache = { at: 0, data: null };
@@ -64,9 +65,12 @@ export async function ranking(player, { scope = 'players', by = 'power', limit =
   if (!['players', 'alliances'].includes(scope) || !['power', 'kills'].includes(by)) throw httpError(400, 'scope: players|alliances, by: power|kills', { code: 'bad_query' });
   const data = await compute(), list = data[scope][by];
   const myId = scope === 'players' ? player.id : await myAlliance(player.id);
-  const row = (r) => ({ rank: r.rank, id: r.id, name: r.name, tag: r.tag || null, value: r[by], members: r.members ?? null, power: r.power, kills: r.kills, you: r.id === myId });
   const mine = list.find((r) => r.id === myId);
-  return { scope, by, total: list.length, rows: list.slice(0, Math.min(100, Math.max(1, Math.floor(limit) || 50))).map(row), mine: mine ? row(mine) : null, at: Date.now() };
+  const shown = list.slice(0, Math.min(100, Math.max(1, Math.floor(limit) || 50)));
+  // player rows also carry the profile picture reference (same short "/api/avatar/<id>?v=<n>" the chat uses) and the civilization (for the default crest)
+  const refs = scope === 'players' ? await avatarRefs([...shown.map((r) => r.id), ...(mine ? [mine.id] : [])]) : null;
+  const row = (r) => ({ rank: r.rank, id: r.id, name: r.name, tag: r.tag || null, value: r[by], members: r.members ?? null, power: r.power, kills: r.kills, you: r.id === myId, ...(refs ? { avatar: refs.get(r.id) ?? null, culture: r.culture || null } : {}) });
+  return { scope, by, total: list.length, rows: shown.map(row), mine: mine ? row(mine) : null, at: Date.now() };
 }
 
 /** GET /profile : the numbers for the profile screen. */

@@ -5,6 +5,7 @@
  */
 import fs from 'fs';
 import path from 'path';
+import crypto from 'crypto';
 import { SpawnPlanner, makeRng } from '../../runtime/SpawnPlanner.js';
 import { buildProvinces, blockCapitalFootprints } from '../../runtime/ProvinceMap.js';
 import { PROVINCE_CONFIG, PROVINCES_PER_CIV, LAYER_BUILDINGS, describeProvince } from '../../runtime/provinces.js';
@@ -16,8 +17,31 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
   const PUBLIC = path.resolve(root, publicDir);
   const manifestPath = path.join(PUBLIC, 'map.json');
   let cache = null; // { mtime, planner }
+  let keyCache = null; // { mtime, key }
 
+  /**
+   * Identity of the map AS FAR AS CASTLE SPOTS ARE CONCERNED: grid size, mountains (collision), territories and object
+   * positions. It used to be the file's modification time, so copying / re-deploying / converting map.json (or a git
+   * checkout) looked like a new bake and moved every player's castle. Collision / territory file names are content
+   * hashes, so re-encoding pictures (e.g. PNG -> WebP) keeps the same key, a real re-bake changes it.
+   */
   function mapKey() {
+    let mtime;
+    try { mtime = fs.statSync(manifestPath).mtimeMs; } catch { return null; }
+    if (keyCache && keyCache.mtime === mtime) return keyCache.key;
+    try {
+      const m = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+      const objects = (m.objects ?? []).map((o) => [o.typeId, o.x, o.y]);
+      const id = JSON.stringify([m.grid, m.data?.collision?.file, m.data?.territory?.file, objects]);
+      keyCache = { mtime, key: 'c:' + crypto.createHash('sha1').update(id).digest('hex').slice(0, 16) };
+    } catch {
+      return null; // being written right now (half a file): no answer this time, rather than a "new map" that moves castles
+    }
+    return keyCache.key;
+  }
+
+  /** The key of the old (modification time) kind: only used once, to carry an existing world over without moving anyone. */
+  function legacyMapKey() {
     try { return String(fs.statSync(manifestPath).mtimeMs); } catch { return null; }
   }
 
@@ -47,6 +71,7 @@ export function createMapSpawner({ root, publicDir = 'public', seed = 1337, npcP
 
   return {
     mapKey,
+    legacyMapKey,
     /** The road an army walks between two tiles (around the mountains): { pts, len } in tiles, or null when no road leads there. */
     route(a, b) { return load().router.route(a, b); },
     /** The provinces (id, biome, name, capital tile) and which ones touch each other: for the Province Conquest event. */

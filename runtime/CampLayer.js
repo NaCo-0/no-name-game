@@ -13,6 +13,7 @@
  */
 import Phaser from 'phaser';
 import { iconTexture, iconBlend, applyIconBlend, ICON_PX } from './MapIcons.js';
+import { addPlate } from './LabelPlate.js';
 
 export const CAMP_DISPLAY_WIDTH = 140;
 const DEPTH_BASE = 1000;
@@ -165,11 +166,7 @@ export class CampLayer {
     text.setOrigin(0.5, 1);
     const padX = 14, padY = 5;
     const w = text.width + padX * 2, h = text.height + padY * 2;
-    const plate = scene.add.graphics();
-    plate.fillStyle(0x1a0f10, 0.82);
-    plate.fillRoundedRect(-w / 2, -h, w, h, 10);
-    plate.fillStyle(LEVEL_COLOR[c.level] ?? 0xe8574a, 1);
-    plate.fillRoundedRect(-w / 2, -h, w, 7, { tl: 10, tr: 10, bl: 0, br: 0 });
+    const plate = addPlate(scene, { w, h, radius: 10, fill: 0x1a0f10, fillAlpha: 0.82, stripe: LEVEL_COLOR[c.level] ?? 0xe8574a, stripeH: 7 });
     text.setPosition(0, -padY);
     const container = scene.add.container(0, 0, [plate, text]);
     container.setDepth(LABEL_DEPTH - 1);

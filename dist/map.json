@@ -2,7 +2,7 @@
  "format": "iso-baked-map",
  "version": 2,
  "seed": 1337,
- "exportedAt": "2026-12-08T00:21:28.643Z",
+ "exportedAt": "2026-12-17T17:54:25.362Z",
  "grid": {
   "width": 600,
   "height": 600
@@ -16,10 +16,10 @@
   "worldToTile": "tileX = (x/(tile.width/2) + y/(tile.height/2)) / 2; tileY = (y/(tile.height/2) - x/(tile.width/2)) / 2"
  },
  "terrain": {
-  "scale": 0.5,
-  "format": "png",
+  "scale": 0.25,
+  "format": "webp",
   "tilePx": 1024,
-  "tileWorldSize": 2048,
+  "tileWorldSize": 4096,
   "origin": {
    "x": -38400,
    "y": 0
@@ -28,2049 +28,680 @@
    "width": 76800,
    "height": 38400
   },
-  "cols": 38,
-  "rows": 19,
+  "cols": 19,
+  "rows": 10,
   "tiles": [
    {
-    "col": 16,
-    "row": 0,
-    "file": "terrain/t_16_0.bb1a4ded.png"
-   },
-   {
-    "col": 17,
-    "row": 0,
-    "file": "terrain/t_17_0.c0620afc.png"
-   },
-   {
-    "col": 18,
-    "row": 0,
-    "file": "terrain/t_18_0.30084156.png"
-   },
-   {
-    "col": 19,
-    "row": 0,
-    "file": "terrain/t_19_0.029273e1.png"
-   },
-   {
-    "col": 20,
-    "row": 0,
-    "file": "terrain/t_20_0.d129333d.png"
-   },
-   {
-    "col": 14,
-    "row": 1,
-    "file": "terrain/t_14_1.00b12f13.png"
-   },
-   {
-    "col": 15,
-    "row": 1,
-    "file": "terrain/t_15_1.3adb0f07.png"
-   },
-   {
-    "col": 16,
-    "row": 1,
-    "file": "terrain/t_16_1.bfb3d2ac.png"
-   },
-   {
-    "col": 17,
-    "row": 1,
-    "file": "terrain/t_17_1.f48b581f.png"
-   },
-   {
-    "col": 18,
-    "row": 1,
-    "file": "terrain/t_18_1.8df249a1.png"
-   },
-   {
-    "col": 19,
-    "row": 1,
-    "file": "terrain/t_19_1.84ba9567.png"
-   },
-   {
-    "col": 20,
-    "row": 1,
-    "file": "terrain/t_20_1.f5961e0c.png"
-   },
-   {
-    "col": 21,
-    "row": 1,
-    "file": "terrain/t_21_1.8b2d9056.png"
-   },
-   {
-    "col": 22,
-    "row": 1,
-    "file": "terrain/t_22_1.2569c7c6.png"
-   },
-   {
-    "col": 12,
-    "row": 2,
-    "file": "terrain/t_12_2.7f28a38b.png"
-   },
-   {
-    "col": 13,
-    "row": 2,
-    "file": "terrain/t_13_2.535fc356.png"
-   },
-   {
-    "col": 14,
-    "row": 2,
-    "file": "terrain/t_14_2.885d4ddb.png"
-   },
-   {
-    "col": 15,
-    "row": 2,
-    "file": "terrain/t_15_2.9e4925cd.png"
-   },
-   {
-    "col": 16,
-    "row": 2,
-    "file": "terrain/t_16_2.a441de61.png"
-   },
-   {
-    "col": 17,
-    "row": 2,
-    "file": "terrain/t_17_2.409d5b3f.png"
-   },
-   {
-    "col": 18,
-    "row": 2,
-    "file": "terrain/t_18_2.37699d25.png"
-   },
-   {
-    "col": 19,
-    "row": 2,
-    "file": "terrain/t_19_2.ad4c8fa8.png"
-   },
-   {
-    "col": 20,
-    "row": 2,
-    "file": "terrain/t_20_2.d8ff6fa6.png"
-   },
-   {
-    "col": 21,
-    "row": 2,
-    "file": "terrain/t_21_2.33265521.png"
-   },
-   {
-    "col": 22,
-    "row": 2,
-    "file": "terrain/t_22_2.99c80a47.png"
-   },
-   {
-    "col": 23,
-    "row": 2,
-    "file": "terrain/t_23_2.95771880.png"
-   },
-   {
-    "col": 24,
-    "row": 2,
-    "file": "terrain/t_24_2.58be8279.png"
-   },
-   {
-    "col": 10,
-    "row": 3,
-    "file": "terrain/t_10_3.541494d3.png"
-   },
-   {
-    "col": 11,
-    "row": 3,
-    "file": "terrain/t_11_3.8499e5ad.png"
-   },
-   {
-    "col": 12,
-    "row": 3,
-    "file": "terrain/t_12_3.ded97365.png"
-   },
-   {
-    "col": 13,
-    "row": 3,
-    "file": "terrain/t_13_3.50a8f579.png"
-   },
-   {
-    "col": 14,
-    "row": 3,
-    "file": "terrain/t_14_3.2560d794.png"
-   },
-   {
-    "col": 15,
-    "row": 3,
-    "file": "terrain/t_15_3.7294c2fb.png"
-   },
-   {
-    "col": 16,
-    "row": 3,
-    "file": "terrain/t_16_3.2858cea0.png"
-   },
-   {
-    "col": 17,
-    "row": 3,
-    "file": "terrain/t_17_3.35dcf08a.png"
-   },
-   {
-    "col": 18,
-    "row": 3,
-    "file": "terrain/t_18_3.502c29cf.png"
-   },
-   {
-    "col": 19,
-    "row": 3,
-    "file": "terrain/t_19_3.6c61763a.png"
-   },
-   {
-    "col": 20,
-    "row": 3,
-    "file": "terrain/t_20_3.5b28d7be.png"
-   },
-   {
-    "col": 21,
-    "row": 3,
-    "file": "terrain/t_21_3.bce2da05.png"
-   },
-   {
-    "col": 22,
-    "row": 3,
-    "file": "terrain/t_22_3.8d14de3f.png"
-   },
-   {
-    "col": 23,
-    "row": 3,
-    "file": "terrain/t_23_3.0603fbf0.png"
-   },
-   {
-    "col": 24,
-    "row": 3,
-    "file": "terrain/t_24_3.089fc2da.png"
-   },
-   {
-    "col": 25,
-    "row": 3,
-    "file": "terrain/t_25_3.4b028a66.png"
-   },
-   {
-    "col": 26,
-    "row": 3,
-    "file": "terrain/t_26_3.4d9bf1ab.png"
-   },
-   {
-    "col": 8,
-    "row": 4,
-    "file": "terrain/t_8_4.95d30ad6.png"
-   },
-   {
-    "col": 9,
-    "row": 4,
-    "file": "terrain/t_9_4.b1a0e38e.png"
-   },
-   {
-    "col": 10,
-    "row": 4,
-    "file": "terrain/t_10_4.33e608b1.png"
-   },
-   {
-    "col": 11,
-    "row": 4,
-    "file": "terrain/t_11_4.6958bde3.png"
-   },
-   {
-    "col": 12,
-    "row": 4,
-    "file": "terrain/t_12_4.78e0b398.png"
-   },
-   {
-    "col": 13,
-    "row": 4,
-    "file": "terrain/t_13_4.7f3e560a.png"
-   },
-   {
-    "col": 14,
-    "row": 4,
-    "file": "terrain/t_14_4.789f74d6.png"
-   },
-   {
-    "col": 15,
-    "row": 4,
-    "file": "terrain/t_15_4.3db0beed.png"
-   },
-   {
-    "col": 16,
-    "row": 4,
-    "file": "terrain/t_16_4.dfbce50d.png"
-   },
-   {
-    "col": 17,
-    "row": 4,
-    "file": "terrain/t_17_4.17e332db.png"
-   },
-   {
-    "col": 18,
-    "row": 4,
-    "file": "terrain/t_18_4.4ec9353a.png"
-   },
-   {
-    "col": 19,
-    "row": 4,
-    "file": "terrain/t_19_4.179563bb.png"
-   },
-   {
-    "col": 20,
-    "row": 4,
-    "file": "terrain/t_20_4.908707e2.png"
-   },
-   {
-    "col": 21,
-    "row": 4,
-    "file": "terrain/t_21_4.b6232139.png"
-   },
-   {
-    "col": 22,
-    "row": 4,
-    "file": "terrain/t_22_4.c0f84928.png"
-   },
-   {
-    "col": 23,
-    "row": 4,
-    "file": "terrain/t_23_4.3d58c085.png"
-   },
-   {
-    "col": 24,
-    "row": 4,
-    "file": "terrain/t_24_4.3c768d80.png"
-   },
-   {
-    "col": 25,
-    "row": 4,
-    "file": "terrain/t_25_4.b0bfbe0f.png"
-   },
-   {
-    "col": 26,
-    "row": 4,
-    "file": "terrain/t_26_4.cc3276cf.png"
-   },
-   {
-    "col": 27,
-    "row": 4,
-    "file": "terrain/t_27_4.df651dca.png"
-   },
-   {
-    "col": 28,
-    "row": 4,
-    "file": "terrain/t_28_4.adbc7e44.png"
-   },
-   {
-    "col": 6,
-    "row": 5,
-    "file": "terrain/t_6_5.4061431d.png"
-   },
-   {
     "col": 7,
-    "row": 5,
-    "file": "terrain/t_7_5.9961e11c.png"
+    "row": 0,
+    "file": "terrain/t_7_0.af5ff800.webp"
    },
    {
     "col": 8,
-    "row": 5,
-    "file": "terrain/t_8_5.fe96ef17.png"
+    "row": 0,
+    "file": "terrain/t_8_0.dd744e36.webp"
    },
    {
     "col": 9,
-    "row": 5,
-    "file": "terrain/t_9_5.fd5284cd.png"
+    "row": 0,
+    "file": "terrain/t_9_0.34e522e2.webp"
    },
    {
     "col": 10,
-    "row": 5,
-    "file": "terrain/t_10_5.e56b4274.png"
+    "row": 0,
+    "file": "terrain/t_10_0.d6e64b46.webp"
    },
    {
     "col": 11,
-    "row": 5,
-    "file": "terrain/t_11_5.686f6f80.png"
-   },
-   {
-    "col": 12,
-    "row": 5,
-    "file": "terrain/t_12_5.d50835e4.png"
-   },
-   {
-    "col": 13,
-    "row": 5,
-    "file": "terrain/t_13_5.8124a139.png"
-   },
-   {
-    "col": 14,
-    "row": 5,
-    "file": "terrain/t_14_5.5f820ede.png"
-   },
-   {
-    "col": 15,
-    "row": 5,
-    "file": "terrain/t_15_5.78922d97.png"
-   },
-   {
-    "col": 16,
-    "row": 5,
-    "file": "terrain/t_16_5.f3baf3ac.png"
-   },
-   {
-    "col": 17,
-    "row": 5,
-    "file": "terrain/t_17_5.acd52a63.png"
-   },
-   {
-    "col": 18,
-    "row": 5,
-    "file": "terrain/t_18_5.47c5a137.png"
-   },
-   {
-    "col": 19,
-    "row": 5,
-    "file": "terrain/t_19_5.a1144270.png"
-   },
-   {
-    "col": 20,
-    "row": 5,
-    "file": "terrain/t_20_5.b3dd9fb6.png"
-   },
-   {
-    "col": 21,
-    "row": 5,
-    "file": "terrain/t_21_5.028419f3.png"
-   },
-   {
-    "col": 22,
-    "row": 5,
-    "file": "terrain/t_22_5.d3b0ae26.png"
-   },
-   {
-    "col": 23,
-    "row": 5,
-    "file": "terrain/t_23_5.2f4c5a78.png"
-   },
-   {
-    "col": 24,
-    "row": 5,
-    "file": "terrain/t_24_5.42b9bcfe.png"
-   },
-   {
-    "col": 25,
-    "row": 5,
-    "file": "terrain/t_25_5.b036d802.png"
-   },
-   {
-    "col": 26,
-    "row": 5,
-    "file": "terrain/t_26_5.4a071a24.png"
-   },
-   {
-    "col": 27,
-    "row": 5,
-    "file": "terrain/t_27_5.85e5dc68.png"
-   },
-   {
-    "col": 28,
-    "row": 5,
-    "file": "terrain/t_28_5.78f4e3ee.png"
-   },
-   {
-    "col": 29,
-    "row": 5,
-    "file": "terrain/t_29_5.f84de5a4.png"
-   },
-   {
-    "col": 30,
-    "row": 5,
-    "file": "terrain/t_30_5.d4423f00.png"
-   },
-   {
-    "col": 4,
-    "row": 6,
-    "file": "terrain/t_4_6.74446cf4.png"
+    "row": 0,
+    "file": "terrain/t_11_0.7a893513.webp"
    },
    {
     "col": 5,
-    "row": 6,
-    "file": "terrain/t_5_6.8a877c6e.png"
+    "row": 1,
+    "file": "terrain/t_5_1.2d1a6800.webp"
    },
    {
     "col": 6,
-    "row": 6,
-    "file": "terrain/t_6_6.1fc7e0dd.png"
+    "row": 1,
+    "file": "terrain/t_6_1.5aea34e1.webp"
    },
    {
     "col": 7,
-    "row": 6,
-    "file": "terrain/t_7_6.823f0b0e.png"
+    "row": 1,
+    "file": "terrain/t_7_1.985cd2c7.webp"
    },
    {
     "col": 8,
-    "row": 6,
-    "file": "terrain/t_8_6.732552ae.png"
+    "row": 1,
+    "file": "terrain/t_8_1.94b7bda8.webp"
    },
    {
     "col": 9,
-    "row": 6,
-    "file": "terrain/t_9_6.40e6c308.png"
+    "row": 1,
+    "file": "terrain/t_9_1.ec58bb9a.webp"
    },
    {
     "col": 10,
-    "row": 6,
-    "file": "terrain/t_10_6.703c0cf2.png"
+    "row": 1,
+    "file": "terrain/t_10_1.33fc072c.webp"
    },
    {
     "col": 11,
-    "row": 6,
-    "file": "terrain/t_11_6.7865a83a.png"
+    "row": 1,
+    "file": "terrain/t_11_1.22f7b66e.webp"
    },
    {
     "col": 12,
-    "row": 6,
-    "file": "terrain/t_12_6.1dd12941.png"
+    "row": 1,
+    "file": "terrain/t_12_1.cefb80ed.webp"
    },
    {
     "col": 13,
-    "row": 6,
-    "file": "terrain/t_13_6.9e34858b.png"
-   },
-   {
-    "col": 14,
-    "row": 6,
-    "file": "terrain/t_14_6.58b7b9c4.png"
-   },
-   {
-    "col": 15,
-    "row": 6,
-    "file": "terrain/t_15_6.8f97e24b.png"
-   },
-   {
-    "col": 16,
-    "row": 6,
-    "file": "terrain/t_16_6.2bd6b503.png"
-   },
-   {
-    "col": 17,
-    "row": 6,
-    "file": "terrain/t_17_6.70e00215.png"
-   },
-   {
-    "col": 18,
-    "row": 6,
-    "file": "terrain/t_18_6.0d8c0b0c.png"
-   },
-   {
-    "col": 19,
-    "row": 6,
-    "file": "terrain/t_19_6.db91f37f.png"
-   },
-   {
-    "col": 20,
-    "row": 6,
-    "file": "terrain/t_20_6.1d62e47c.png"
-   },
-   {
-    "col": 21,
-    "row": 6,
-    "file": "terrain/t_21_6.f9c9b297.png"
-   },
-   {
-    "col": 22,
-    "row": 6,
-    "file": "terrain/t_22_6.e44d9074.png"
-   },
-   {
-    "col": 23,
-    "row": 6,
-    "file": "terrain/t_23_6.9c96a368.png"
-   },
-   {
-    "col": 24,
-    "row": 6,
-    "file": "terrain/t_24_6.c5897205.png"
-   },
-   {
-    "col": 25,
-    "row": 6,
-    "file": "terrain/t_25_6.c2c45e8b.png"
-   },
-   {
-    "col": 26,
-    "row": 6,
-    "file": "terrain/t_26_6.6619794d.png"
-   },
-   {
-    "col": 27,
-    "row": 6,
-    "file": "terrain/t_27_6.b0368755.png"
-   },
-   {
-    "col": 28,
-    "row": 6,
-    "file": "terrain/t_28_6.885b331b.png"
-   },
-   {
-    "col": 29,
-    "row": 6,
-    "file": "terrain/t_29_6.bec4d98f.png"
-   },
-   {
-    "col": 30,
-    "row": 6,
-    "file": "terrain/t_30_6.c9f41485.png"
-   },
-   {
-    "col": 31,
-    "row": 6,
-    "file": "terrain/t_31_6.8cd8bf63.png"
-   },
-   {
-    "col": 32,
-    "row": 6,
-    "file": "terrain/t_32_6.086a0a1f.png"
-   },
-   {
-    "col": 2,
-    "row": 7,
-    "file": "terrain/t_2_7.8d14d8f8.png"
+    "row": 1,
+    "file": "terrain/t_13_1.a0af3575.webp"
    },
    {
     "col": 3,
-    "row": 7,
-    "file": "terrain/t_3_7.0fb9d4e1.png"
+    "row": 2,
+    "file": "terrain/t_3_2.ca99ef88.webp"
    },
    {
     "col": 4,
-    "row": 7,
-    "file": "terrain/t_4_7.b1875d92.png"
+    "row": 2,
+    "file": "terrain/t_4_2.ba95be10.webp"
    },
    {
     "col": 5,
-    "row": 7,
-    "file": "terrain/t_5_7.e7bce39b.png"
+    "row": 2,
+    "file": "terrain/t_5_2.f9f3920d.webp"
    },
    {
     "col": 6,
-    "row": 7,
-    "file": "terrain/t_6_7.affb21fb.png"
+    "row": 2,
+    "file": "terrain/t_6_2.dc4b0e5a.webp"
    },
    {
     "col": 7,
-    "row": 7,
-    "file": "terrain/t_7_7.3f7ff46c.png"
+    "row": 2,
+    "file": "terrain/t_7_2.819cbe8e.webp"
    },
    {
     "col": 8,
-    "row": 7,
-    "file": "terrain/t_8_7.b9e7d0ef.png"
+    "row": 2,
+    "file": "terrain/t_8_2.ffc30265.webp"
    },
    {
     "col": 9,
-    "row": 7,
-    "file": "terrain/t_9_7.d27951c7.png"
+    "row": 2,
+    "file": "terrain/t_9_2.a3b4648d.webp"
    },
    {
     "col": 10,
-    "row": 7,
-    "file": "terrain/t_10_7.e6d4d60b.png"
+    "row": 2,
+    "file": "terrain/t_10_2.8ab33756.webp"
    },
    {
     "col": 11,
-    "row": 7,
-    "file": "terrain/t_11_7.d2be55bd.png"
+    "row": 2,
+    "file": "terrain/t_11_2.ec181c20.webp"
    },
    {
     "col": 12,
-    "row": 7,
-    "file": "terrain/t_12_7.ada5a09b.png"
+    "row": 2,
+    "file": "terrain/t_12_2.56d30d73.webp"
    },
    {
     "col": 13,
-    "row": 7,
-    "file": "terrain/t_13_7.4a8b0f1b.png"
+    "row": 2,
+    "file": "terrain/t_13_2.e05b1ae7.webp"
    },
    {
     "col": 14,
-    "row": 7,
-    "file": "terrain/t_14_7.2fd02403.png"
+    "row": 2,
+    "file": "terrain/t_14_2.a101fb21.webp"
    },
    {
     "col": 15,
-    "row": 7,
-    "file": "terrain/t_15_7.6b5c7cbf.png"
+    "row": 2,
+    "file": "terrain/t_15_2.3074f352.webp"
+   },
+   {
+    "col": 1,
+    "row": 3,
+    "file": "terrain/t_1_3.797efb5c.webp"
+   },
+   {
+    "col": 2,
+    "row": 3,
+    "file": "terrain/t_2_3.f3d55c9a.webp"
+   },
+   {
+    "col": 3,
+    "row": 3,
+    "file": "terrain/t_3_3.3dc617e8.webp"
+   },
+   {
+    "col": 4,
+    "row": 3,
+    "file": "terrain/t_4_3.1897bdfe.webp"
+   },
+   {
+    "col": 5,
+    "row": 3,
+    "file": "terrain/t_5_3.e34733de.webp"
+   },
+   {
+    "col": 6,
+    "row": 3,
+    "file": "terrain/t_6_3.5e0ef9c5.webp"
+   },
+   {
+    "col": 7,
+    "row": 3,
+    "file": "terrain/t_7_3.972f34ce.webp"
+   },
+   {
+    "col": 8,
+    "row": 3,
+    "file": "terrain/t_8_3.ef1f0359.webp"
+   },
+   {
+    "col": 9,
+    "row": 3,
+    "file": "terrain/t_9_3.d4f99a5a.webp"
+   },
+   {
+    "col": 10,
+    "row": 3,
+    "file": "terrain/t_10_3.b648c5e7.webp"
+   },
+   {
+    "col": 11,
+    "row": 3,
+    "file": "terrain/t_11_3.22c38e08.webp"
+   },
+   {
+    "col": 12,
+    "row": 3,
+    "file": "terrain/t_12_3.f1baa26a.webp"
+   },
+   {
+    "col": 13,
+    "row": 3,
+    "file": "terrain/t_13_3.12ebbf77.webp"
+   },
+   {
+    "col": 14,
+    "row": 3,
+    "file": "terrain/t_14_3.edcd656a.webp"
+   },
+   {
+    "col": 15,
+    "row": 3,
+    "file": "terrain/t_15_3.1d3e26af.webp"
    },
    {
     "col": 16,
-    "row": 7,
-    "file": "terrain/t_16_7.c3a860ba.png"
+    "row": 3,
+    "file": "terrain/t_16_3.410a93a1.webp"
    },
    {
     "col": 17,
-    "row": 7,
-    "file": "terrain/t_17_7.8d79709f.png"
-   },
-   {
-    "col": 18,
-    "row": 7,
-    "file": "terrain/t_18_7.155497e4.png"
-   },
-   {
-    "col": 19,
-    "row": 7,
-    "file": "terrain/t_19_7.36904b00.png"
-   },
-   {
-    "col": 20,
-    "row": 7,
-    "file": "terrain/t_20_7.61ddec5e.png"
-   },
-   {
-    "col": 21,
-    "row": 7,
-    "file": "terrain/t_21_7.4aa4d6bc.png"
-   },
-   {
-    "col": 22,
-    "row": 7,
-    "file": "terrain/t_22_7.d04a62b0.png"
-   },
-   {
-    "col": 23,
-    "row": 7,
-    "file": "terrain/t_23_7.d756ac52.png"
-   },
-   {
-    "col": 24,
-    "row": 7,
-    "file": "terrain/t_24_7.c82eea7a.png"
-   },
-   {
-    "col": 25,
-    "row": 7,
-    "file": "terrain/t_25_7.62b31255.png"
-   },
-   {
-    "col": 26,
-    "row": 7,
-    "file": "terrain/t_26_7.82d92bd6.png"
-   },
-   {
-    "col": 27,
-    "row": 7,
-    "file": "terrain/t_27_7.b2ea8702.png"
-   },
-   {
-    "col": 28,
-    "row": 7,
-    "file": "terrain/t_28_7.ff53e8c6.png"
-   },
-   {
-    "col": 29,
-    "row": 7,
-    "file": "terrain/t_29_7.701dfaae.png"
-   },
-   {
-    "col": 30,
-    "row": 7,
-    "file": "terrain/t_30_7.b61334ee.png"
-   },
-   {
-    "col": 31,
-    "row": 7,
-    "file": "terrain/t_31_7.579d3c8b.png"
-   },
-   {
-    "col": 32,
-    "row": 7,
-    "file": "terrain/t_32_7.d25f8236.png"
-   },
-   {
-    "col": 33,
-    "row": 7,
-    "file": "terrain/t_33_7.c345e6a8.png"
-   },
-   {
-    "col": 34,
-    "row": 7,
-    "file": "terrain/t_34_7.5ccd5381.png"
+    "row": 3,
+    "file": "terrain/t_17_3.35c4ff0c.webp"
    },
    {
     "col": 0,
-    "row": 8,
-    "file": "terrain/t_0_8.1e732ed4.png"
+    "row": 4,
+    "file": "terrain/t_0_4.6e623e26.webp"
    },
    {
     "col": 1,
-    "row": 8,
-    "file": "terrain/t_1_8.81f7ab0e.png"
+    "row": 4,
+    "file": "terrain/t_1_4.e6e9dc58.webp"
    },
    {
     "col": 2,
-    "row": 8,
-    "file": "terrain/t_2_8.b6f5e3fd.png"
+    "row": 4,
+    "file": "terrain/t_2_4.fbfe588f.webp"
    },
    {
     "col": 3,
-    "row": 8,
-    "file": "terrain/t_3_8.6378b7a1.png"
+    "row": 4,
+    "file": "terrain/t_3_4.9490228e.webp"
    },
    {
     "col": 4,
-    "row": 8,
-    "file": "terrain/t_4_8.3edb7e15.png"
+    "row": 4,
+    "file": "terrain/t_4_4.7c731877.webp"
    },
    {
     "col": 5,
-    "row": 8,
-    "file": "terrain/t_5_8.5a7cd145.png"
+    "row": 4,
+    "file": "terrain/t_5_4.5c9bd9b5.webp"
    },
    {
     "col": 6,
-    "row": 8,
-    "file": "terrain/t_6_8.c9b3604a.png"
+    "row": 4,
+    "file": "terrain/t_6_4.ab12836e.webp"
    },
    {
     "col": 7,
-    "row": 8,
-    "file": "terrain/t_7_8.edcd1456.png"
+    "row": 4,
+    "file": "terrain/t_7_4.6eb05945.webp"
    },
    {
     "col": 8,
-    "row": 8,
-    "file": "terrain/t_8_8.6df0b87a.png"
+    "row": 4,
+    "file": "terrain/t_8_4.98b9791e.webp"
    },
    {
     "col": 9,
-    "row": 8,
-    "file": "terrain/t_9_8.4b4c3930.png"
+    "row": 4,
+    "file": "terrain/t_9_4.6fae9a86.webp"
    },
    {
     "col": 10,
-    "row": 8,
-    "file": "terrain/t_10_8.a8700856.png"
+    "row": 4,
+    "file": "terrain/t_10_4.cd6b6889.webp"
    },
    {
     "col": 11,
-    "row": 8,
-    "file": "terrain/t_11_8.a679c763.png"
+    "row": 4,
+    "file": "terrain/t_11_4.24bdba47.webp"
    },
    {
     "col": 12,
-    "row": 8,
-    "file": "terrain/t_12_8.58f5cc15.png"
+    "row": 4,
+    "file": "terrain/t_12_4.ebef9ef7.webp"
    },
    {
     "col": 13,
-    "row": 8,
-    "file": "terrain/t_13_8.3522a186.png"
+    "row": 4,
+    "file": "terrain/t_13_4.e63a1452.webp"
    },
    {
     "col": 14,
-    "row": 8,
-    "file": "terrain/t_14_8.2cc058a1.png"
+    "row": 4,
+    "file": "terrain/t_14_4.a48fc797.webp"
    },
    {
     "col": 15,
-    "row": 8,
-    "file": "terrain/t_15_8.b86baa2f.png"
+    "row": 4,
+    "file": "terrain/t_15_4.b9281b76.webp"
    },
    {
     "col": 16,
-    "row": 8,
-    "file": "terrain/t_16_8.f1bcd071.png"
+    "row": 4,
+    "file": "terrain/t_16_4.b0ea14ad.webp"
    },
    {
     "col": 17,
-    "row": 8,
-    "file": "terrain/t_17_8.1d945a84.png"
+    "row": 4,
+    "file": "terrain/t_17_4.4818f7c7.webp"
    },
    {
     "col": 18,
-    "row": 8,
-    "file": "terrain/t_18_8.5d86c31a.png"
-   },
-   {
-    "col": 19,
-    "row": 8,
-    "file": "terrain/t_19_8.0588fefc.png"
-   },
-   {
-    "col": 20,
-    "row": 8,
-    "file": "terrain/t_20_8.3c96704f.png"
-   },
-   {
-    "col": 21,
-    "row": 8,
-    "file": "terrain/t_21_8.473d27c2.png"
-   },
-   {
-    "col": 22,
-    "row": 8,
-    "file": "terrain/t_22_8.1aaa3afb.png"
-   },
-   {
-    "col": 23,
-    "row": 8,
-    "file": "terrain/t_23_8.99f2e135.png"
-   },
-   {
-    "col": 24,
-    "row": 8,
-    "file": "terrain/t_24_8.cca92202.png"
-   },
-   {
-    "col": 25,
-    "row": 8,
-    "file": "terrain/t_25_8.efbcfbb1.png"
-   },
-   {
-    "col": 26,
-    "row": 8,
-    "file": "terrain/t_26_8.d327110e.png"
-   },
-   {
-    "col": 27,
-    "row": 8,
-    "file": "terrain/t_27_8.b32a9ef7.png"
-   },
-   {
-    "col": 28,
-    "row": 8,
-    "file": "terrain/t_28_8.3d06f879.png"
-   },
-   {
-    "col": 29,
-    "row": 8,
-    "file": "terrain/t_29_8.39a7ef70.png"
-   },
-   {
-    "col": 30,
-    "row": 8,
-    "file": "terrain/t_30_8.2f2feeb6.png"
-   },
-   {
-    "col": 31,
-    "row": 8,
-    "file": "terrain/t_31_8.da771785.png"
-   },
-   {
-    "col": 32,
-    "row": 8,
-    "file": "terrain/t_32_8.6e419d74.png"
-   },
-   {
-    "col": 33,
-    "row": 8,
-    "file": "terrain/t_33_8.53239288.png"
-   },
-   {
-    "col": 34,
-    "row": 8,
-    "file": "terrain/t_34_8.2b6b4a0f.png"
-   },
-   {
-    "col": 35,
-    "row": 8,
-    "file": "terrain/t_35_8.d2c9e9d5.png"
-   },
-   {
-    "col": 36,
-    "row": 8,
-    "file": "terrain/t_36_8.b3eed268.png"
+    "row": 4,
+    "file": "terrain/t_18_4.c15ab1f6.webp"
    },
    {
     "col": 0,
-    "row": 9,
-    "file": "terrain/t_0_9.d73fd97a.png"
+    "row": 5,
+    "file": "terrain/t_0_5.b2205f1c.webp"
    },
    {
     "col": 1,
-    "row": 9,
-    "file": "terrain/t_1_9.f639ea42.png"
+    "row": 5,
+    "file": "terrain/t_1_5.6f289dfe.webp"
    },
    {
     "col": 2,
-    "row": 9,
-    "file": "terrain/t_2_9.01f889fb.png"
+    "row": 5,
+    "file": "terrain/t_2_5.e740ccfd.webp"
    },
    {
     "col": 3,
-    "row": 9,
-    "file": "terrain/t_3_9.6eebd185.png"
+    "row": 5,
+    "file": "terrain/t_3_5.a0904299.webp"
    },
    {
     "col": 4,
-    "row": 9,
-    "file": "terrain/t_4_9.f4d2cf6c.png"
+    "row": 5,
+    "file": "terrain/t_4_5.af1d1193.webp"
    },
    {
     "col": 5,
-    "row": 9,
-    "file": "terrain/t_5_9.401b82df.png"
+    "row": 5,
+    "file": "terrain/t_5_5.2b1126da.webp"
    },
    {
     "col": 6,
-    "row": 9,
-    "file": "terrain/t_6_9.4fee7376.png"
+    "row": 5,
+    "file": "terrain/t_6_5.6c0c9679.webp"
    },
    {
     "col": 7,
-    "row": 9,
-    "file": "terrain/t_7_9.0cea35bf.png"
+    "row": 5,
+    "file": "terrain/t_7_5.7fd344de.webp"
    },
    {
     "col": 8,
-    "row": 9,
-    "file": "terrain/t_8_9.4f6107b2.png"
+    "row": 5,
+    "file": "terrain/t_8_5.a5ebf37e.webp"
    },
    {
     "col": 9,
-    "row": 9,
-    "file": "terrain/t_9_9.aee8643e.png"
+    "row": 5,
+    "file": "terrain/t_9_5.d765360c.webp"
    },
    {
     "col": 10,
-    "row": 9,
-    "file": "terrain/t_10_9.f6c6c6f5.png"
+    "row": 5,
+    "file": "terrain/t_10_5.4dc9813d.webp"
    },
    {
     "col": 11,
-    "row": 9,
-    "file": "terrain/t_11_9.9a1f04f7.png"
+    "row": 5,
+    "file": "terrain/t_11_5.ea6ae48c.webp"
    },
    {
     "col": 12,
-    "row": 9,
-    "file": "terrain/t_12_9.3f0f2064.png"
+    "row": 5,
+    "file": "terrain/t_12_5.fce7977b.webp"
    },
    {
     "col": 13,
-    "row": 9,
-    "file": "terrain/t_13_9.2f12c897.png"
+    "row": 5,
+    "file": "terrain/t_13_5.0b2debb3.webp"
    },
    {
     "col": 14,
-    "row": 9,
-    "file": "terrain/t_14_9.a83e2504.png"
+    "row": 5,
+    "file": "terrain/t_14_5.a1326f5e.webp"
    },
    {
     "col": 15,
-    "row": 9,
-    "file": "terrain/t_15_9.747d7582.png"
+    "row": 5,
+    "file": "terrain/t_15_5.a1119a1d.webp"
    },
    {
     "col": 16,
-    "row": 9,
-    "file": "terrain/t_16_9.bb59908c.png"
+    "row": 5,
+    "file": "terrain/t_16_5.05aa6645.webp"
    },
    {
     "col": 17,
-    "row": 9,
-    "file": "terrain/t_17_9.5915e653.png"
+    "row": 5,
+    "file": "terrain/t_17_5.2efe34a0.webp"
    },
    {
     "col": 18,
-    "row": 9,
-    "file": "terrain/t_18_9.88f829d9.png"
-   },
-   {
-    "col": 19,
-    "row": 9,
-    "file": "terrain/t_19_9.ec4195ec.png"
-   },
-   {
-    "col": 20,
-    "row": 9,
-    "file": "terrain/t_20_9.ca1f1a37.png"
-   },
-   {
-    "col": 21,
-    "row": 9,
-    "file": "terrain/t_21_9.37f02ab4.png"
-   },
-   {
-    "col": 22,
-    "row": 9,
-    "file": "terrain/t_22_9.61ce9e50.png"
-   },
-   {
-    "col": 23,
-    "row": 9,
-    "file": "terrain/t_23_9.ae7a68d2.png"
-   },
-   {
-    "col": 24,
-    "row": 9,
-    "file": "terrain/t_24_9.ec890eda.png"
-   },
-   {
-    "col": 25,
-    "row": 9,
-    "file": "terrain/t_25_9.c5be67e5.png"
-   },
-   {
-    "col": 26,
-    "row": 9,
-    "file": "terrain/t_26_9.c928e1e5.png"
-   },
-   {
-    "col": 27,
-    "row": 9,
-    "file": "terrain/t_27_9.a257db0b.png"
-   },
-   {
-    "col": 28,
-    "row": 9,
-    "file": "terrain/t_28_9.d355bcde.png"
-   },
-   {
-    "col": 29,
-    "row": 9,
-    "file": "terrain/t_29_9.3d864b84.png"
-   },
-   {
-    "col": 30,
-    "row": 9,
-    "file": "terrain/t_30_9.a28b7647.png"
-   },
-   {
-    "col": 31,
-    "row": 9,
-    "file": "terrain/t_31_9.e108f43b.png"
-   },
-   {
-    "col": 32,
-    "row": 9,
-    "file": "terrain/t_32_9.b6907a9b.png"
-   },
-   {
-    "col": 33,
-    "row": 9,
-    "file": "terrain/t_33_9.f2b9f93b.png"
-   },
-   {
-    "col": 34,
-    "row": 9,
-    "file": "terrain/t_34_9.43fb6b29.png"
-   },
-   {
-    "col": 35,
-    "row": 9,
-    "file": "terrain/t_35_9.9694cf8a.png"
-   },
-   {
-    "col": 36,
-    "row": 9,
-    "file": "terrain/t_36_9.8c1ed539.png"
-   },
-   {
-    "col": 37,
-    "row": 9,
-    "file": "terrain/t_37_9.c9cac17d.png"
-   },
-   {
-    "col": 1,
-    "row": 10,
-    "file": "terrain/t_1_10.275b8681.png"
+    "row": 5,
+    "file": "terrain/t_18_5.c071ed27.webp"
    },
    {
     "col": 2,
-    "row": 10,
-    "file": "terrain/t_2_10.2b803342.png"
+    "row": 6,
+    "file": "terrain/t_2_6.fae3b2ed.webp"
    },
    {
     "col": 3,
-    "row": 10,
-    "file": "terrain/t_3_10.54587a55.png"
+    "row": 6,
+    "file": "terrain/t_3_6.cb6ae35b.webp"
    },
    {
     "col": 4,
-    "row": 10,
-    "file": "terrain/t_4_10.b745321a.png"
+    "row": 6,
+    "file": "terrain/t_4_6.5b82b09b.webp"
    },
    {
     "col": 5,
-    "row": 10,
-    "file": "terrain/t_5_10.d7970e9f.png"
+    "row": 6,
+    "file": "terrain/t_5_6.cc05e91d.webp"
    },
    {
     "col": 6,
-    "row": 10,
-    "file": "terrain/t_6_10.12d310d1.png"
+    "row": 6,
+    "file": "terrain/t_6_6.31ee45ed.webp"
    },
    {
     "col": 7,
-    "row": 10,
-    "file": "terrain/t_7_10.4dc156b3.png"
+    "row": 6,
+    "file": "terrain/t_7_6.33f14adf.webp"
    },
    {
     "col": 8,
-    "row": 10,
-    "file": "terrain/t_8_10.329c5ae4.png"
+    "row": 6,
+    "file": "terrain/t_8_6.9204750b.webp"
    },
    {
     "col": 9,
-    "row": 10,
-    "file": "terrain/t_9_10.bda0d5af.png"
+    "row": 6,
+    "file": "terrain/t_9_6.9ffa4e15.webp"
    },
    {
     "col": 10,
-    "row": 10,
-    "file": "terrain/t_10_10.e97f9228.png"
+    "row": 6,
+    "file": "terrain/t_10_6.9634f34e.webp"
    },
    {
     "col": 11,
-    "row": 10,
-    "file": "terrain/t_11_10.aa754ea5.png"
+    "row": 6,
+    "file": "terrain/t_11_6.561f4fad.webp"
    },
    {
     "col": 12,
-    "row": 10,
-    "file": "terrain/t_12_10.cac90298.png"
+    "row": 6,
+    "file": "terrain/t_12_6.5f59cee7.webp"
    },
    {
     "col": 13,
-    "row": 10,
-    "file": "terrain/t_13_10.2201bbaa.png"
+    "row": 6,
+    "file": "terrain/t_13_6.499faaf7.webp"
    },
    {
     "col": 14,
-    "row": 10,
-    "file": "terrain/t_14_10.772ebf01.png"
+    "row": 6,
+    "file": "terrain/t_14_6.657ac582.webp"
    },
    {
     "col": 15,
-    "row": 10,
-    "file": "terrain/t_15_10.e1bdabc6.png"
+    "row": 6,
+    "file": "terrain/t_15_6.f66605eb.webp"
    },
    {
     "col": 16,
-    "row": 10,
-    "file": "terrain/t_16_10.6c57c9a5.png"
-   },
-   {
-    "col": 17,
-    "row": 10,
-    "file": "terrain/t_17_10.3908e60d.png"
-   },
-   {
-    "col": 18,
-    "row": 10,
-    "file": "terrain/t_18_10.8bd1dff3.png"
-   },
-   {
-    "col": 19,
-    "row": 10,
-    "file": "terrain/t_19_10.7456c9ba.png"
-   },
-   {
-    "col": 20,
-    "row": 10,
-    "file": "terrain/t_20_10.16718835.png"
-   },
-   {
-    "col": 21,
-    "row": 10,
-    "file": "terrain/t_21_10.4604a356.png"
-   },
-   {
-    "col": 22,
-    "row": 10,
-    "file": "terrain/t_22_10.60a3ade8.png"
-   },
-   {
-    "col": 23,
-    "row": 10,
-    "file": "terrain/t_23_10.d2a1698e.png"
-   },
-   {
-    "col": 24,
-    "row": 10,
-    "file": "terrain/t_24_10.2c01e244.png"
-   },
-   {
-    "col": 25,
-    "row": 10,
-    "file": "terrain/t_25_10.8137fe55.png"
-   },
-   {
-    "col": 26,
-    "row": 10,
-    "file": "terrain/t_26_10.451ec07c.png"
-   },
-   {
-    "col": 27,
-    "row": 10,
-    "file": "terrain/t_27_10.fd90c2c3.png"
-   },
-   {
-    "col": 28,
-    "row": 10,
-    "file": "terrain/t_28_10.6c076a45.png"
-   },
-   {
-    "col": 29,
-    "row": 10,
-    "file": "terrain/t_29_10.f9782796.png"
-   },
-   {
-    "col": 30,
-    "row": 10,
-    "file": "terrain/t_30_10.c29b6cfe.png"
-   },
-   {
-    "col": 31,
-    "row": 10,
-    "file": "terrain/t_31_10.6bb0bffe.png"
-   },
-   {
-    "col": 32,
-    "row": 10,
-    "file": "terrain/t_32_10.4ac03851.png"
-   },
-   {
-    "col": 33,
-    "row": 10,
-    "file": "terrain/t_33_10.54d650ac.png"
-   },
-   {
-    "col": 34,
-    "row": 10,
-    "file": "terrain/t_34_10.f2184981.png"
-   },
-   {
-    "col": 35,
-    "row": 10,
-    "file": "terrain/t_35_10.7c7a8a22.png"
-   },
-   {
-    "col": 36,
-    "row": 10,
-    "file": "terrain/t_36_10.d476f66d.png"
-   },
-   {
-    "col": 3,
-    "row": 11,
-    "file": "terrain/t_3_11.acbd5634.png"
+    "row": 6,
+    "file": "terrain/t_16_6.e140855b.webp"
    },
    {
     "col": 4,
-    "row": 11,
-    "file": "terrain/t_4_11.7fb8d040.png"
+    "row": 7,
+    "file": "terrain/t_4_7.5fdb6868.webp"
    },
    {
     "col": 5,
-    "row": 11,
-    "file": "terrain/t_5_11.2ef75e4d.png"
+    "row": 7,
+    "file": "terrain/t_5_7.5add4d5a.webp"
    },
    {
     "col": 6,
-    "row": 11,
-    "file": "terrain/t_6_11.012e096a.png"
+    "row": 7,
+    "file": "terrain/t_6_7.9437e3c9.webp"
    },
    {
     "col": 7,
-    "row": 11,
-    "file": "terrain/t_7_11.a1ab85a1.png"
+    "row": 7,
+    "file": "terrain/t_7_7.e94b32e1.webp"
    },
    {
     "col": 8,
-    "row": 11,
-    "file": "terrain/t_8_11.b8d0b44d.png"
+    "row": 7,
+    "file": "terrain/t_8_7.8a49ae63.webp"
    },
    {
     "col": 9,
-    "row": 11,
-    "file": "terrain/t_9_11.5ecb0560.png"
+    "row": 7,
+    "file": "terrain/t_9_7.e35b6af2.webp"
    },
    {
     "col": 10,
-    "row": 11,
-    "file": "terrain/t_10_11.f0941ba5.png"
+    "row": 7,
+    "file": "terrain/t_10_7.f0c8abac.webp"
    },
    {
     "col": 11,
-    "row": 11,
-    "file": "terrain/t_11_11.6cc4ffb8.png"
+    "row": 7,
+    "file": "terrain/t_11_7.756f5c89.webp"
    },
    {
     "col": 12,
-    "row": 11,
-    "file": "terrain/t_12_11.bee7af4d.png"
+    "row": 7,
+    "file": "terrain/t_12_7.6573bad8.webp"
    },
    {
     "col": 13,
-    "row": 11,
-    "file": "terrain/t_13_11.781aba32.png"
+    "row": 7,
+    "file": "terrain/t_13_7.3115d2f3.webp"
    },
    {
     "col": 14,
-    "row": 11,
-    "file": "terrain/t_14_11.d7dafd02.png"
-   },
-   {
-    "col": 15,
-    "row": 11,
-    "file": "terrain/t_15_11.44f02b9e.png"
-   },
-   {
-    "col": 16,
-    "row": 11,
-    "file": "terrain/t_16_11.287990ae.png"
-   },
-   {
-    "col": 17,
-    "row": 11,
-    "file": "terrain/t_17_11.271bda24.png"
-   },
-   {
-    "col": 18,
-    "row": 11,
-    "file": "terrain/t_18_11.8f3d1ae6.png"
-   },
-   {
-    "col": 19,
-    "row": 11,
-    "file": "terrain/t_19_11.7e114524.png"
-   },
-   {
-    "col": 20,
-    "row": 11,
-    "file": "terrain/t_20_11.9c53539d.png"
-   },
-   {
-    "col": 21,
-    "row": 11,
-    "file": "terrain/t_21_11.c350276c.png"
-   },
-   {
-    "col": 22,
-    "row": 11,
-    "file": "terrain/t_22_11.52dd67a9.png"
-   },
-   {
-    "col": 23,
-    "row": 11,
-    "file": "terrain/t_23_11.213f763a.png"
-   },
-   {
-    "col": 24,
-    "row": 11,
-    "file": "terrain/t_24_11.56d4da75.png"
-   },
-   {
-    "col": 25,
-    "row": 11,
-    "file": "terrain/t_25_11.c08520d0.png"
-   },
-   {
-    "col": 26,
-    "row": 11,
-    "file": "terrain/t_26_11.359cbcab.png"
-   },
-   {
-    "col": 27,
-    "row": 11,
-    "file": "terrain/t_27_11.303b377a.png"
-   },
-   {
-    "col": 28,
-    "row": 11,
-    "file": "terrain/t_28_11.2403cfd1.png"
-   },
-   {
-    "col": 29,
-    "row": 11,
-    "file": "terrain/t_29_11.ebdd35e4.png"
-   },
-   {
-    "col": 30,
-    "row": 11,
-    "file": "terrain/t_30_11.644c2d95.png"
-   },
-   {
-    "col": 31,
-    "row": 11,
-    "file": "terrain/t_31_11.5753d86b.png"
-   },
-   {
-    "col": 32,
-    "row": 11,
-    "file": "terrain/t_32_11.b152ac51.png"
-   },
-   {
-    "col": 33,
-    "row": 11,
-    "file": "terrain/t_33_11.4911a344.png"
-   },
-   {
-    "col": 34,
-    "row": 11,
-    "file": "terrain/t_34_11.749ae910.png"
-   },
-   {
-    "col": 5,
-    "row": 12,
-    "file": "terrain/t_5_12.6bc22c62.png"
+    "row": 7,
+    "file": "terrain/t_14_7.0ad32776.webp"
    },
    {
     "col": 6,
-    "row": 12,
-    "file": "terrain/t_6_12.76c2a41f.png"
+    "row": 8,
+    "file": "terrain/t_6_8.e6ec4a6e.webp"
    },
    {
     "col": 7,
-    "row": 12,
-    "file": "terrain/t_7_12.1161c13b.png"
+    "row": 8,
+    "file": "terrain/t_7_8.7c9ebabf.webp"
    },
    {
     "col": 8,
-    "row": 12,
-    "file": "terrain/t_8_12.c5e61209.png"
+    "row": 8,
+    "file": "terrain/t_8_8.e57eef74.webp"
    },
    {
     "col": 9,
-    "row": 12,
-    "file": "terrain/t_9_12.5c0585aa.png"
+    "row": 8,
+    "file": "terrain/t_9_8.650d1fa2.webp"
    },
    {
     "col": 10,
-    "row": 12,
-    "file": "terrain/t_10_12.2ca4c59e.png"
+    "row": 8,
+    "file": "terrain/t_10_8.7b50c699.webp"
    },
    {
     "col": 11,
-    "row": 12,
-    "file": "terrain/t_11_12.c9e03fee.png"
+    "row": 8,
+    "file": "terrain/t_11_8.71040145.webp"
    },
    {
     "col": 12,
-    "row": 12,
-    "file": "terrain/t_12_12.8f2a9053.png"
-   },
-   {
-    "col": 13,
-    "row": 12,
-    "file": "terrain/t_13_12.18a731f3.png"
-   },
-   {
-    "col": 14,
-    "row": 12,
-    "file": "terrain/t_14_12.27d2776d.png"
-   },
-   {
-    "col": 15,
-    "row": 12,
-    "file": "terrain/t_15_12.7c48ac8a.png"
-   },
-   {
-    "col": 16,
-    "row": 12,
-    "file": "terrain/t_16_12.1495b38a.png"
-   },
-   {
-    "col": 17,
-    "row": 12,
-    "file": "terrain/t_17_12.715f6a62.png"
-   },
-   {
-    "col": 18,
-    "row": 12,
-    "file": "terrain/t_18_12.0c318a84.png"
-   },
-   {
-    "col": 19,
-    "row": 12,
-    "file": "terrain/t_19_12.4fa7d08f.png"
-   },
-   {
-    "col": 20,
-    "row": 12,
-    "file": "terrain/t_20_12.59367e76.png"
-   },
-   {
-    "col": 21,
-    "row": 12,
-    "file": "terrain/t_21_12.f59d4ae4.png"
-   },
-   {
-    "col": 22,
-    "row": 12,
-    "file": "terrain/t_22_12.4b449a2b.png"
-   },
-   {
-    "col": 23,
-    "row": 12,
-    "file": "terrain/t_23_12.bfa51f6c.png"
-   },
-   {
-    "col": 24,
-    "row": 12,
-    "file": "terrain/t_24_12.6406e217.png"
-   },
-   {
-    "col": 25,
-    "row": 12,
-    "file": "terrain/t_25_12.72d9275f.png"
-   },
-   {
-    "col": 26,
-    "row": 12,
-    "file": "terrain/t_26_12.add11092.png"
-   },
-   {
-    "col": 27,
-    "row": 12,
-    "file": "terrain/t_27_12.821caa57.png"
-   },
-   {
-    "col": 28,
-    "row": 12,
-    "file": "terrain/t_28_12.663f9ae1.png"
-   },
-   {
-    "col": 29,
-    "row": 12,
-    "file": "terrain/t_29_12.0518c405.png"
-   },
-   {
-    "col": 30,
-    "row": 12,
-    "file": "terrain/t_30_12.e030d8e3.png"
-   },
-   {
-    "col": 31,
-    "row": 12,
-    "file": "terrain/t_31_12.7868b288.png"
-   },
-   {
-    "col": 32,
-    "row": 12,
-    "file": "terrain/t_32_12.ae45cae6.png"
-   },
-   {
-    "col": 7,
-    "row": 13,
-    "file": "terrain/t_7_13.5c555505.png"
+    "row": 8,
+    "file": "terrain/t_12_8.a5946c2e.webp"
    },
    {
     "col": 8,
-    "row": 13,
-    "file": "terrain/t_8_13.41ea410f.png"
+    "row": 9,
+    "file": "terrain/t_8_9.3965d94d.webp"
    },
    {
     "col": 9,
-    "row": 13,
-    "file": "terrain/t_9_13.3c424825.png"
+    "row": 9,
+    "file": "terrain/t_9_9.d2928a4d.webp"
    },
    {
     "col": 10,
-    "row": 13,
-    "file": "terrain/t_10_13.76b4d88a.png"
-   },
-   {
-    "col": 11,
-    "row": 13,
-    "file": "terrain/t_11_13.4b308273.png"
-   },
-   {
-    "col": 12,
-    "row": 13,
-    "file": "terrain/t_12_13.bf90d7ed.png"
-   },
-   {
-    "col": 13,
-    "row": 13,
-    "file": "terrain/t_13_13.1c33adf1.png"
-   },
-   {
-    "col": 14,
-    "row": 13,
-    "file": "terrain/t_14_13.4d88a681.png"
-   },
-   {
-    "col": 15,
-    "row": 13,
-    "file": "terrain/t_15_13.128bb066.png"
-   },
-   {
-    "col": 16,
-    "row": 13,
-    "file": "terrain/t_16_13.225fd08e.png"
-   },
-   {
-    "col": 17,
-    "row": 13,
-    "file": "terrain/t_17_13.a7b2d01a.png"
-   },
-   {
-    "col": 18,
-    "row": 13,
-    "file": "terrain/t_18_13.d5250db8.png"
-   },
-   {
-    "col": 19,
-    "row": 13,
-    "file": "terrain/t_19_13.7fc130b9.png"
-   },
-   {
-    "col": 20,
-    "row": 13,
-    "file": "terrain/t_20_13.2bfd1bcc.png"
-   },
-   {
-    "col": 21,
-    "row": 13,
-    "file": "terrain/t_21_13.5b868dc5.png"
-   },
-   {
-    "col": 22,
-    "row": 13,
-    "file": "terrain/t_22_13.6040fcf8.png"
-   },
-   {
-    "col": 23,
-    "row": 13,
-    "file": "terrain/t_23_13.6e1a456e.png"
-   },
-   {
-    "col": 24,
-    "row": 13,
-    "file": "terrain/t_24_13.89817b51.png"
-   },
-   {
-    "col": 25,
-    "row": 13,
-    "file": "terrain/t_25_13.b4c39a02.png"
-   },
-   {
-    "col": 26,
-    "row": 13,
-    "file": "terrain/t_26_13.ba9e10e9.png"
-   },
-   {
-    "col": 27,
-    "row": 13,
-    "file": "terrain/t_27_13.1b989160.png"
-   },
-   {
-    "col": 28,
-    "row": 13,
-    "file": "terrain/t_28_13.5174ddc9.png"
-   },
-   {
-    "col": 29,
-    "row": 13,
-    "file": "terrain/t_29_13.dfb8a60a.png"
-   },
-   {
-    "col": 30,
-    "row": 13,
-    "file": "terrain/t_30_13.65baf00a.png"
-   },
-   {
-    "col": 9,
-    "row": 14,
-    "file": "terrain/t_9_14.16664c14.png"
-   },
-   {
-    "col": 10,
-    "row": 14,
-    "file": "terrain/t_10_14.aef349d8.png"
-   },
-   {
-    "col": 11,
-    "row": 14,
-    "file": "terrain/t_11_14.30a14676.png"
-   },
-   {
-    "col": 12,
-    "row": 14,
-    "file": "terrain/t_12_14.18050709.png"
-   },
-   {
-    "col": 13,
-    "row": 14,
-    "file": "terrain/t_13_14.b7eba40c.png"
-   },
-   {
-    "col": 14,
-    "row": 14,
-    "file": "terrain/t_14_14.3bd7af66.png"
-   },
-   {
-    "col": 15,
-    "row": 14,
-    "file": "terrain/t_15_14.09bb9f66.png"
-   },
-   {
-    "col": 16,
-    "row": 14,
-    "file": "terrain/t_16_14.f4dd694e.png"
-   },
-   {
-    "col": 17,
-    "row": 14,
-    "file": "terrain/t_17_14.1ed063c0.png"
-   },
-   {
-    "col": 18,
-    "row": 14,
-    "file": "terrain/t_18_14.dca56591.png"
-   },
-   {
-    "col": 19,
-    "row": 14,
-    "file": "terrain/t_19_14.01fded38.png"
-   },
-   {
-    "col": 20,
-    "row": 14,
-    "file": "terrain/t_20_14.193d66e5.png"
-   },
-   {
-    "col": 21,
-    "row": 14,
-    "file": "terrain/t_21_14.48c6ca0d.png"
-   },
-   {
-    "col": 22,
-    "row": 14,
-    "file": "terrain/t_22_14.ecdbe239.png"
-   },
-   {
-    "col": 23,
-    "row": 14,
-    "file": "terrain/t_23_14.a84aed1a.png"
-   },
-   {
-    "col": 24,
-    "row": 14,
-    "file": "terrain/t_24_14.d1e8a199.png"
-   },
-   {
-    "col": 25,
-    "row": 14,
-    "file": "terrain/t_25_14.c38d6a80.png"
-   },
-   {
-    "col": 26,
-    "row": 14,
-    "file": "terrain/t_26_14.1841acf8.png"
-   },
-   {
-    "col": 27,
-    "row": 14,
-    "file": "terrain/t_27_14.aadc889d.png"
-   },
-   {
-    "col": 28,
-    "row": 14,
-    "file": "terrain/t_28_14.07498aab.png"
-   },
-   {
-    "col": 11,
-    "row": 15,
-    "file": "terrain/t_11_15.ec0495ee.png"
-   },
-   {
-    "col": 12,
-    "row": 15,
-    "file": "terrain/t_12_15.b269dbd7.png"
-   },
-   {
-    "col": 13,
-    "row": 15,
-    "file": "terrain/t_13_15.7837d6e2.png"
-   },
-   {
-    "col": 14,
-    "row": 15,
-    "file": "terrain/t_14_15.fcd170e8.png"
-   },
-   {
-    "col": 15,
-    "row": 15,
-    "file": "terrain/t_15_15.6c4bd49b.png"
-   },
-   {
-    "col": 16,
-    "row": 15,
-    "file": "terrain/t_16_15.d2c2a2ae.png"
-   },
-   {
-    "col": 17,
-    "row": 15,
-    "file": "terrain/t_17_15.298b1c0a.png"
-   },
-   {
-    "col": 18,
-    "row": 15,
-    "file": "terrain/t_18_15.8c2c61ac.png"
-   },
-   {
-    "col": 19,
-    "row": 15,
-    "file": "terrain/t_19_15.60d1fe3f.png"
-   },
-   {
-    "col": 20,
-    "row": 15,
-    "file": "terrain/t_20_15.113243d8.png"
-   },
-   {
-    "col": 21,
-    "row": 15,
-    "file": "terrain/t_21_15.87bf4eb9.png"
-   },
-   {
-    "col": 22,
-    "row": 15,
-    "file": "terrain/t_22_15.35ec942c.png"
-   },
-   {
-    "col": 23,
-    "row": 15,
-    "file": "terrain/t_23_15.39563255.png"
-   },
-   {
-    "col": 24,
-    "row": 15,
-    "file": "terrain/t_24_15.0ac15ef4.png"
-   },
-   {
-    "col": 25,
-    "row": 15,
-    "file": "terrain/t_25_15.f5b39158.png"
-   },
-   {
-    "col": 26,
-    "row": 15,
-    "file": "terrain/t_26_15.85f31601.png"
-   },
-   {
-    "col": 13,
-    "row": 16,
-    "file": "terrain/t_13_16.75c04003.png"
-   },
-   {
-    "col": 14,
-    "row": 16,
-    "file": "terrain/t_14_16.1a7a5ff6.png"
-   },
-   {
-    "col": 15,
-    "row": 16,
-    "file": "terrain/t_15_16.dc1d680a.png"
-   },
-   {
-    "col": 16,
-    "row": 16,
-    "file": "terrain/t_16_16.b0e6ed1f.png"
-   },
-   {
-    "col": 17,
-    "row": 16,
-    "file": "terrain/t_17_16.c197d127.png"
-   },
-   {
-    "col": 18,
-    "row": 16,
-    "file": "terrain/t_18_16.e5e0a18b.png"
-   },
-   {
-    "col": 19,
-    "row": 16,
-    "file": "terrain/t_19_16.88936138.png"
-   },
-   {
-    "col": 20,
-    "row": 16,
-    "file": "terrain/t_20_16.f4e01114.png"
-   },
-   {
-    "col": 21,
-    "row": 16,
-    "file": "terrain/t_21_16.d6adc4dc.png"
-   },
-   {
-    "col": 22,
-    "row": 16,
-    "file": "terrain/t_22_16.4ac8186c.png"
-   },
-   {
-    "col": 23,
-    "row": 16,
-    "file": "terrain/t_23_16.3c790020.png"
-   },
-   {
-    "col": 24,
-    "row": 16,
-    "file": "terrain/t_24_16.d31712ec.png"
-   },
-   {
-    "col": 15,
-    "row": 17,
-    "file": "terrain/t_15_17.8e481935.png"
-   },
-   {
-    "col": 16,
-    "row": 17,
-    "file": "terrain/t_16_17.527d1a1e.png"
-   },
-   {
-    "col": 17,
-    "row": 17,
-    "file": "terrain/t_17_17.0dd66d80.png"
-   },
-   {
-    "col": 18,
-    "row": 17,
-    "file": "terrain/t_18_17.60ad4144.png"
-   },
-   {
-    "col": 19,
-    "row": 17,
-    "file": "terrain/t_19_17.fe5b5f88.png"
-   },
-   {
-    "col": 20,
-    "row": 17,
-    "file": "terrain/t_20_17.df013201.png"
-   },
-   {
-    "col": 21,
-    "row": 17,
-    "file": "terrain/t_21_17.679cb677.png"
-   },
-   {
-    "col": 22,
-    "row": 17,
-    "file": "terrain/t_22_17.16fdd08e.png"
-   },
-   {
-    "col": 17,
-    "row": 18,
-    "file": "terrain/t_17_18.a81993db.png"
-   },
-   {
-    "col": 18,
-    "row": 18,
-    "file": "terrain/t_18_18.2c0fb979.png"
-   },
-   {
-    "col": 19,
-    "row": 18,
-    "file": "terrain/t_19_18.d32e50e6.png"
-   },
-   {
-    "col": 20,
-    "row": 18,
-    "file": "terrain/t_20_18.1ccff019.png"
+    "row": 9,
+    "file": "terrain/t_10_9.f77d07cd.webp"
    }
   ],
   "minZoom": 0.28,
   "lods": [
    {
     "id": "far",
+    "scale": 0.0625,
+    "tilePx": 1024,
+    "tileWorldSize": 16384,
+    "cols": 5,
+    "rows": 3,
+    "tiles": [
+     {
+      "col": 0,
+      "row": 0,
+      "file": "terrain/far/t_0_0.f528a96a.webp"
+     },
+     {
+      "col": 1,
+      "row": 0,
+      "file": "terrain/far/t_1_0.e262e79c.webp"
+     },
+     {
+      "col": 2,
+      "row": 0,
+      "file": "terrain/far/t_2_0.168d788b.webp"
+     },
+     {
+      "col": 3,
+      "row": 0,
+      "file": "terrain/far/t_3_0.cd45c430.webp"
+     },
+     {
+      "col": 4,
+      "row": 0,
+      "file": "terrain/far/t_4_0.b9397aec.webp"
+     },
+     {
+      "col": 0,
+      "row": 1,
+      "file": "terrain/far/t_0_1.3b1e429b.webp"
+     },
+     {
+      "col": 1,
+      "row": 1,
+      "file": "terrain/far/t_1_1.3afb0ba6.webp"
+     },
+     {
+      "col": 2,
+      "row": 1,
+      "file": "terrain/far/t_2_1.8923fa58.webp"
+     },
+     {
+      "col": 3,
+      "row": 1,
+      "file": "terrain/far/t_3_1.b77509ed.webp"
+     },
+     {
+      "col": 4,
+      "row": 1,
+      "file": "terrain/far/t_4_1.ccb09234.webp"
+     },
+     {
+      "col": 1,
+      "row": 2,
+      "file": "terrain/far/t_1_2.58d823de.webp"
+     },
+     {
+      "col": 2,
+      "row": 2,
+      "file": "terrain/far/t_2_2.82481616.webp"
+     },
+     {
+      "col": 3,
+      "row": 2,
+      "file": "terrain/far/t_3_2.aa9284fe.webp"
+     }
+    ],
+    "minZoom": 0
+   },
+   {
+    "id": "mid",
     "scale": 0.125,
     "tilePx": 1024,
     "tileWorldSize": 8192,
@@ -2080,783 +711,182 @@
      {
       "col": 2,
       "row": 0,
-      "file": "terrain/far/t_2_0.306eda3f.png"
+      "file": "terrain/mid/t_2_0.9d48db10.webp"
      },
      {
       "col": 3,
       "row": 0,
-      "file": "terrain/far/t_3_0.3ab32b02.png"
+      "file": "terrain/mid/t_3_0.54cbaeb0.webp"
      },
      {
       "col": 4,
       "row": 0,
-      "file": "terrain/far/t_4_0.8d7255c5.png"
+      "file": "terrain/mid/t_4_0.396b5ca9.webp"
      },
      {
       "col": 5,
       "row": 0,
-      "file": "terrain/far/t_5_0.01aaff4c.png"
+      "file": "terrain/mid/t_5_0.9fe4b943.webp"
      },
      {
       "col": 6,
       "row": 0,
-      "file": "terrain/far/t_6_0.a2a7290f.png"
+      "file": "terrain/mid/t_6_0.4ff3e0bf.webp"
      },
      {
       "col": 0,
       "row": 1,
-      "file": "terrain/far/t_0_1.70baab02.png"
+      "file": "terrain/mid/t_0_1.ef1210f3.webp"
      },
      {
       "col": 1,
       "row": 1,
-      "file": "terrain/far/t_1_1.93c412d7.png"
+      "file": "terrain/mid/t_1_1.cbe3f2b1.webp"
      },
      {
       "col": 2,
       "row": 1,
-      "file": "terrain/far/t_2_1.658e7122.png"
+      "file": "terrain/mid/t_2_1.127469d6.webp"
      },
      {
       "col": 3,
       "row": 1,
-      "file": "terrain/far/t_3_1.374b8e6c.png"
+      "file": "terrain/mid/t_3_1.0b9ca7eb.webp"
      },
      {
       "col": 4,
       "row": 1,
-      "file": "terrain/far/t_4_1.dcca902f.png"
+      "file": "terrain/mid/t_4_1.c65b5074.webp"
      },
      {
       "col": 5,
       "row": 1,
-      "file": "terrain/far/t_5_1.1136a91b.png"
+      "file": "terrain/mid/t_5_1.3f6cc4ba.webp"
      },
      {
       "col": 6,
       "row": 1,
-      "file": "terrain/far/t_6_1.0211139b.png"
+      "file": "terrain/mid/t_6_1.e19f58f3.webp"
      },
      {
       "col": 7,
       "row": 1,
-      "file": "terrain/far/t_7_1.92f122ea.png"
+      "file": "terrain/mid/t_7_1.88e2e06e.webp"
      },
      {
       "col": 8,
       "row": 1,
-      "file": "terrain/far/t_8_1.fcebf230.png"
+      "file": "terrain/mid/t_8_1.afe4ea54.webp"
      },
      {
       "col": 0,
       "row": 2,
-      "file": "terrain/far/t_0_2.242077fa.png"
+      "file": "terrain/mid/t_0_2.5a62c8df.webp"
      },
      {
       "col": 1,
       "row": 2,
-      "file": "terrain/far/t_1_2.58440ca7.png"
+      "file": "terrain/mid/t_1_2.63f2cade.webp"
      },
      {
       "col": 2,
       "row": 2,
-      "file": "terrain/far/t_2_2.d45972ec.png"
+      "file": "terrain/mid/t_2_2.4bd296a2.webp"
      },
      {
       "col": 3,
       "row": 2,
-      "file": "terrain/far/t_3_2.8257bbf7.png"
+      "file": "terrain/mid/t_3_2.635271bf.webp"
      },
      {
       "col": 4,
       "row": 2,
-      "file": "terrain/far/t_4_2.b5977285.png"
+      "file": "terrain/mid/t_4_2.78be2fea.webp"
      },
      {
       "col": 5,
       "row": 2,
-      "file": "terrain/far/t_5_2.5b95f5a3.png"
+      "file": "terrain/mid/t_5_2.cf9cbfdc.webp"
      },
      {
       "col": 6,
       "row": 2,
-      "file": "terrain/far/t_6_2.bc2efff4.png"
+      "file": "terrain/mid/t_6_2.49b86f61.webp"
      },
      {
       "col": 7,
       "row": 2,
-      "file": "terrain/far/t_7_2.93f8908e.png"
+      "file": "terrain/mid/t_7_2.5fff76b9.webp"
      },
      {
       "col": 8,
       "row": 2,
-      "file": "terrain/far/t_8_2.034dc0c0.png"
+      "file": "terrain/mid/t_8_2.5e4b1a86.webp"
      },
      {
       "col": 9,
       "row": 2,
-      "file": "terrain/far/t_9_2.e32edacf.png"
+      "file": "terrain/mid/t_9_2.31553ec8.webp"
      },
      {
       "col": 1,
       "row": 3,
-      "file": "terrain/far/t_1_3.104b3751.png"
+      "file": "terrain/mid/t_1_3.eed70fcc.webp"
      },
      {
       "col": 2,
       "row": 3,
-      "file": "terrain/far/t_2_3.f50928c7.png"
+      "file": "terrain/mid/t_2_3.347c7db4.webp"
      },
      {
       "col": 3,
       "row": 3,
-      "file": "terrain/far/t_3_3.c0f70644.png"
+      "file": "terrain/mid/t_3_3.ea1af740.webp"
      },
      {
       "col": 4,
       "row": 3,
-      "file": "terrain/far/t_4_3.215d23e4.png"
+      "file": "terrain/mid/t_4_3.768129c4.webp"
      },
      {
       "col": 5,
       "row": 3,
-      "file": "terrain/far/t_5_3.3b402159.png"
+      "file": "terrain/mid/t_5_3.a8a3920b.webp"
      },
      {
       "col": 6,
       "row": 3,
-      "file": "terrain/far/t_6_3.231dc736.png"
+      "file": "terrain/mid/t_6_3.7b341a3f.webp"
      },
      {
       "col": 7,
       "row": 3,
-      "file": "terrain/far/t_7_3.afee8846.png"
+      "file": "terrain/mid/t_7_3.20153a1b.webp"
      },
      {
       "col": 8,
       "row": 3,
-      "file": "terrain/far/t_8_3.27ed6b7c.png"
+      "file": "terrain/mid/t_8_3.e6f6904b.webp"
      },
      {
       "col": 3,
       "row": 4,
-      "file": "terrain/far/t_3_4.5597c05f.png"
+      "file": "terrain/mid/t_3_4.c87ad9e9.webp"
      },
      {
       "col": 4,
       "row": 4,
-      "file": "terrain/far/t_4_4.c10008f0.png"
+      "file": "terrain/mid/t_4_4.8037d784.webp"
      },
      {
       "col": 5,
       "row": 4,
-      "file": "terrain/far/t_5_4.2934bf19.png"
+      "file": "terrain/mid/t_5_4.babfae4b.webp"
      },
      {
       "col": 6,
       "row": 4,
-      "file": "terrain/far/t_6_4.0e300665.png"
-     }
-    ],
-    "minZoom": 0
-   },
-   {
-    "id": "mid",
-    "scale": 0.25,
-    "tilePx": 1024,
-    "tileWorldSize": 4096,
-    "cols": 19,
-    "rows": 10,
-    "tiles": [
-     {
-      "col": 7,
-      "row": 0,
-      "file": "terrain/mid/t_7_0.e10b325f.png"
-     },
-     {
-      "col": 8,
-      "row": 0,
-      "file": "terrain/mid/t_8_0.959001d4.png"
-     },
-     {
-      "col": 9,
-      "row": 0,
-      "file": "terrain/mid/t_9_0.1e4d4173.png"
-     },
-     {
-      "col": 10,
-      "row": 0,
-      "file": "terrain/mid/t_10_0.c24677b8.png"
-     },
-     {
-      "col": 11,
-      "row": 0,
-      "file": "terrain/mid/t_11_0.c5fd8edb.png"
-     },
-     {
-      "col": 5,
-      "row": 1,
-      "file": "terrain/mid/t_5_1.f7b650fd.png"
-     },
-     {
-      "col": 6,
-      "row": 1,
-      "file": "terrain/mid/t_6_1.9553f43e.png"
-     },
-     {
-      "col": 7,
-      "row": 1,
-      "file": "terrain/mid/t_7_1.6cd7dc9d.png"
-     },
-     {
-      "col": 8,
-      "row": 1,
-      "file": "terrain/mid/t_8_1.e0aa383d.png"
-     },
-     {
-      "col": 9,
-      "row": 1,
-      "file": "terrain/mid/t_9_1.ecdcea39.png"
-     },
-     {
-      "col": 10,
-      "row": 1,
-      "file": "terrain/mid/t_10_1.e1e34f1d.png"
-     },
-     {
-      "col": 11,
-      "row": 1,
-      "file": "terrain/mid/t_11_1.5c1b24df.png"
-     },
-     {
-      "col": 12,
-      "row": 1,
-      "file": "terrain/mid/t_12_1.a527ef22.png"
-     },
-     {
-      "col": 13,
-      "row": 1,
-      "file": "terrain/mid/t_13_1.3fd1e375.png"
-     },
-     {
-      "col": 3,
-      "row": 2,
-      "file": "terrain/mid/t_3_2.29ef6cbb.png"
-     },
-     {
-      "col": 4,
-      "row": 2,
-      "file": "terrain/mid/t_4_2.4ca98305.png"
-     },
-     {
-      "col": 5,
-      "row": 2,
-      "file": "terrain/mid/t_5_2.0339f2b7.png"
-     },
-     {
-      "col": 6,
-      "row": 2,
-      "file": "terrain/mid/t_6_2.c142dcba.png"
-     },
-     {
-      "col": 7,
-      "row": 2,
-      "file": "terrain/mid/t_7_2.39ca59da.png"
-     },
-     {
-      "col": 8,
-      "row": 2,
-      "file": "terrain/mid/t_8_2.04eb6649.png"
-     },
-     {
-      "col": 9,
-      "row": 2,
-      "file": "terrain/mid/t_9_2.90472bd0.png"
-     },
-     {
-      "col": 10,
-      "row": 2,
-      "file": "terrain/mid/t_10_2.e09d790c.png"
-     },
-     {
-      "col": 11,
-      "row": 2,
-      "file": "terrain/mid/t_11_2.4edcbe3a.png"
-     },
-     {
-      "col": 12,
-      "row": 2,
-      "file": "terrain/mid/t_12_2.0bc24c8a.png"
-     },
-     {
-      "col": 13,
-      "row": 2,
-      "file": "terrain/mid/t_13_2.d53ecd17.png"
-     },
-     {
-      "col": 14,
-      "row": 2,
-      "file": "terrain/mid/t_14_2.c7298ab4.png"
-     },
-     {
-      "col": 15,
-      "row": 2,
-      "file": "terrain/mid/t_15_2.09f669de.png"
-     },
-     {
-      "col": 1,
-      "row": 3,
-      "file": "terrain/mid/t_1_3.9c7694ca.png"
-     },
-     {
-      "col": 2,
-      "row": 3,
-      "file": "terrain/mid/t_2_3.a8876362.png"
-     },
-     {
-      "col": 3,
-      "row": 3,
-      "file": "terrain/mid/t_3_3.23f6a17b.png"
-     },
-     {
-      "col": 4,
-      "row": 3,
-      "file": "terrain/mid/t_4_3.2ad78d50.png"
-     },
-     {
-      "col": 5,
-      "row": 3,
-      "file": "terrain/mid/t_5_3.972d4299.png"
-     },
-     {
-      "col": 6,
-      "row": 3,
-      "file": "terrain/mid/t_6_3.52d3da39.png"
-     },
-     {
-      "col": 7,
-      "row": 3,
-      "file": "terrain/mid/t_7_3.713e243b.png"
-     },
-     {
-      "col": 8,
-      "row": 3,
-      "file": "terrain/mid/t_8_3.22f45838.png"
-     },
-     {
-      "col": 9,
-      "row": 3,
-      "file": "terrain/mid/t_9_3.627a8fcc.png"
-     },
-     {
-      "col": 10,
-      "row": 3,
-      "file": "terrain/mid/t_10_3.b37f963c.png"
-     },
-     {
-      "col": 11,
-      "row": 3,
-      "file": "terrain/mid/t_11_3.7282671f.png"
-     },
-     {
-      "col": 12,
-      "row": 3,
-      "file": "terrain/mid/t_12_3.d40db220.png"
-     },
-     {
-      "col": 13,
-      "row": 3,
-      "file": "terrain/mid/t_13_3.d7e1a1e0.png"
-     },
-     {
-      "col": 14,
-      "row": 3,
-      "file": "terrain/mid/t_14_3.b645f6f0.png"
-     },
-     {
-      "col": 15,
-      "row": 3,
-      "file": "terrain/mid/t_15_3.89bb598b.png"
-     },
-     {
-      "col": 16,
-      "row": 3,
-      "file": "terrain/mid/t_16_3.dab5d159.png"
-     },
-     {
-      "col": 17,
-      "row": 3,
-      "file": "terrain/mid/t_17_3.8af95be5.png"
-     },
-     {
-      "col": 0,
-      "row": 4,
-      "file": "terrain/mid/t_0_4.f5ae2130.png"
-     },
-     {
-      "col": 1,
-      "row": 4,
-      "file": "terrain/mid/t_1_4.3d7dce99.png"
-     },
-     {
-      "col": 2,
-      "row": 4,
-      "file": "terrain/mid/t_2_4.c37b1324.png"
-     },
-     {
-      "col": 3,
-      "row": 4,
-      "file": "terrain/mid/t_3_4.e93b41ef.png"
-     },
-     {
-      "col": 4,
-      "row": 4,
-      "file": "terrain/mid/t_4_4.9a75e42e.png"
-     },
-     {
-      "col": 5,
-      "row": 4,
-      "file": "terrain/mid/t_5_4.e2b6bec0.png"
-     },
-     {
-      "col": 6,
-      "row": 4,
-      "file": "terrain/mid/t_6_4.5a90c8ce.png"
-     },
-     {
-      "col": 7,
-      "row": 4,
-      "file": "terrain/mid/t_7_4.7efb061d.png"
-     },
-     {
-      "col": 8,
-      "row": 4,
-      "file": "terrain/mid/t_8_4.4cdf6ed8.png"
-     },
-     {
-      "col": 9,
-      "row": 4,
-      "file": "terrain/mid/t_9_4.e8c5759a.png"
-     },
-     {
-      "col": 10,
-      "row": 4,
-      "file": "terrain/mid/t_10_4.03c51942.png"
-     },
-     {
-      "col": 11,
-      "row": 4,
-      "file": "terrain/mid/t_11_4.d18d916c.png"
-     },
-     {
-      "col": 12,
-      "row": 4,
-      "file": "terrain/mid/t_12_4.862fd4e2.png"
-     },
-     {
-      "col": 13,
-      "row": 4,
-      "file": "terrain/mid/t_13_4.dceaf2d6.png"
-     },
-     {
-      "col": 14,
-      "row": 4,
-      "file": "terrain/mid/t_14_4.f8b7dc1c.png"
-     },
-     {
-      "col": 15,
-      "row": 4,
-      "file": "terrain/mid/t_15_4.baeeb10c.png"
-     },
-     {
-      "col": 16,
-      "row": 4,
-      "file": "terrain/mid/t_16_4.8528e622.png"
-     },
-     {
-      "col": 17,
-      "row": 4,
-      "file": "terrain/mid/t_17_4.81432fbb.png"
-     },
-     {
-      "col": 18,
-      "row": 4,
-      "file": "terrain/mid/t_18_4.95932e21.png"
-     },
-     {
-      "col": 0,
-      "row": 5,
-      "file": "terrain/mid/t_0_5.41029149.png"
-     },
-     {
-      "col": 1,
-      "row": 5,
-      "file": "terrain/mid/t_1_5.796b4801.png"
-     },
-     {
-      "col": 2,
-      "row": 5,
-      "file": "terrain/mid/t_2_5.0244d05b.png"
-     },
-     {
-      "col": 3,
-      "row": 5,
-      "file": "terrain/mid/t_3_5.47cb8271.png"
-     },
-     {
-      "col": 4,
-      "row": 5,
-      "file": "terrain/mid/t_4_5.91675c53.png"
-     },
-     {
-      "col": 5,
-      "row": 5,
-      "file": "terrain/mid/t_5_5.9ea56c6d.png"
-     },
-     {
-      "col": 6,
-      "row": 5,
-      "file": "terrain/mid/t_6_5.9cc271c9.png"
-     },
-     {
-      "col": 7,
-      "row": 5,
-      "file": "terrain/mid/t_7_5.bc767e4a.png"
-     },
-     {
-      "col": 8,
-      "row": 5,
-      "file": "terrain/mid/t_8_5.f93f6b65.png"
-     },
-     {
-      "col": 9,
-      "row": 5,
-      "file": "terrain/mid/t_9_5.00ddddde.png"
-     },
-     {
-      "col": 10,
-      "row": 5,
-      "file": "terrain/mid/t_10_5.4944bd1f.png"
-     },
-     {
-      "col": 11,
-      "row": 5,
-      "file": "terrain/mid/t_11_5.21d4cb8f.png"
-     },
-     {
-      "col": 12,
-      "row": 5,
-      "file": "terrain/mid/t_12_5.849f7a00.png"
-     },
-     {
-      "col": 13,
-      "row": 5,
-      "file": "terrain/mid/t_13_5.3de6aaf9.png"
-     },
-     {
-      "col": 14,
-      "row": 5,
-      "file": "terrain/mid/t_14_5.5bac5014.png"
-     },
-     {
-      "col": 15,
-      "row": 5,
-      "file": "terrain/mid/t_15_5.4fad55a9.png"
-     },
-     {
-      "col": 16,
-      "row": 5,
-      "file": "terrain/mid/t_16_5.e532ae24.png"
-     },
-     {
-      "col": 17,
-      "row": 5,
-      "file": "terrain/mid/t_17_5.ff1b4bb4.png"
-     },
-     {
-      "col": 18,
-      "row": 5,
-      "file": "terrain/mid/t_18_5.4e74d968.png"
-     },
-     {
-      "col": 2,
-      "row": 6,
-      "file": "terrain/mid/t_2_6.06f28816.png"
-     },
-     {
-      "col": 3,
-      "row": 6,
-      "file": "terrain/mid/t_3_6.d37e521d.png"
-     },
-     {
-      "col": 4,
-      "row": 6,
-      "file": "terrain/mid/t_4_6.8f5ae07d.png"
-     },
-     {
-      "col": 5,
-      "row": 6,
-      "file": "terrain/mid/t_5_6.34ec1d1b.png"
-     },
-     {
-      "col": 6,
-      "row": 6,
-      "file": "terrain/mid/t_6_6.03597db2.png"
-     },
-     {
-      "col": 7,
-      "row": 6,
-      "file": "terrain/mid/t_7_6.28ce3b6b.png"
-     },
-     {
-      "col": 8,
-      "row": 6,
-      "file": "terrain/mid/t_8_6.7a1419c5.png"
-     },
-     {
-      "col": 9,
-      "row": 6,
-      "file": "terrain/mid/t_9_6.9d5f70b4.png"
-     },
-     {
-      "col": 10,
-      "row": 6,
-      "file": "terrain/mid/t_10_6.093cfe1b.png"
-     },
-     {
-      "col": 11,
-      "row": 6,
-      "file": "terrain/mid/t_11_6.a051f428.png"
-     },
-     {
-      "col": 12,
-      "row": 6,
-      "file": "terrain/mid/t_12_6.caf7e56d.png"
-     },
-     {
-      "col": 13,
-      "row": 6,
-      "file": "terrain/mid/t_13_6.2c0bd45e.png"
-     },
-     {
-      "col": 14,
-      "row": 6,
-      "file": "terrain/mid/t_14_6.695ceddd.png"
-     },
-     {
-      "col": 15,
-      "row": 6,
-      "file": "terrain/mid/t_15_6.fcd08576.png"
-     },
-     {
-      "col": 16,
-      "row": 6,
-      "file": "terrain/mid/t_16_6.b1b6216e.png"
-     },
-     {
-      "col": 4,
-      "row": 7,
-      "file": "terrain/mid/t_4_7.9b8a622e.png"
-     },
-     {
-      "col": 5,
-      "row": 7,
-      "file": "terrain/mid/t_5_7.52c09bf0.png"
-     },
-     {
-      "col": 6,
-      "row": 7,
-      "file": "terrain/mid/t_6_7.722a56be.png"
-     },
-     {
-      "col": 7,
-      "row": 7,
-      "file": "terrain/mid/t_7_7.c36ff12f.png"
-     },
-     {
-      "col": 8,
-      "row": 7,
-      "file": "terrain/mid/t_8_7.a221381d.png"
-     },
-     {
-      "col": 9,
-      "row": 7,
-      "file": "terrain/mid/t_9_7.274fc4ea.png"
-     },
-     {
-      "col": 10,
-      "row": 7,
-      "file": "terrain/mid/t_10_7.549fd494.png"
-     },
-     {
-      "col": 11,
-      "row": 7,
-      "file": "terrain/mid/t_11_7.2ab8f72a.png"
-     },
-     {
-      "col": 12,
-      "row": 7,
-      "file": "terrain/mid/t_12_7.da575e9d.png"
-     },
-     {
-      "col": 13,
-      "row": 7,
-      "file": "terrain/mid/t_13_7.ac476eb7.png"
-     },
-     {
-      "col": 14,
-      "row": 7,
-      "file": "terrain/mid/t_14_7.e9465adf.png"
-     },
-     {
-      "col": 6,
-      "row": 8,
-      "file": "terrain/mid/t_6_8.f57588cd.png"
-     },
-     {
-      "col": 7,
-      "row": 8,
-      "file": "terrain/mid/t_7_8.14222302.png"
-     },
-     {
-      "col": 8,
-      "row": 8,
-      "file": "terrain/mid/t_8_8.d4ce6e37.png"
-     },
-     {
-      "col": 9,
-      "row": 8,
-      "file": "terrain/mid/t_9_8.6b710377.png"
-     },
-     {
-      "col": 10,
-      "row": 8,
-      "file": "terrain/mid/t_10_8.3e00be17.png"
-     },
-     {
-      "col": 11,
-      "row": 8,
-      "file": "terrain/mid/t_11_8.8ca17ff2.png"
-     },
-     {
-      "col": 12,
-      "row": 8,
-      "file": "terrain/mid/t_12_8.49671309.png"
-     },
-     {
-      "col": 8,
-      "row": 9,
-      "file": "terrain/mid/t_8_9.504d5dc2.png"
-     },
-     {
-      "col": 9,
-      "row": 9,
-      "file": "terrain/mid/t_9_9.405436c4.png"
-     },
-     {
-      "col": 10,
-      "row": 9,
-      "file": "terrain/mid/t_10_9.325d9806.png"
+      "file": "terrain/mid/t_6_4.73b52d67.webp"
      }
     ],
     "minZoom": 0.14
@@ -2868,7 +898,7 @@
    "worldHeight": 38400
   }
  },
- "shadowTexture": "objects/_shadow.28fae8fd.png",
+ "shadowTexture": "objects/_shadow.126c0075.webp",
  "light": {
   "dx": -0.7,
   "dy": -0.4,
@@ -2878,7 +908,7 @@
   {
    "id": "type_1",
    "name": "Mountain A (single peak)",
-   "image": "objects/type_1.94680a29.png",
+   "image": "objects/type_1.db5fe1c0.webp",
    "naturalWidth": 900,
    "naturalHeight": 653,
    "displayHeight": 600,
@@ -2896,7 +926,7 @@
   {
    "id": "type_2",
    "name": "Mountain B (single peak)",
-   "image": "objects/type_2.d75b9c74.png",
+   "image": "objects/type_2.01b517f3.webp",
    "naturalWidth": 900,
    "naturalHeight": 666,
    "displayHeight": 600,
@@ -2914,7 +944,7 @@
   {
    "id": "type_3",
    "name": "Persia · Cypress",
-   "image": "objects/type_3.2c4329d7.png",
+   "image": "objects/type_3.604dbe4e.webp",
    "naturalWidth": 74,
    "naturalHeight": 276,
    "displayHeight": 132,
@@ -2929,14 +959,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_3_cast.5e5ef913.png",
+     "image": "objects/type_3_cast.c2faa40d.webp",
      "origin": {
       "x": 0.8251267605633803,
       "y": 0.9583622047244094
      }
     },
     "flip": {
-     "image": "objects/type_3_cast_flip.3c2e3f5a.png",
+     "image": "objects/type_3_cast_flip.7ab51c66.webp",
      "origin": {
       "x": 0.8251267605633803,
       "y": 0.9583622047244094
@@ -2948,7 +978,7 @@
   {
    "id": "type_4",
    "name": "Persia · Cypress grove",
-   "image": "objects/type_4.0ad6e068.png",
+   "image": "objects/type_4.296538a9.webp",
    "naturalWidth": 156,
    "naturalHeight": 300,
    "displayHeight": 144,
@@ -2963,14 +993,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_4_cast.2e9189d2.png",
+     "image": "objects/type_4_cast.2fd3f328.webp",
      "origin": {
       "x": 0.7638743455497381,
       "y": 0.9676470588235295
      }
     },
     "flip": {
-     "image": "objects/type_4_cast_flip.8934d0c4.png",
+     "image": "objects/type_4_cast_flip.3b5f2d09.webp",
      "origin": {
       "x": 0.7638743455497381,
       "y": 0.9676470588235295
@@ -2982,7 +1012,7 @@
   {
    "id": "type_5",
    "name": "Persia · Pomegranate",
-   "image": "objects/type_5.00c27a3b.png",
+   "image": "objects/type_5.7f4c8891.webp",
    "naturalWidth": 190,
    "naturalHeight": 226,
    "displayHeight": 108,
@@ -2997,14 +1027,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_5_cast.67dfea0b.png",
+     "image": "objects/type_5_cast.79857644.webp",
      "origin": {
       "x": 0.7069479452054793,
       "y": 0.9449719626168226
      }
     },
     "flip": {
-     "image": "objects/type_5_cast_flip.fe26a464.png",
+     "image": "objects/type_5_cast_flip.2c03501f.webp",
      "origin": {
       "x": 0.7069479452054793,
       "y": 0.9449719626168226
@@ -3016,7 +1046,7 @@
   {
    "id": "type_6",
    "name": "Persia · Pomegranate grove",
-   "image": "objects/type_6.8b22ef87.png",
+   "image": "objects/type_6.c63c4a01.webp",
    "naturalWidth": 286,
    "naturalHeight": 252,
    "displayHeight": 121,
@@ -3031,14 +1061,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_6_cast.4ad38004.png",
+     "image": "objects/type_6_cast.a6de4e9d.webp",
      "origin": {
       "x": 0.6761419624217118,
       "y": 0.9557606837606839
      }
     },
     "flip": {
-     "image": "objects/type_6_cast_flip.95db8b45.png",
+     "image": "objects/type_6_cast_flip.1b856b7b.webp",
      "origin": {
       "x": 0.6761419624217118,
       "y": 0.9557606837606839
@@ -3050,7 +1080,7 @@
   {
    "id": "type_7",
    "name": "Persia · Date palm",
-   "image": "objects/type_7.dc6bdcd9.png",
+   "image": "objects/type_7.f72bebfd.webp",
    "naturalWidth": 182,
    "naturalHeight": 257,
    "displayHeight": 123,
@@ -3065,14 +1095,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_7_cast.f19b9df1.png",
+     "image": "objects/type_7_cast.60be12c6.webp",
      "origin": {
       "x": 0.7283121693121694,
       "y": 0.9570084033613446
      }
     },
     "flip": {
-     "image": "objects/type_7_cast_flip.2bebfa04.png",
+     "image": "objects/type_7_cast_flip.7f39885a.webp",
      "origin": {
       "x": 0.7283121693121694,
       "y": 0.9570084033613446
@@ -3084,7 +1114,7 @@
   {
    "id": "type_8",
    "name": "Persia · Date palm grove",
-   "image": "objects/type_8.e7b77292.png",
+   "image": "objects/type_8.70a436bd.webp",
    "naturalWidth": 226,
    "naturalHeight": 270,
    "displayHeight": 130,
@@ -3099,14 +1129,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_8_cast.ecce214d.png",
+     "image": "objects/type_8_cast.33a195a0.webp",
      "origin": {
       "x": 0.7104872389791184,
       "y": 0.9616129032258065
      }
     },
     "flip": {
-     "image": "objects/type_8_cast_flip.147e2836.png",
+     "image": "objects/type_8_cast_flip.dfcf9929.webp",
      "origin": {
       "x": 0.7104872389791184,
       "y": 0.9616129032258065
@@ -3118,7 +1148,7 @@
   {
    "id": "type_9",
    "name": "Persia · Weeping willow",
-   "image": "objects/type_9.2b89b7e4.png",
+   "image": "objects/type_9.79d0e451.webp",
    "naturalWidth": 194,
    "naturalHeight": 233,
    "displayHeight": 112,
@@ -3133,14 +1163,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_9_cast.68f603ad.png",
+     "image": "objects/type_9_cast.2d4882a0.webp",
      "origin": {
       "x": 0.7081229946524064,
       "y": 0.9454181818181819
      }
     },
     "flip": {
-     "image": "objects/type_9_cast_flip.b8e514f1.png",
+     "image": "objects/type_9_cast_flip.0cdf6fa7.webp",
      "origin": {
       "x": 0.7081229946524064,
       "y": 0.9454181818181819
@@ -3152,7 +1182,7 @@
   {
    "id": "type_10",
    "name": "Persia · Weeping willow grove",
-   "image": "objects/type_10.5f6c51c9.png",
+   "image": "objects/type_10.8398150f.webp",
    "naturalWidth": 271,
    "naturalHeight": 236,
    "displayHeight": 113,
@@ -3167,14 +1197,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_10_cast.f7084451.png",
+     "image": "objects/type_10_cast.95dcb148.webp",
      "origin": {
       "x": 0.6741633554083885,
       "y": 0.948036036036036
      }
     },
     "flip": {
-     "image": "objects/type_10_cast_flip.1a00bd3d.png",
+     "image": "objects/type_10_cast_flip.4d7c44dd.webp",
      "origin": {
       "x": 0.6741633554083885,
       "y": 0.948036036036036
@@ -3186,7 +1216,7 @@
   {
    "id": "type_11",
    "name": "Persia · Shrub 9",
-   "image": "objects/type_11.35edfb42.png",
+   "image": "objects/type_11.f5f96d65.webp",
    "naturalWidth": 206,
    "naturalHeight": 170,
    "displayHeight": 82,
@@ -3201,14 +1231,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_11_cast.ddad5782.png",
+     "image": "objects/type_11_cast.a5450ba0.webp",
      "origin": {
       "x": 0.6675073313782991,
       "y": 0.9290476190476191
      }
     },
     "flip": {
-     "image": "objects/type_11_cast_flip.d5b52607.png",
+     "image": "objects/type_11_cast_flip.2d1f23d1.webp",
      "origin": {
       "x": 0.6675073313782991,
       "y": 0.9290476190476191
@@ -3220,7 +1250,7 @@
   {
    "id": "type_12",
    "name": "Persia · Shrub 10",
-   "image": "objects/type_12.50188c9d.png",
+   "image": "objects/type_12.d1e17eb1.webp",
    "naturalWidth": 150,
    "naturalHeight": 134,
    "displayHeight": 64,
@@ -3235,14 +1265,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_12_cast.f603d51c.png",
+     "image": "objects/type_12_cast.87de52cf.webp",
      "origin": {
       "x": 0.6727846153846153,
       "y": 0.9029714285714285
      }
     },
     "flip": {
-     "image": "objects/type_12_cast_flip.b5eea4e8.png",
+     "image": "objects/type_12_cast_flip.5c28634d.webp",
      "origin": {
       "x": 0.6727846153846153,
       "y": 0.9029714285714285
@@ -3254,7 +1284,7 @@
   {
    "id": "type_13",
    "name": "Mongol · Spruce",
-   "image": "objects/type_13.aa97d9dd.png",
+   "image": "objects/type_13.3d1aad17.webp",
    "naturalWidth": 102,
    "naturalHeight": 283,
    "displayHeight": 136,
@@ -3269,14 +1299,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_13_cast.9f408ffb.png",
+     "image": "objects/type_13_cast.c106621e.webp",
      "origin": {
       "x": 0.7985425867507886,
       "y": 0.9584307692307693
      }
     },
     "flip": {
-     "image": "objects/type_13_cast_flip.283b981a.png",
+     "image": "objects/type_13_cast_flip.702971f9.webp",
      "origin": {
       "x": 0.7985425867507886,
       "y": 0.9584307692307693
@@ -3288,7 +1318,7 @@
   {
    "id": "type_14",
    "name": "Mongol · Spruce grove",
-   "image": "objects/type_14.714cf5d4.png",
+   "image": "objects/type_14.64fce124.webp",
    "naturalWidth": 178,
    "naturalHeight": 314,
    "displayHeight": 151,
@@ -3303,14 +1333,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_14_cast.a9f95887.png",
+     "image": "objects/type_14_cast.7521bb5d.webp",
      "origin": {
       "x": 0.7545990338164251,
       "y": 0.9673802816901408
      }
     },
     "flip": {
-     "image": "objects/type_14_cast_flip.b784efb4.png",
+     "image": "objects/type_14_cast_flip.b551f229.webp",
      "origin": {
       "x": 0.7545990338164251,
       "y": 0.9673802816901408
@@ -3322,7 +1352,7 @@
   {
    "id": "type_15",
    "name": "Mongol · Birch",
-   "image": "objects/type_15.ca88617e.png",
+   "image": "objects/type_15.80777da5.webp",
    "naturalWidth": 156,
    "naturalHeight": 266,
    "displayHeight": 128,
@@ -3337,14 +1367,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_15_cast.822817ab.png",
+     "image": "objects/type_15_cast.5de1cd17.webp",
      "origin": {
       "x": 0.7478440111420612,
       "y": 0.9560325203252031
      }
     },
     "flip": {
-     "image": "objects/type_15_cast_flip.dccc7ed9.png",
+     "image": "objects/type_15_cast_flip.eddbbf0c.webp",
      "origin": {
       "x": 0.7478440111420612,
       "y": 0.9560325203252031
@@ -3356,7 +1386,7 @@
   {
    "id": "type_16",
    "name": "Mongol · Birch grove",
-   "image": "objects/type_16.7036e063.png",
+   "image": "objects/type_16.b7a10734.webp",
    "naturalWidth": 240,
    "naturalHeight": 282,
    "displayHeight": 135,
@@ -3371,14 +1401,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_16_cast.3d70378c.png",
+     "image": "objects/type_16_cast.c467003d.webp",
      "origin": {
       "x": 0.7080440528634361,
       "y": 0.9626666666666667
      }
     },
     "flip": {
-     "image": "objects/type_16_cast_flip.620b602b.png",
+     "image": "objects/type_16_cast_flip.7549fc54.webp",
      "origin": {
       "x": 0.7080440528634361,
       "y": 0.9626666666666667
@@ -3390,7 +1420,7 @@
   {
    "id": "type_17",
    "name": "Mongol · Poplar",
-   "image": "objects/type_17.fe2a7047.png",
+   "image": "objects/type_17.8fe567f4.webp",
    "naturalWidth": 80,
    "naturalHeight": 296,
    "displayHeight": 142,
@@ -3405,14 +1435,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_17_cast.67f88d65.png",
+     "image": "objects/type_17_cast.683d6548.webp",
      "origin": {
       "x": 0.8258421052631578,
       "y": 0.9626074074074074
      }
     },
     "flip": {
-     "image": "objects/type_17_cast_flip.bfc8c9a8.png",
+     "image": "objects/type_17_cast_flip.c5c8cfc8.webp",
      "origin": {
       "x": 0.8258421052631578,
       "y": 0.9626074074074074
@@ -3424,7 +1454,7 @@
   {
    "id": "type_18",
    "name": "Mongol · Poplar grove",
-   "image": "objects/type_18.ceedcae7.png",
+   "image": "objects/type_18.712afe35.webp",
    "naturalWidth": 170,
    "naturalHeight": 264,
    "displayHeight": 127,
@@ -3439,14 +1469,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_18_cast.67f59f35.png",
+     "image": "objects/type_18_cast.a46f71ec.webp",
      "origin": {
       "x": 0.7388247978436658,
       "y": 0.9571147540983604
      }
     },
     "flip": {
-     "image": "objects/type_18_cast_flip.ba5b20df.png",
+     "image": "objects/type_18_cast_flip.fda8fe47.webp",
      "origin": {
       "x": 0.7388247978436658,
       "y": 0.9571147540983604
@@ -3458,7 +1488,7 @@
   {
    "id": "type_19",
    "name": "Mongol · Shrub 7",
-   "image": "objects/type_19.546d77bc.png",
+   "image": "objects/type_19.0769e72b.webp",
    "naturalWidth": 202,
    "naturalHeight": 162,
    "displayHeight": 78,
@@ -3473,14 +1503,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_19_cast.c8755064.png",
+     "image": "objects/type_19_cast.e9c1933d.webp",
      "origin": {
       "x": 0.6630481927710844,
       "y": 0.9227654320987654
      }
     },
     "flip": {
-     "image": "objects/type_19_cast_flip.8a89fcdd.png",
+     "image": "objects/type_19_cast_flip.2e8db997.webp",
      "origin": {
       "x": 0.6630481927710844,
       "y": 0.9227654320987654
@@ -3492,7 +1522,7 @@
   {
    "id": "type_20",
    "name": "Mongol · Shrub 8",
-   "image": "objects/type_20.d8a0decd.png",
+   "image": "objects/type_20.2b9a6beb.webp",
    "naturalWidth": 237,
    "naturalHeight": 182,
    "displayHeight": 87,
@@ -3507,14 +1537,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_20_cast.b7c8a2b0.png",
+     "image": "objects/type_20_cast.92c98cc8.webp",
      "origin": {
       "x": 0.6597165354330708,
       "y": 0.9324044943820224
      }
     },
     "flip": {
-     "image": "objects/type_20_cast_flip.86fd0f34.png",
+     "image": "objects/type_20_cast_flip.7002889b.webp",
      "origin": {
       "x": 0.6597165354330708,
       "y": 0.9324044943820224
@@ -3526,7 +1556,7 @@
   {
    "id": "type_21",
    "name": "Mongol · Shrub 9",
-   "image": "objects/type_21.32fb9777.png",
+   "image": "objects/type_21.8e76bd1b.webp",
    "naturalWidth": 236,
    "naturalHeight": 186,
    "displayHeight": 89,
@@ -3541,14 +1571,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_21_cast.e0f05bf3.png",
+     "image": "objects/type_21_cast.82057aea.webp",
      "origin": {
       "x": 0.6621305483028721,
       "y": 0.9300219780219781
      }
     },
     "flip": {
-     "image": "objects/type_21_cast_flip.378bfe28.png",
+     "image": "objects/type_21_cast_flip.ae99b262.webp",
      "origin": {
       "x": 0.6621305483028721,
       "y": 0.9300219780219781
@@ -3560,7 +1590,7 @@
   {
    "id": "type_22",
    "name": "Mongol · Shrub 10",
-   "image": "objects/type_22.35f09048.png",
+   "image": "objects/type_22.b39eba72.webp",
    "naturalWidth": 172,
    "naturalHeight": 126,
    "displayHeight": 60,
@@ -3575,14 +1605,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_22_cast.d3e6f978.png",
+     "image": "objects/type_22_cast.8ec5a5f4.webp",
      "origin": {
       "x": 0.6513935018050541,
       "y": 0.8942089552238807
      }
     },
     "flip": {
-     "image": "objects/type_22_cast_flip.de3bacb7.png",
+     "image": "objects/type_22_cast_flip.119bbb09.webp",
      "origin": {
       "x": 0.6513935018050541,
       "y": 0.8942089552238807
@@ -3594,7 +1624,7 @@
   {
    "id": "type_23",
    "name": "Arabia · Date palm",
-   "image": "objects/type_23.8d349227.png",
+   "image": "objects/type_23.156f1257.webp",
    "naturalWidth": 176,
    "naturalHeight": 276,
    "displayHeight": 132,
@@ -3609,14 +1639,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_23_cast.477ffc65.png",
+     "image": "objects/type_23_cast.e7aa6daf.webp",
      "origin": {
       "x": 0.7392124352331606,
       "y": 0.9583622047244094
      }
     },
     "flip": {
-     "image": "objects/type_23_cast_flip.5926d075.png",
+     "image": "objects/type_23_cast_flip.e78ea2dd.webp",
      "origin": {
       "x": 0.7392124352331606,
       "y": 0.9583622047244094
@@ -3628,7 +1658,7 @@
   {
    "id": "type_24",
    "name": "Arabia · Date palm grove",
-   "image": "objects/type_24.1ccef108.png",
+   "image": "objects/type_24.54c3433a.webp",
    "naturalWidth": 220,
    "naturalHeight": 292,
    "displayHeight": 140,
@@ -3643,14 +1673,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_24_cast.abddcffd.png",
+     "image": "objects/type_24_cast.eb48208a.webp",
      "origin": {
       "x": 0.7217959183673469,
       "y": 0.964691729323308
      }
     },
     "flip": {
-     "image": "objects/type_24_cast_flip.7933f02c.png",
+     "image": "objects/type_24_cast_flip.da319bd8.webp",
      "origin": {
       "x": 0.7217959183673469,
       "y": 0.964691729323308
@@ -3662,7 +1692,7 @@
   {
    "id": "type_25",
    "name": "Arabia · Acacia",
-   "image": "objects/type_25.200187f0.png",
+   "image": "objects/type_25.36d370b1.webp",
    "naturalWidth": 262,
    "naturalHeight": 227,
    "displayHeight": 109,
@@ -3677,14 +1707,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_25_cast.1d262e25.png",
+     "image": "objects/type_25_cast.9c76bd4a.webp",
      "origin": {
       "x": 0.6744210526315789,
       "y": 0.9488224299065421
      }
     },
     "flip": {
-     "image": "objects/type_25_cast_flip.c9b95a74.png",
+     "image": "objects/type_25_cast_flip.a5041840.webp",
      "origin": {
       "x": 0.6744210526315789,
       "y": 0.9488224299065421
@@ -3696,7 +1726,7 @@
   {
    "id": "type_26",
    "name": "Arabia · Acacia grove",
-   "image": "objects/type_26.eff70eab.png",
+   "image": "objects/type_26.b35bb9a1.webp",
    "naturalWidth": 284,
    "naturalHeight": 254,
    "displayHeight": 122,
@@ -3711,14 +1741,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_26_cast.67185960.png",
+     "image": "objects/type_26_cast.fbd45045.webp",
      "origin": {
       "x": 0.6783347280334727,
       "y": 0.9546440677966104
      }
     },
     "flip": {
-     "image": "objects/type_26_cast_flip.ee6be706.png",
+     "image": "objects/type_26_cast_flip.6e4fd13d.webp",
      "origin": {
       "x": 0.6783347280334727,
       "y": 0.9546440677966104
@@ -3730,7 +1760,7 @@
   {
    "id": "type_27",
    "name": "Arabia · Dragon palm",
-   "image": "objects/type_27.3f963f3e.png",
+   "image": "objects/type_27.4ef88b49.webp",
    "naturalWidth": 193,
    "naturalHeight": 260,
    "displayHeight": 125,
@@ -3745,14 +1775,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_27_cast.8e8ea511.png",
+     "image": "objects/type_27_cast.ef09190f.webp",
      "origin": {
       "x": 0.7234271099744246,
       "y": 0.9593333333333334
      }
     },
     "flip": {
-     "image": "objects/type_27_cast_flip.c8fac303.png",
+     "image": "objects/type_27_cast_flip.90a69893.webp",
      "origin": {
       "x": 0.7234271099744246,
       "y": 0.9593333333333334
@@ -3764,7 +1794,7 @@
   {
    "id": "type_28",
    "name": "Arabia · Dragon palm grove",
-   "image": "objects/type_28.bf383452.png",
+   "image": "objects/type_28.9d40acd4.webp",
    "naturalWidth": 234,
    "naturalHeight": 242,
    "displayHeight": 116,
@@ -3779,14 +1809,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_28_cast.7cb8e10a.png",
+     "image": "objects/type_28_cast.91cdbd4f.webp",
      "origin": {
       "x": 0.6928857142857143,
       "y": 0.9531327433628319
      }
     },
     "flip": {
-     "image": "objects/type_28_cast_flip.9c69fc34.png",
+     "image": "objects/type_28_cast_flip.16f819f6.webp",
      "origin": {
       "x": 0.6928857142857143,
       "y": 0.9531327433628319
@@ -3798,7 +1828,7 @@
   {
    "id": "type_29",
    "name": "Arabia · Shrub 7",
-   "image": "objects/type_29.3a4fd03a.png",
+   "image": "objects/type_29.8b7fa5dc.webp",
    "naturalWidth": 202,
    "naturalHeight": 164,
    "displayHeight": 79,
@@ -3813,14 +1843,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_29_cast.9105a479.png",
+     "image": "objects/type_29_cast.2c6082d8.webp",
      "origin": {
       "x": 0.6651771771771772,
       "y": 0.921560975609756
      }
     },
     "flip": {
-     "image": "objects/type_29_cast_flip.236764fb.png",
+     "image": "objects/type_29_cast_flip.f7cf4ba7.webp",
      "origin": {
       "x": 0.6651771771771772,
       "y": 0.921560975609756
@@ -3832,7 +1862,7 @@
   {
    "id": "type_30",
    "name": "Arabia · Shrub 8",
-   "image": "objects/type_30.7a27bc4a.png",
+   "image": "objects/type_30.f0babb35.webp",
    "naturalWidth": 260,
    "naturalHeight": 179,
    "displayHeight": 86,
@@ -3847,14 +1877,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_30_cast.437635f8.png",
+     "image": "objects/type_30_cast.503dd596.webp",
      "origin": {
       "x": 0.6487412935323382,
       "y": 0.9289545454545455
      }
     },
     "flip": {
-     "image": "objects/type_30_cast_flip.b828aa61.png",
+     "image": "objects/type_30_cast_flip.7a1f24e3.webp",
      "origin": {
       "x": 0.6487412935323382,
       "y": 0.9289545454545455
@@ -3866,7 +1896,7 @@
   {
    "id": "type_31",
    "name": "Arabia · Shrub 9",
-   "image": "objects/type_31.c21ceb64.png",
+   "image": "objects/type_31.5d1236cd.webp",
    "naturalWidth": 224,
    "naturalHeight": 166,
    "displayHeight": 80,
@@ -3881,14 +1911,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_31_cast.45717140.png",
+     "image": "objects/type_31_cast.b3a4fbaf.webp",
      "origin": {
       "x": 0.6551148459383753,
       "y": 0.9203855421686746
      }
     },
     "flip": {
-     "image": "objects/type_31_cast_flip.3c374acf.png",
+     "image": "objects/type_31_cast_flip.4c67daf0.webp",
      "origin": {
       "x": 0.6551148459383753,
       "y": 0.9203855421686746
@@ -3900,7 +1930,7 @@
   {
    "id": "type_32",
    "name": "Arabia · Shrub 10",
-   "image": "objects/type_32.c0db775d.png",
+   "image": "objects/type_32.dd731fac.webp",
    "naturalWidth": 166,
    "naturalHeight": 124,
    "displayHeight": 60,
@@ -3915,14 +1945,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_32_cast.50d814c0.png",
+     "image": "objects/type_32_cast.95a35d0c.webp",
      "origin": {
       "x": 0.6545130111524163,
       "y": 0.8952727272727274
      }
     },
     "flip": {
-     "image": "objects/type_32_cast_flip.4f605e77.png",
+     "image": "objects/type_32_cast_flip.6d9b7071.webp",
      "origin": {
       "x": 0.6545130111524163,
       "y": 0.8952727272727274
@@ -3934,7 +1964,7 @@
   {
    "id": "type_33",
    "name": "Japan · Sakura",
-   "image": "objects/type_33.fdbd2855.png",
+   "image": "objects/type_33.b35df9a3.webp",
    "naturalWidth": 200,
    "naturalHeight": 218,
    "displayHeight": 105,
@@ -3949,14 +1979,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_33_cast.df02f050.png",
+     "image": "objects/type_33_cast.a56bb17e.webp",
      "origin": {
       "x": 0.6979620596205962,
       "y": 0.9405384615384619
      }
     },
     "flip": {
-     "image": "objects/type_33_cast_flip.90d5935a.png",
+     "image": "objects/type_33_cast_flip.8a6f4f46.webp",
      "origin": {
       "x": 0.6979620596205962,
       "y": 0.9405384615384619
@@ -3968,7 +1998,7 @@
   {
    "id": "type_34",
    "name": "Japan · Sakura grove",
-   "image": "objects/type_34.c26763cd.png",
+   "image": "objects/type_34.fdc4a11b.webp",
    "naturalWidth": 300,
    "naturalHeight": 241,
    "displayHeight": 116,
@@ -3983,14 +2013,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_34_cast.7ee4d868.png",
+     "image": "objects/type_34_cast.d662e014.webp",
      "origin": {
       "x": 0.6666515463917526,
       "y": 0.9494867256637168
      }
     },
     "flip": {
-     "image": "objects/type_34_cast_flip.83e91d70.png",
+     "image": "objects/type_34_cast_flip.cd1fabe4.webp",
      "origin": {
       "x": 0.6666515463917526,
       "y": 0.9494867256637168
@@ -4002,7 +2032,7 @@
   {
    "id": "type_35",
    "name": "Japan · Maple",
-   "image": "objects/type_35.a44ba1d1.png",
+   "image": "objects/type_35.0eb30daf.webp",
    "naturalWidth": 171,
    "naturalHeight": 210,
    "displayHeight": 101,
@@ -4017,14 +2047,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_35_cast.d130dd97.png",
+     "image": "objects/type_35_cast.c7c05981.webp",
      "origin": {
       "x": 0.7112574850299401,
       "y": 0.9358415841584158
      }
     },
     "flip": {
-     "image": "objects/type_35_cast_flip.d2c78ccc.png",
+     "image": "objects/type_35_cast_flip.13b07d21.webp",
      "origin": {
       "x": 0.7112574850299401,
       "y": 0.9358415841584158
@@ -4036,7 +2066,7 @@
   {
    "id": "type_36",
    "name": "Japan · Maple grove",
-   "image": "objects/type_36.27f94b7b.png",
+   "image": "objects/type_36.d075718f.webp",
    "naturalWidth": 274,
    "naturalHeight": 256,
    "displayHeight": 123,
@@ -4051,14 +2081,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_36_cast.aab1afe4.png",
+     "image": "objects/type_36_cast.d201e81b.webp",
      "origin": {
       "x": 0.6821617021276596,
       "y": 0.9535462184873951
      }
     },
     "flip": {
-     "image": "objects/type_36_cast_flip.c58e8a84.png",
+     "image": "objects/type_36_cast_flip.f5d37307.webp",
      "origin": {
       "x": 0.6821617021276596,
       "y": 0.9535462184873951
@@ -4070,7 +2100,7 @@
   {
    "id": "type_37",
    "name": "Japan · Pine",
-   "image": "objects/type_37.ebe06474.png",
+   "image": "objects/type_37.153c0156.webp",
    "naturalWidth": 142,
    "naturalHeight": 239,
    "displayHeight": 115,
@@ -4085,14 +2115,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_37_cast.2e611f87.png",
+     "image": "objects/type_37_cast.65649f72.webp",
      "origin": {
       "x": 0.7452576687116563,
       "y": 0.950607142857143
      }
     },
     "flip": {
-     "image": "objects/type_37_cast_flip.922db6e8.png",
+     "image": "objects/type_37_cast_flip.0b1645d9.webp",
      "origin": {
       "x": 0.7452576687116563,
       "y": 0.950607142857143
@@ -4104,7 +2134,7 @@
   {
    "id": "type_38",
    "name": "Japan · Pine",
-   "image": "objects/type_38.1297bf3b.png",
+   "image": "objects/type_38.62bb7fb4.webp",
    "naturalWidth": 140,
    "naturalHeight": 264,
    "displayHeight": 127,
@@ -4119,14 +2149,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_38_cast.e4d6c7b5.png",
+     "image": "objects/type_38_cast.70f5cf5e.webp",
      "origin": {
       "x": 0.7598357771260998,
       "y": 0.9571147540983604
      }
     },
     "flip": {
-     "image": "objects/type_38_cast_flip.a84c8cda.png",
+     "image": "objects/type_38_cast_flip.2e60d6d4.webp",
      "origin": {
       "x": 0.7598357771260998,
       "y": 0.9571147540983604
@@ -4138,7 +2168,7 @@
   {
    "id": "type_39",
    "name": "Japan · Fir grove",
-   "image": "objects/type_39.25070080.png",
+   "image": "objects/type_39.e3598ce5.webp",
    "naturalWidth": 228,
    "naturalHeight": 280,
    "displayHeight": 134,
@@ -4153,14 +2183,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_39_cast.4dfe371f.png",
+     "image": "objects/type_39_cast.405414c0.webp",
      "origin": {
       "x": 0.7138181818181818,
       "y": 0.9637500000000001
      }
     },
     "flip": {
-     "image": "objects/type_39_cast_flip.79b21f3f.png",
+     "image": "objects/type_39_cast_flip.7a98e30d.webp",
      "origin": {
       "x": 0.7138181818181818,
       "y": 0.9637500000000001
@@ -4172,7 +2202,7 @@
   {
    "id": "type_40",
    "name": "Japan · Bamboo",
-   "image": "objects/type_40.502112d6.png",
+   "image": "objects/type_40.7004a167.webp",
    "naturalWidth": 170,
    "naturalHeight": 232,
    "displayHeight": 111,
@@ -4187,14 +2217,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_40_cast.b2182667.png",
+     "image": "objects/type_40_cast.e9cba497.webp",
      "origin": {
       "x": 0.7224985673352435,
       "y": 0.9503119266055046
      }
     },
     "flip": {
-     "image": "objects/type_40_cast_flip.166186bd.png",
+     "image": "objects/type_40_cast_flip.de20a9b9.webp",
      "origin": {
       "x": 0.7224985673352435,
       "y": 0.9503119266055046
@@ -4206,7 +2236,7 @@
   {
    "id": "type_41",
    "name": "Japan · Bamboo grove",
-   "image": "objects/type_41.1035aecd.png",
+   "image": "objects/type_41.fd5fb92d.webp",
    "naturalWidth": 288,
    "naturalHeight": 275,
    "displayHeight": 132,
@@ -4221,14 +2251,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_41_cast.73e43051.png",
+     "image": "objects/type_41_cast.19465971.webp",
      "origin": {
       "x": 0.6854124748490945,
       "y": 0.9626984126984128
      }
     },
     "flip": {
-     "image": "objects/type_41_cast_flip.caca915d.png",
+     "image": "objects/type_41_cast_flip.1efaff1d.webp",
      "origin": {
       "x": 0.6854124748490945,
       "y": 0.9626984126984128
@@ -4240,7 +2270,7 @@
   {
    "id": "type_42",
    "name": "Rome · Cypress",
-   "image": "objects/type_42.be81449f.png",
+   "image": "objects/type_42.4cf9829a.webp",
    "naturalWidth": 62,
    "naturalHeight": 276,
    "displayHeight": 132,
@@ -4255,14 +2285,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_42_cast.8cbb12d1.png",
+     "image": "objects/type_42_cast.34a08cac.webp",
      "origin": {
       "x": 0.8394705882352942,
       "y": 0.9583622047244094
      }
     },
     "flip": {
-     "image": "objects/type_42_cast_flip.5492ec39.png",
+     "image": "objects/type_42_cast_flip.0898022b.webp",
      "origin": {
       "x": 0.8394705882352942,
       "y": 0.9583622047244094
@@ -4274,7 +2304,7 @@
   {
    "id": "type_43",
    "name": "Rome · Cypress grove",
-   "image": "objects/type_43.52c60700.png",
+   "image": "objects/type_43.dc7a743c.webp",
    "naturalWidth": 130,
    "naturalHeight": 306,
    "displayHeight": 147,
@@ -4289,14 +2319,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_43_cast.43efd726.png",
+     "image": "objects/type_43_cast.f699b215.webp",
      "origin": {
       "x": 0.7837008310249307,
       "y": 0.9645467625899281
      }
     },
     "flip": {
-     "image": "objects/type_43_cast_flip.dd009f30.png",
+     "image": "objects/type_43_cast_flip.7951ffc0.webp",
      "origin": {
       "x": 0.7837008310249307,
       "y": 0.9645467625899281
@@ -4308,7 +2338,7 @@
   {
    "id": "type_44",
    "name": "Rome · Olive",
-   "image": "objects/type_44.6e2c7f4a.png",
+   "image": "objects/type_44.35baed77.webp",
    "naturalWidth": 213,
    "naturalHeight": 225,
    "displayHeight": 108,
@@ -4323,14 +2353,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_44_cast.9a4c0dcd.png",
+     "image": "objects/type_44_cast.7b81d065.webp",
      "origin": {
       "x": 0.694702842377261,
       "y": 0.9499999999999998
      }
     },
     "flip": {
-     "image": "objects/type_44_cast_flip.5cd456ee.png",
+     "image": "objects/type_44_cast_flip.7f09be9c.webp",
      "origin": {
       "x": 0.694702842377261,
       "y": 0.9499999999999998
@@ -4342,7 +2372,7 @@
   {
    "id": "type_45",
    "name": "Rome · Olive grove",
-   "image": "objects/type_45.c665fae4.png",
+   "image": "objects/type_45.6e681829.webp",
    "naturalWidth": 258,
    "naturalHeight": 242,
    "displayHeight": 116,
@@ -4357,14 +2387,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_45_cast.0f203511.png",
+     "image": "objects/type_45_cast.a5ffa6be.webp",
      "origin": {
       "x": 0.6824594594594594,
       "y": 0.9531327433628319
      }
     },
     "flip": {
-     "image": "objects/type_45_cast_flip.cefae209.png",
+     "image": "objects/type_45_cast_flip.cfe9c376.webp",
      "origin": {
       "x": 0.6824594594594594,
       "y": 0.9531327433628319
@@ -4376,7 +2406,7 @@
   {
    "id": "type_46",
    "name": "Rome · Stone pine",
-   "image": "objects/type_46.f2acc760.png",
+   "image": "objects/type_46.13524c71.webp",
    "naturalWidth": 221,
    "naturalHeight": 265,
    "displayHeight": 127,
@@ -4391,14 +2421,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_46_cast.8bf03e70.png",
+     "image": "objects/type_46_cast.15226be5.webp",
      "origin": {
       "x": 0.7099054373522458,
       "y": 0.9604918032786885
      }
     },
     "flip": {
-     "image": "objects/type_46_cast_flip.a0cec27f.png",
+     "image": "objects/type_46_cast_flip.a5a48fda.webp",
      "origin": {
       "x": 0.7099054373522458,
       "y": 0.9604918032786885
@@ -4410,7 +2440,7 @@
   {
    "id": "type_47",
    "name": "Rome · Stone pine grove",
-   "image": "objects/type_47.e1b8c687.png",
+   "image": "objects/type_47.ddfe38ff.webp",
    "naturalWidth": 256,
    "naturalHeight": 238,
    "displayHeight": 114,
@@ -4425,14 +2455,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_47_cast.cca9d688.png",
+     "image": "objects/type_47_cast.36d8e4ac.webp",
      "origin": {
       "x": 0.6817038724373577,
       "y": 0.9469285714285712
      }
     },
     "flip": {
-     "image": "objects/type_47_cast_flip.2aff43c8.png",
+     "image": "objects/type_47_cast_flip.5f04519e.webp",
      "origin": {
       "x": 0.6817038724373577,
       "y": 0.9469285714285712
@@ -4444,7 +2474,7 @@
   {
    "id": "type_48",
    "name": "Rome · Oak",
-   "image": "objects/type_48.8de6d102.png",
+   "image": "objects/type_48.b3d4f18a.webp",
    "naturalWidth": 180,
    "naturalHeight": 211,
    "displayHeight": 101,
@@ -4459,14 +2489,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_48_cast.9bf997b9.png",
+     "image": "objects/type_48_cast.9427bf4b.webp",
      "origin": {
       "x": 0.705656976744186,
       "y": 0.939920792079208
      }
     },
     "flip": {
-     "image": "objects/type_48_cast_flip.4195a318.png",
+     "image": "objects/type_48_cast_flip.868d5e72.webp",
      "origin": {
       "x": 0.705656976744186,
       "y": 0.939920792079208
@@ -4478,7 +2508,7 @@
   {
    "id": "type_49",
    "name": "Rome · Oak grove",
-   "image": "objects/type_49.9f328b5e.png",
+   "image": "objects/type_49.4a69dc79.webp",
    "naturalWidth": 278,
    "naturalHeight": 234,
    "displayHeight": 112,
@@ -4493,14 +2523,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_49_cast.c63d97b4.png",
+     "image": "objects/type_49_cast.3aac6b62.webp",
      "origin": {
       "x": 0.6714497816593886,
       "y": 0.9491636363636365
      }
     },
     "flip": {
-     "image": "objects/type_49_cast_flip.e7249e46.png",
+     "image": "objects/type_49_cast_flip.f567d6f7.webp",
      "origin": {
       "x": 0.6714497816593886,
       "y": 0.9491636363636365
@@ -4512,7 +2542,7 @@
   {
    "id": "type_50",
    "name": "Rome · Shrub 9",
-   "image": "objects/type_50.afae31c6.png",
+   "image": "objects/type_50.fea55b29.webp",
    "naturalWidth": 211,
    "naturalHeight": 176,
    "displayHeight": 84,
@@ -4527,14 +2557,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_50_cast.3ea4c717.png",
+     "image": "objects/type_50_cast.7911d77d.webp",
      "origin": {
       "x": 0.6673390313390313,
       "y": 0.925425287356322
      }
     },
     "flip": {
-     "image": "objects/type_50_cast_flip.2d4865df.png",
+     "image": "objects/type_50_cast_flip.94414554.webp",
      "origin": {
       "x": 0.6673390313390313,
       "y": 0.925425287356322
@@ -4546,7 +2576,7 @@
   {
    "id": "type_51",
    "name": "Rome · Shrub 10",
-   "image": "objects/type_51.1ed4320a.png",
+   "image": "objects/type_51.b0409109.webp",
    "naturalWidth": 152,
    "naturalHeight": 116,
    "displayHeight": 56,
@@ -4561,14 +2591,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_51_cast.bc69dee5.png",
+     "image": "objects/type_51_cast.2c75baba.webp",
      "origin": {
       "x": 0.654304,
       "y": 0.8855873015873016
      }
     },
     "flip": {
-     "image": "objects/type_51_cast_flip.a6f3e9aa.png",
+     "image": "objects/type_51_cast_flip.4d5f65b1.webp",
      "origin": {
       "x": 0.654304,
       "y": 0.8855873015873016
@@ -4580,7 +2610,7 @@
   {
    "id": "type_52",
    "name": "Viking · Snowy spruce",
-   "image": "objects/type_52.2604894f.png",
+   "image": "objects/type_52.da0166a4.webp",
    "naturalWidth": 126,
    "naturalHeight": 242,
    "displayHeight": 116,
@@ -4595,14 +2625,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_52_cast.2fd24948.png",
+     "image": "objects/type_52_cast.34d4a4ce.webp",
      "origin": {
       "x": 0.7596538461538461,
       "y": 0.9531327433628319
      }
     },
     "flip": {
-     "image": "objects/type_52_cast_flip.527b074d.png",
+     "image": "objects/type_52_cast_flip.9f2aae87.webp",
      "origin": {
       "x": 0.7596538461538461,
       "y": 0.9531327433628319
@@ -4614,7 +2644,7 @@
   {
    "id": "type_53",
    "name": "Viking · Snowy spruce grove",
-   "image": "objects/type_53.3bb1fcf1.png",
+   "image": "objects/type_53.bc95db1e.webp",
    "naturalWidth": 199,
    "naturalHeight": 270,
    "displayHeight": 130,
@@ -4629,14 +2659,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_53_cast.07bf5ff5.png",
+     "image": "objects/type_53_cast.62e833de.webp",
      "origin": {
       "x": 0.7245544554455446,
       "y": 0.9616129032258065
      }
     },
     "flip": {
-     "image": "objects/type_53_cast_flip.f1d6920d.png",
+     "image": "objects/type_53_cast_flip.b1563d68.webp",
      "origin": {
       "x": 0.7245544554455446,
       "y": 0.9616129032258065
@@ -4648,7 +2678,7 @@
   {
    "id": "type_54",
    "name": "Viking · Snowy spruce grove",
-   "image": "objects/type_54.65ce1713.png",
+   "image": "objects/type_54.57af2f78.webp",
    "naturalWidth": 268,
    "naturalHeight": 286,
    "displayHeight": 137,
@@ -4663,14 +2693,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_54_cast.5346f01e.png",
+     "image": "objects/type_54_cast.ce2f6a27.webp",
      "origin": {
       "x": 0.6973113402061855,
       "y": 0.9605496183206108
      }
     },
     "flip": {
-     "image": "objects/type_54_cast_flip.83718493.png",
+     "image": "objects/type_54_cast_flip.b0f9fd20.webp",
      "origin": {
       "x": 0.6973113402061855,
       "y": 0.9605496183206108
@@ -4682,7 +2712,7 @@
   {
    "id": "type_55",
    "name": "Viking · Spruce",
-   "image": "objects/type_55.71251a63.png",
+   "image": "objects/type_55.9f387628.webp",
    "naturalWidth": 119,
    "naturalHeight": 249,
    "displayHeight": 120,
@@ -4697,14 +2727,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_55_cast.7b5b6381.png",
+     "image": "objects/type_55_cast.4a3c2536.webp",
      "origin": {
       "x": 0.7687548387096774,
       "y": 0.9533448275862069
      }
     },
     "flip": {
-     "image": "objects/type_55_cast_flip.1d88bb79.png",
+     "image": "objects/type_55_cast_flip.c10c5853.webp",
      "origin": {
       "x": 0.7687548387096774,
       "y": 0.9533448275862069
@@ -4716,7 +2746,7 @@
   {
    "id": "type_56",
    "name": "Viking · Spruce grove",
-   "image": "objects/type_56.1293a02d.png",
+   "image": "objects/type_56.261f611d.webp",
    "naturalWidth": 210,
    "naturalHeight": 270,
    "displayHeight": 130,
@@ -4731,14 +2761,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_56_cast.4b19a8f0.png",
+     "image": "objects/type_56_cast.2626379f.webp",
      "origin": {
       "x": 0.7186024096385543,
       "y": 0.9616129032258065
      }
     },
     "flip": {
-     "image": "objects/type_56_cast_flip.c280e7d1.png",
+     "image": "objects/type_56_cast_flip.6c57f04b.webp",
      "origin": {
       "x": 0.7186024096385543,
       "y": 0.9616129032258065
@@ -4750,7 +2780,7 @@
   {
    "id": "type_57",
    "name": "Viking · Birch",
-   "image": "objects/type_57.a208bf43.png",
+   "image": "objects/type_57.0e25907c.webp",
    "naturalWidth": 112,
    "naturalHeight": 244,
    "displayHeight": 117,
@@ -4765,14 +2795,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_57_cast.12f3ae6c.png",
+     "image": "objects/type_57_cast.b237fd3d.webp",
      "origin": {
       "x": 0.7738595317725752,
       "y": 0.9520000000000002
      }
     },
     "flip": {
-     "image": "objects/type_57_cast_flip.e20ac583.png",
+     "image": "objects/type_57_cast_flip.e9545363.webp",
      "origin": {
       "x": 0.7738595317725752,
       "y": 0.9520000000000002
@@ -4784,7 +2814,7 @@
   {
    "id": "type_58",
    "name": "Viking · Birch grove",
-   "image": "objects/type_58.95eb0803.png",
+   "image": "objects/type_58.0f9708fe.webp",
    "naturalWidth": 208,
    "naturalHeight": 246,
    "displayHeight": 118,
@@ -4799,14 +2829,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_58_cast.a7f84f4d.png",
+     "image": "objects/type_58_cast.867f4cba.webp",
      "origin": {
       "x": 0.7071939546599495,
       "y": 0.9508869565217392
      }
     },
     "flip": {
-     "image": "objects/type_58_cast_flip.3a7ca421.png",
+     "image": "objects/type_58_cast_flip.4c6f955f.webp",
      "origin": {
       "x": 0.7071939546599495,
       "y": 0.9508869565217392
@@ -4818,7 +2848,7 @@
   {
    "id": "type_59",
    "name": "Viking · Autumn oak",
-   "image": "objects/type_59.ebb8e4fd.png",
+   "image": "objects/type_59.92720e6d.webp",
    "naturalWidth": 220,
    "naturalHeight": 250,
    "displayHeight": 120,
@@ -4833,14 +2863,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_59_cast.11eaf3d8.png",
+     "image": "objects/type_59_cast.11b0e9dc.webp",
      "origin": {
       "x": 0.7043795620437956,
       "y": 0.9568965517241379
      }
     },
     "flip": {
-     "image": "objects/type_59_cast_flip.e4f8306a.png",
+     "image": "objects/type_59_cast_flip.54bd0f7f.webp",
      "origin": {
       "x": 0.7043795620437956,
       "y": 0.9568965517241379
@@ -4852,7 +2882,7 @@
   {
    "id": "type_60",
    "name": "Viking · Autumn oak grove",
-   "image": "objects/type_60.92c50ccb.png",
+   "image": "objects/type_60.92805888.webp",
    "naturalWidth": 259,
    "naturalHeight": 246,
    "displayHeight": 118,
@@ -4867,14 +2897,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_60_cast.23056059.png",
+     "image": "objects/type_60_cast.00521168.webp",
      "origin": {
       "x": 0.6836071428571427,
       "y": 0.9508869565217392
      }
     },
     "flip": {
-     "image": "objects/type_60_cast_flip.f4041189.png",
+     "image": "objects/type_60_cast_flip.f3d0e333.webp",
      "origin": {
       "x": 0.6836071428571427,
       "y": 0.9508869565217392
@@ -4886,7 +2916,7 @@
   {
    "id": "type_61",
    "name": "Viking · Shrub 10",
-   "image": "objects/type_61.a1a0472b.png",
+   "image": "objects/type_61.3c30f222.webp",
    "naturalWidth": 186,
    "naturalHeight": 117,
    "displayHeight": 56,
@@ -4901,14 +2931,14 @@
    "castShadow": {
     "alpha": 0.4,
     "plain": {
-     "image": "objects/type_61_cast.664f7f77.png",
+     "image": "objects/type_61_cast.30771942.webp",
      "origin": {
       "x": 0.6382464788732395,
       "y": 0.8921269841269842
      }
     },
     "flip": {
-     "image": "objects/type_61_cast_flip.e27ba9b1.png",
+     "image": "objects/type_61_cast_flip.f327ed63.webp",
      "origin": {
       "x": 0.6382464788732395,
       "y": 0.8921269841269842
