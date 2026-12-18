@@ -138,7 +138,6 @@ the server's rules.
 - NPC castles cannot be attacked, and there is no scouting: you do not see the
   defender's army before you attack.
 - Wounded troops are only reported; nothing heals them.
-- The PvP code has no integration test against a real database.
 - The editor's own player session (`runtime/PlayerSession.js`,
   `runtime/ui/GameUI.js`, `FormationPanel.js`, `BattleReport.js`) still uses the
   older vanilla-DOM panels; `game.html` uses `runtime/ui/BattleSheets.js`.

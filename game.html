@@ -55,6 +55,16 @@
   .city-container { position: absolute; inset: 0; overflow-x: auto; overflow-y: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; scroll-behavior: smooth; }
   .city-inner { position: relative; height: 100%; width: max-content; }
   .city-inner img { height: 100%; width: auto; display: block; -webkit-user-select: none; user-select: none; pointer-events: none; }
+  .city-video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: fill;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .city-video.playing { opacity: 1; }
 
   .hotspot { position: absolute; cursor: pointer; outline: none; }
   .plate {
@@ -3467,6 +3477,12 @@ function App({ account, onLogout, onAuthLost }) {
         e("div", { className: "city-container", ref: scrollerRef, onScroll: () => setHintVisible(false) },
           e("div", { className: "city-inner", style: { "--u": (mapH / 100) + "px", height: mapH + "px" } },
             e("img", { src: `./kingdom_art/${culture}.webp`, alt: theme.kingdomName, draggable: false, decoding: "async" }),
+            e("video", {
+              key: culture, className: "city-video", src: `./kingdom_art/${culture}.mp4`,
+              muted: true, autoPlay: true, loop: true, playsInline: true, "aria-hidden": true,
+              onPlaying: event => event.currentTarget.classList.add("playing"),
+              onError: event => event.currentTarget.classList.remove("playing"),
+            }),
             buildings.map((b) => e(Hotspot, {
               key: culture + "-" + b.id, b, theme,
               showCollect: !!b.produces && (b.stored || 0) >= 1,

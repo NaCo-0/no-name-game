@@ -1,3 +1,5 @@
+import { writeRow as writeData, staleCheck } from './social/saves.js';
+import { invalidate as invalidateRankings } from './social/rankings.js';
 /**
  * Donya-ye bazi (server-authoritative baraye chizayi ke client nabayad tasmim begire):
  *   - ghale-haye bazikon-ha + ghale-haye NPC rooye naghshe-ye baked (public/map.json)
@@ -205,6 +207,7 @@ export function createWorld({ spawner, npc = {} }) {
           let report;
           try { report = await hooks.castle(e); } catch (err) { console.error('[castle fight]', err.message); report = { gone: true, win: false, survivors: e.troops, losses: {}, loot: {} }; }
           await e.update({ status: 'returning', report });
+          invalidateRankings();
           live.send(e.playerId, { type: 'expedition', id: e.id, phase: 'arrived' });
           continue;
         }
@@ -227,9 +230,12 @@ export function createWorld({ spawner, npc = {} }) {
           }
         }
         await e.update({ status: 'returning', report });
+        invalidateRankings();
         live.send(e.playerId, { type: 'expedition', id: e.id, phase: 'arrived' });
       }
-      const home = await Expedition.findAll({ where: { status: 'returning', claimed: false, returnAt: { [Op.lte]: now } } });
+      const home = await Expedition.findAll({ attributes: ['id', 'playerId'], where: { status: 'returning', claimed: false, returnAt: { [Op.lte]: now } } });
+      const pending = new Set(home.map(e => e.id));
+      for (const id of notifiedHome) if (!pending.has(id)) notifiedHome.delete(id);
       for (const e of home) if (!notifiedHome.has(e.id)) { notifiedHome.add(e.id); live.send(e.playerId, { type: 'expedition', id: e.id, phase: 'home' }); }
     });
   }
@@ -261,18 +267,6 @@ export function createWorld({ spawner, npc = {} }) {
     clearInterval(tick.id); tick.id = null;
     for (const t of respawnTimers) clearTimeout(t);
     respawnTimers.clear();
-  };
-
-  /** Zakhire-ye jadid ba ghofl-e revision: agar dar in beyn kasi save karde bashe, 409 stale. */
-  async function writeData(row, data) {
-    const [changed] = await GameSave.update({ data, revision: row.revision + 1 }, { where: { id: row.id, revision: row.revision } });
-    if (!changed) throw httpError(409, 'stale save: try again', { code: 'stale', version: row.revision });
-    return row.revision + 1;
-  }
-  const staleCheck = (row, baseVersion, what) => {
-    if (Number.isInteger(baseVersion) && baseVersion !== row.revision) {
-      throw httpError(409, `stale save: save first, then ${what}`, { code: 'stale', version: row.revision });
-    }
   };
 
   async function expeditionsOf(playerId) {
@@ -352,8 +346,19 @@ export function createWorld({ spawner, npc = {} }) {
       }
       if (!home.length) return { version: row.revision, troops, resources, reports };
       army.troops = { ...(army.troops || {}), [row.culture]: troops };
-      const revision = await writeData(row, { ...gained, army, resources: { ...(data.resources || {}), [row.culture]: resources } });
-      await Expedition.update({ claimed: true }, { where: { id: home.map((e) => e.id) } });
+      const ids = home.map(e => e.id);
+      const next = { ...gained, army, resources: { ...(data.resources || {}), [row.culture]: resources } };
+      const revision = await sequelize.transaction(async transaction => {
+        const version = await writeData(row, next, transaction);
+        const [count] = await Expedition.update({ claimed: true }, {
+          where: { id: ids, playerId: player.id, claimed: false, status: 'returning' },
+          transaction,
+        });
+        if (count !== ids.length) throw httpError(409, 'expeditions changed, retry', { code: 'stale' });
+        return version;
+      });
+      for (const id of ids) notifiedHome.delete(id);
+      invalidateRankings();
       return { version: revision, troops, resources, reports };
     });
     // Every returned army leaves a report in the letters (already read: the player gets the report sheet right now).
