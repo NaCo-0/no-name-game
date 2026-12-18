@@ -245,6 +245,7 @@ export async function bakeExport(
       group: t.group || null, // e.g. 'trees': the game can scale / hide a whole group
       minZoom: t.minZoom ?? (t.group === 'trees' ? 0.25 : 0), // hidden below this on-screen zoom
       shadow: t.shadowEnabled && !t.shadowCast ? { width: t.shadowWidth, height: t.shadowHeight, alpha: t.shadowAlpha } : null,
+      shadowEnabled: t.shadowEnabled,
       castShadow,
       blockRadius: t.blockRadius,
     });

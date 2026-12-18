@@ -218,6 +218,9 @@ export class BakedMap {
       this.objectSprites.push(sprite);
       this._cullList.push({ s: sprite, r: Math.max(sprite.displayWidth, sprite.displayHeight), shadow: false, z: minZoom });
 
+      // Older bakes omitted shadowEnabled and skipped every wide nature sprite.
+      // New bakes explicitly distinguish a disabled shadow from a missing one.
+      const legacyNature = t.group === 'nature' && t.shadowEnabled == null;
       const cast = t.castShadow && t.castShadow[o.flipX ? 'flip' : 'plain'];
       if (cast) {
         // Silhouette shadow, same transform as the sprite (see EditorController._applyTypeToInstance)
@@ -225,10 +228,17 @@ export class BakedMap {
         sh.setOrigin(cast.origin.x, cast.origin.y);
         sh.setScale((t.displayHeight / t.naturalHeight) * k);
         sh.setBlendMode(Phaser.BlendModes.MULTIPLY);
-        sh.setAlpha(t.castShadow.alpha);
+        sh.setAlpha(legacyNature && t.castShadow.alpha === 0.23 ? 0.4 : t.castShadow.alpha);
         sh.setDepth(SHADOW_DEPTH);
         this.objectSprites.push(sh);
         this._cullList.push({ s: sh, r: Math.max(sh.displayWidth, sh.displayHeight), shadow: true, z: minZoom });
+      } else if (legacyNature && !t.shadow && t.anchor.y === 0.65) {
+        const sh = this.castShadow(sprite.texture.key, t.anchor.x, t.anchor.y, o.x, o.y, sprite.scaleX,
+          { alpha: 0.4, lift: 0.01, flipX: !!o.flipX });
+        if (sh) {
+          this.objectSprites.push(sh);
+          this._cullList.push({ s: sh, r: Math.max(sh.displayWidth, sh.displayHeight), shadow: true, z: minZoom });
+        }
       } else if (t.shadow) {
         const sh = this.scene.add.image(o.x, o.y - t.shadow.height * 0.15, p + 'shadow');
         sh.setBlendMode(Phaser.BlendModes.MULTIPLY);

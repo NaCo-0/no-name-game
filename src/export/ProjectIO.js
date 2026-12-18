@@ -15,7 +15,7 @@
 import { WorldConfig } from '../config/WorldConfig.js';
 
 const FORMAT = 'iso-terrain-project';
-const VERSION = 1;
+const VERSION = 2;
 
 // Per-type fields that are plain editable params (saved/restored as-is).
 const TYPE_PARAMS = [
@@ -92,6 +92,11 @@ export async function loadProject(editor, data) {
     }
     if (!type) continue; // e.g. a builtin that no longer exists
     for (const k of TYPE_PARAMS) if (saved[k] !== undefined) type[k] = saved[k];
+    // Version 1 disabled wide nature sprites by default, even with cast shadows selected.
+    if (data.version === 1 && type.group === 'nature' && saved.shadowCastAlpha === 0.23) {
+      if (saved.anchorY === 0.65 && saved.shadowCast) type.shadowEnabled = true;
+      type.shadowCastAlpha = 0.4;
+    }
     idMap.set(saved.id, type);
   }
 

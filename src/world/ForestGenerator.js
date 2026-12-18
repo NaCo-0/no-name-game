@@ -62,6 +62,8 @@ export function generateForestPlacements({
   maxTreesPerGrove = 12,
   clusterChance = 0.40,
   loneTreeChance = 0.20,
+  singleSites = false,
+  separateGroves = false,
   bushChance = 0.30,
   bushBiasAt = () => 1,
   foothillCoverage = 0.70,
@@ -87,7 +89,7 @@ export function generateForestPlacements({
   const hashed = new Map();
   let maxObstacleRadius = obstacleClearance;
 
-  for (const o of obstacles) {
+  function indexObstacle(o) {
     const r = o.r ?? obstacleClearance;
     if (r > maxObstacleRadius) maxObstacleRadius = r;
     const key = `${Math.floor(o.x / HASH)},${Math.floor(o.y / HASH)}`;
@@ -96,7 +98,9 @@ export function generateForestPlacements({
     arr.push({ x: o.x, y: o.y, origR: r, r2: r * r });
   }
 
-  const reach = Math.ceil(maxObstacleRadius / HASH) + 1;
+  for (const obstacle of obstacles) indexObstacle(obstacle);
+  const patchRadius = spacingTiles * 0.7;
+  const reach = Math.ceil(Math.max(maxObstacleRadius, separateGroves ? patchRadius : 0) / HASH) + 1;
 
   const nearObstacle = (x, y, extraMargin = 0) => {
     if (!hashed.size) return false;
@@ -196,7 +200,9 @@ export function generateForestPlacements({
       //   rest            lush grove (5-8)
       let count;
       const roll = rand();
-      if (roll < loneTreeChance) {
+      if (singleSites) {
+        count = 1;
+      } else if (roll < loneTreeChance) {
         count = rand() < 0.5 ? 1 : 2;
       } else if (roll < loneTreeChance + 0.55) {
         count = Math.floor(3 + rand() * 3); // 3 to 5
@@ -212,12 +218,13 @@ export function generateForestPlacements({
   // 3. Populate Trees within each Grove
   // ---------------------------------------------------------------------------
   const trees = [];
-  const minTreeSep2 = Math.pow(spacingTiles * 0.7, 2);
+  const minTreeSep2 = patchRadius ** 2;
 
   for (let gi = 0; gi < groveCenters.length; gi++) {
     const grove = groveCenters[gi];
     if (grove.count <= 0) continue;
 
+    // Keep distinct patches of ground cover from overlapping at high density.
     const groveTrees = [];
     const groveRadius = spacingTiles * (0.5 + Math.sqrt(grove.count) * 0.55);
 
@@ -284,13 +291,14 @@ export function generateForestPlacements({
           kind: isBush ? 'bush' : isClusterSprite ? 'cluster' : 'single',
           pick: rand(),
           scale: scaleMin + (scaleMax - scaleMin) * rand(),
-          flipX: rand() < 0.5,
+          flipX: !singleSites && rand() < 0.5,
           grove: gi,
           groveX: grove.x,
           groveY: grove.y,
         };
 
-        groveTrees.push(treeObj);
+        if (separateGroves) indexObstacle({ x: tx, y: ty, r: patchRadius });
+        else groveTrees.push(treeObj);
         trees.push(treeObj);
         break;
       }

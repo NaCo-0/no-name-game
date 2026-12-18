@@ -4,7 +4,7 @@ import { TerrainDemoScene } from './scenes/TerrainDemoScene.js';
 
 const gameContainer = document.getElementById('game-container');
 
-new Phaser.Game({
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: gameContainer,
   width: gameContainer.clientWidth,
@@ -16,3 +16,10 @@ new Phaser.Game({
     antialias: true,
   },
 });
+
+// Keep camera centering aligned with the visible map when the editor resizes.
+const observer = new ResizeObserver(([entry]) => {
+  const { width, height } = entry.contentRect;
+  if (game.isBooted && width && height) game.scale.resize(width, height);
+});
+observer.observe(gameContainer);

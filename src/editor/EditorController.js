@@ -34,6 +34,7 @@ import { generateForestPlacements } from '../world/ForestGenerator.js';
 
 const SHADOW_TEXTURE_KEY = 'contact_shadow';
 const INSTANCE_DEPTH_BASE = 1000;
+const SCATTER_TAGS = new Set(['forest', 'landmarks', 'nature']);
 
 let nextTypeId = 1;
 let nextInstanceId = 1;
@@ -326,7 +327,7 @@ export class EditorController {
     this._applyTypeToInstance(inst, type);
 
     // Auto-clear trees under placed buildings/objects
-    if (tag !== 'forest') {
+    if (!SCATTER_TAGS.has(tag)) {
       const clearR = (type && type.blockRadius > 0)
         ? Math.max(2.5, type.blockRadius + 1.2)
         : Math.max(2.0, (type?.displayHeight || 64) / 40);
@@ -343,14 +344,14 @@ export class EditorController {
   }
 
   /**
-   * Removes any forest tree instances within radius of (tileX, tileY).
+   * Removes generated scenery within radius of (tileX, tileY).
    * Ensures buildings and objects have a clear footprint.
    */
   clearTreesNear(tileX, tileY, radius = 2.0) {
     const r2 = radius * radius;
     const toRemove = [];
     for (const [id, inst] of this.instances) {
-      if (inst.tag === 'forest') {
+      if (SCATTER_TAGS.has(inst.tag)) {
         const dx = inst.tileX - tileX;
         const dy = inst.tileY - tileY;
         if (dx * dx + dy * dy <= r2) {
@@ -661,7 +662,7 @@ export class EditorController {
         inst.tileY = snapped.y;
         this._positionInstance(inst);
 
-        if (inst.tag !== 'forest') {
+        if (!SCATTER_TAGS.has(inst.tag)) {
           const type = this.objectTypes.get(inst.typeId);
           const clearR = (type && type.blockRadius > 0)
             ? Math.max(2.5, type.blockRadius + 1.2)

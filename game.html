@@ -940,6 +940,7 @@ import { BakedMap } from './runtime/BakedMapLoader.js';
 import { createProvinceLayer } from './runtime/ProvinceLayer.js';
 import { createRouter } from './runtime/MarchPath.js';
 import { createFogLayer, preloadFog } from './runtime/FogLayer.js';
+import { WorldAmbience } from './runtime/WorldAmbience.js';
 import { powerOf } from './runtime/power.js';
 import { startOnlineSession } from './runtime/OnlineSession.js';
 import { showJoinScreen } from './runtime/JoinScreen.js';
@@ -2009,6 +2010,13 @@ class WorldScene extends Phaser.Scene {
     // Roads: armies walk AROUND the mountains. The same router the server uses for the march times; it needs the mountains
     // as they are in the baked map, so it copies the collision grid BEFORE the provinces / castles block their footprints.
     const grid = this.map.manifest.grid;
+    this.ambience = new WorldAmbience(this, {
+      light: this.map.light,
+      ...grid, objects: this.map.manifest.objects,
+      project: (x, y) => this.map.tileToWorld(x, y),
+      section: (x, y) => this.map.territoryAt(x, y),
+      walkable: (x, y) => this.map.isWalkable(x, y),
+    });
     this.router = createRouter({ width: grid.width, height: grid.height, blocked: this.map.grids.collision.slice() });
     this.bridge.onMapReady();
 
@@ -2212,6 +2220,8 @@ class WorldScene extends Phaser.Scene {
     this._checkPerf(delta);
     if (this.map) this.map.update();                   // streams terrain tiles in/out
     if (this.fog) this.fog.update();
+    this.ambience?.update(delta, this.focus.zoom, (x, y) =>
+      this.fog?.hides(x, y) || !this.map.isWalkable(x, y));
     this._drawOverlay();
     this._reportView(time);
   }

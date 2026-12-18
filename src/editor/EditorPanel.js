@@ -414,7 +414,8 @@ export class EditorPanel {
       this._typeGroups.set(type.group, g);
     }
     g.count += 1;
-    g.summary.textContent = `Forest sprites (${g.count}) - click to expand`;
+    const label = { nature: 'Biome details', landmarks: 'Villages & ruins' }[type.group] ?? 'Forest sprites';
+    g.summary.textContent = `${label} (${g.count}) - click to expand`;
     return g.details;
   }
 
@@ -809,33 +810,171 @@ export class EditorPanel {
       readout.textContent = text;
     };
 
-    const genBtn = document.createElement('button');
-    genBtn.className = 'editor-btn';
-    genBtn.textContent = 'Generate / Regenerate';
-    genBtn.addEventListener('click', runGenerate);
-    box.appendChild(genBtn);
-
-    const rerollBtn = document.createElement('button');
-    rerollBtn.className = 'editor-btn';
-    rerollBtn.textContent = 'New random layout';
-    rerollBtn.addEventListener('click', () => {
-      state.seed = (state.seed + 7919) >>> 0;
-      runGenerate();
-    });
-    box.appendChild(rerollBtn);
-
-    const clearBtn = document.createElement('button');
-    clearBtn.className = 'editor-btn editor-btn-danger';
-    clearBtn.textContent = 'Clear forests';
-    clearBtn.addEventListener('click', () => {
-      this.controller.clearTag(cfg.tag);
-      readout.textContent = 'Cleared';
-    });
-    box.appendChild(clearBtn);
+    this._scatterButtons(box, state, runGenerate, readout, cfg.tag, 'Clear forests');
 
     section.appendChild(box);
     this.container.appendChild(section);
 
     if (cfg.autoGenerate) runGenerate();
+  }
+
+  _scatterButtons(box, state, generate, readout, tag, clearLabel) {
+    const button = (label, action) => {
+      const el = document.createElement('button');
+      el.className = 'editor-btn';
+      el.textContent = label;
+      el.addEventListener('click', action);
+      box.appendChild(el);
+      return el;
+    };
+    button('Generate / Regenerate', generate);
+    button('New random layout', () => {
+      state.seed = (state.seed + 7919) >>> 0;
+      generate();
+    });
+    button(clearLabel, () => {
+      this.controller.clearTag(tag);
+      readout.textContent = 'Cleared';
+    }).classList.add('editor-btn-danger');
+  }
+
+  buildAmbienceSection(layer) {
+    const section = document.createElement('div');
+    section.className = 'editor-section';
+    section.innerHTML = '<h3>Map ambience</h3>';
+    section.appendChild(this._checkboxRow('Moving cloud shadows', true, on => { layer.cloudsEnabled = on; }));
+    const herds = this._checkboxRow('Grazing herds', true, on => { layer.herdsEnabled = on; });
+    section.appendChild(herds);
+    const preview = document.createElement('button');
+    preview.className = 'editor-btn';
+    preview.textContent = 'View next herd';
+    const deer = layer.herds.filter(h => h.deer);
+    const sheep = layer.herds.filter(h => !h.deer);
+    const groups = [deer, sheep].filter(group => group.length);
+    preview.disabled = !groups.length;
+    let index = 0;
+    preview.addEventListener('click', () => {
+      const group = groups[index % groups.length];
+      const herd = group[Math.floor(index++ / groups.length) % group.length];
+      herds.querySelector('input').checked = layer.herdsEnabled = true;
+      this.controller.scene.cameras.main.setZoom(1.6).centerOn(herd.x, herd.y);
+    });
+    section.appendChild(preview);
+    this.container.appendChild(section);
+  }
+
+  buildNatureSection({ seed, names, palettes, sectionAt }) {
+    const section = document.createElement('div');
+    section.className = 'editor-section';
+    section.innerHTML = '<h3>Biome details</h3>';
+    const box = document.createElement('div');
+    box.className = 'editor-type-card';
+    const state = { seed, spacing: 13, density: names.map(() => 65) };
+    box.appendChild(this._slider('Patch spacing (tiles)', 8, 30, 1, state.spacing, v => { state.spacing = v; }));
+    names.forEach((name, i) => {
+      box.appendChild(this._slider(name + ' density (%)', 0, 100, 1, state.density[i], v => { state.density[i] = v; }));
+    });
+    const readout = document.createElement('div');
+    readout.className = 'editor-readout';
+    box.appendChild(readout);
+    const preview = this._sitePreview(readout, 'nature', 'View next detail');
+    const generate = () => {
+      preview.reset();
+      const resolveTypeId = ({ tileX, tileY, pick }) => {
+        const i = sectionAt(tileX, tileY);
+        return state.density[i] ? palettes[i](pick) : null;
+      };
+      const result = this.controller.generateForest('nature', { resolveTypeId }, {
+        seed: state.seed, forestScaleTiles: state.spacing, spacingTiles: 4.5,
+        separateGroves: true,
+        coverage: 1, loneTreeChance: 0.8, clusterChance: 0, bushChance: 0,
+        densityAt: (x, y) => (state.density[sectionAt(x, y)] ?? 0) / 100,
+        obstacleClearance: 1.2, foothillCoverage: 0,
+        scaleMin: 0.85, scaleMax: 1.12, maxTrees: 3200,
+      });
+      readout.textContent = `${result.count} details · seed ${state.seed}`;
+    };
+    this._scatterButtons(box, state, generate, readout, 'nature', 'Clear biome details');
+    box.appendChild(preview.button);
+    section.appendChild(box);
+    this.container.appendChild(section);
+    generate();
+  }
+
+  buildLandmarkSection({ seed, names, palettes, sectionAt }) {
+    const section = document.createElement('div');
+    section.className = 'editor-section';
+    section.innerHTML = '<h3>Villages &amp; ruins</h3>';
+    const box = document.createElement('div');
+    box.className = 'editor-type-card';
+    const state = { seed, spacing: 22, villageShare: 55, density: names.map(() => 75) };
+    box.appendChild(this._slider('Site spacing (tiles)', 16, 48, 1, state.spacing, v => { state.spacing = v; }));
+    box.appendChild(this._slider('Village share (%)', 0, 100, 1, state.villageShare, v => { state.villageShare = v; }));
+    names.forEach((name, i) => {
+      box.appendChild(this._slider(name + ' density (%)', 0, 100, 1, state.density[i], v => { state.density[i] = v; }));
+    });
+    const readout = document.createElement('div');
+    readout.className = 'editor-readout';
+    box.appendChild(readout);
+    const preview = this._sitePreview(readout, 'landmarks', 'View next site');
+    const generate = () => {
+      preview.reset();
+      const resolveTypeId = ({ tileX, tileY, pick }) => {
+        const section = sectionAt(tileX, tileY);
+        if (!state.density[section]) return null;
+        const share = state.villageShare / 100;
+        const { villages, ruins } = palettes[section];
+        // Remap the chosen interval so each variant is equally likely.
+        if (pick < share) return villages[Math.floor(pick / share * villages.length)];
+        return ruins[Math.floor((pick - share) / (1 - share) * ruins.length)];
+      };
+      // Scatter single sites in clearings, leaving the neutral center open.
+      const result = this.controller.generateForest('landmarks', { resolveTypeId }, {
+        seed: state.seed,
+        forestScaleTiles: state.spacing,
+        singleSites: true,
+        coverage: 1,
+        densityAt: (x, y) => (state.density[sectionAt(x, y)] ?? 0) / 100,
+        obstacleClearance: 1.2,
+        foothillCoverage: 0,
+        scaleMin: 0.9,
+        scaleMax: 1.1,
+        bushChance: 0,
+        maxTrees: 1200,
+      });
+      readout.textContent = `${result.count} sites · seed ${state.seed}`;
+    };
+    this._scatterButtons(box, state, generate, readout, 'landmarks', 'Clear villages and ruins');
+    box.appendChild(preview.button);
+    section.appendChild(box);
+    this.container.appendChild(section);
+    generate();
+  }
+
+  _sitePreview(readout, tag, label) {
+    let nextSite = 0;
+    const preview = document.createElement('button');
+    preview.className = 'editor-btn';
+    preview.textContent = label;
+    preview.addEventListener('click', () => {
+      // Show each model once before revisiting another instance of the same kind.
+      const byType = new Map();
+      for (const inst of this.controller.instances.values()) {
+        if (inst.tag !== tag) continue;
+        if (!byType.has(inst.typeId)) byType.set(inst.typeId, []);
+        byType.get(inst.typeId).push(inst);
+      }
+      const sites = [...byType.values()];
+      if (!sites.length) {
+        readout.textContent = 'Generate a layout first';
+        return;
+      }
+      const group = sites[nextSite % sites.length];
+      const site = group[Math.floor(nextSite / sites.length) % group.length];
+      nextSite++;
+      this.controller.scene.cameras.main.setZoom(1).centerOn(site.sprite.x, site.sprite.y);
+      readout.textContent = this.controller.objectTypes.get(site.typeId).name;
+    });
+    return { button: preview, reset: () => { nextSite = 0; } };
   }
 }

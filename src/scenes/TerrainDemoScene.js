@@ -9,7 +9,9 @@
  */
 import Phaser from 'phaser';
 import { WorldConfig } from '../config/WorldConfig.js';
-import { TREE_DISPLAY_SCALE, listTreeAssets, createTreeResolver } from '../config/TreePalettes.js';
+import { natureAssets, naturePalette } from '../config/NaturePalettes.js';
+import { WorldAmbience } from '../../runtime/WorldAmbience.js';
+import { TREE_DISPLAY_SCALE, TREE_CIV_ORDER, listTreeAssets, createTreeResolver } from '../config/TreePalettes.js';
 import { SeededNoiseField } from '../world/SeededNoiseField.js';
 import { BiomeMap } from '../world/BiomeMap.js';
 import { TerritoryMap } from '../world/TerritoryMap.js';
@@ -33,17 +35,35 @@ const MOUNTAIN_ASSETS = [
   { key: 'mountain_b', path: 'assets/objects/mountain_b.png', name: 'Mountain B (single peak)' },
 ];
 
+const LANDMARKS = {
+  persia: { villages: { village: 'Village', courtyard: 'Courtyard house' }, ruins: { ruin: 'Columns', temple: 'Fire temple' } },
+  mongol: { villages: { village: 'Yurt camp', wagon: 'Wagon camp' }, ruins: { ruin: 'Cairn', stones: 'Deer stones' } },
+  arab: { villages: { village: 'Village', bazaar: 'Bazaar' }, ruins: { ruin: 'Archway', tower: 'Watchtower' } },
+  japan: { villages: { village: 'Village', teahouse: 'Tea house' }, ruins: { ruin: 'Torii', pagoda: 'Stone pagoda' } },
+  rome: { villages: { village: 'Village', vineyard: 'Vineyard' }, ruins: { ruin: 'Aqueduct', forum: 'Temple facade' } },
+  viking: { villages: { village: 'Village', lodge: 'Longhouse' }, ruins: { ruin: 'Rune stones', wreck: 'Longship wreck' } },
+};
+
 export class TerrainDemoScene extends Phaser.Scene {
   constructor() {
     super('TerrainDemoScene');
   }
 
   preload() {
+    for (const { key } of natureAssets) {
+      this.load.image(key, `assets/objects/nature/${key}.png`);
+    }
     for (const asset of MOUNTAIN_ASSETS) {
       this.load.image(asset.key, asset.path);
     }
     for (const asset of listTreeAssets()) {
       this.load.image(asset.key, asset.path);
+    }
+    for (const [civ, { villages, ruins }] of Object.entries(LANDMARKS)) {
+      for (const kind of Object.keys({ ...villages, ...ruins })) {
+        const key = `${civ}-${kind}`;
+        this.load.image(key, `assets/objects/landmarks/${key}.png`);
+      }
     }
   }
 
@@ -313,6 +333,40 @@ export class TerrainDemoScene extends Phaser.Scene {
     });
   }
 
+  _setupLandmarks(sectionAt) {
+    const names = WorldConfig.territories.sectionNames;
+    const register = (key, name, width) => {
+      const src = this.textures.get(key).getSourceImage();
+      const type = this.editor.registerBuiltinType({
+        name,
+        textureKey: key,
+        displayHeight: Math.round(width * Math.min(1, src.height / src.width)),
+        blockRadius: 0,
+      });
+      type.group = 'landmarks';
+      type.minZoom = 0.25;
+      type.anchorY = 0.88;
+      type.shadowCast = true;
+      type.shadowLift = 0.03;
+      type.shadowCastAlpha = 0.32;
+      this.panel._addTypeCard(type);
+      return type.id;
+    };
+    const palettes = TREE_CIV_ORDER.map((civ, section) => {
+      const { villages, ruins } = LANDMARKS[civ];
+      const variants = (group, width) => Object.entries(group).map(([kind, label]) =>
+        register(`${civ}-${kind}`, `${names[section]} · ${label}`, width)
+      );
+      return { villages: variants(villages, 190), ruins: variants(ruins, 140) };
+    });
+    this.panel.buildLandmarkSection({
+      seed: WorldConfig.seed ^ 0xdec0,
+      names,
+      palettes,
+      sectionAt,
+    });
+  }
+
   /**
    * Registers the tree types and builds the "Forests" panel section, then
    * generates a first forest layout. Runs AFTER _setupMountainRings so the
@@ -365,6 +419,37 @@ export class TerrainDemoScene extends Phaser.Scene {
       sectionAt,
       autoGenerate: true,
     });
+    this._setupLandmarks(sectionAt);
+    this._setupNature(sectionAt);
+    this.ambience = new WorldAmbience(this, {
+      light: this.editor.light,
+      width: WorldConfig.gridWidth, height: WorldConfig.gridHeight,
+      project: IsoMath.tileToWorld, section: sectionAt, objects: this.editor.instances.values(),
+    });
+    this.panel.buildAmbienceSection(this.ambience);
+  }
+
+  _setupNature(sectionAt) {
+    const names = WorldConfig.territories.sectionNames;
+    const palettes = TREE_CIV_ORDER.map((civ, i) => naturePalette(civ, asset => {
+      const { key, name, width } = asset;
+      const src = this.textures.get(key).getSourceImage();
+      const type = this.editor.registerBuiltinType({
+        name: `${names[i]} · ${name}`, textureKey: key,
+        displayHeight: Math.round(width * Math.min(1.45, src.height / src.width)),
+        blockRadius: 0,
+      });
+      type.group = 'nature';
+      type.minZoom = 0.35;
+      type.anchorY = width >= 115 ? 0.65 : 0.85;
+      type.shadowEnabled = true;
+      type.shadowCast = true;
+      type.shadowCastAlpha = 0.4;
+      type.shadowLift = 0.01;
+      this.panel._addTypeCard(type);
+      return type.id;
+    }));
+    this.panel.buildNatureSection({ seed: WorldConfig.seed ^ 0x5ca7, names, palettes, sectionAt });
   }
 
   _setupCameraControls() {
@@ -383,7 +468,8 @@ export class TerrainDemoScene extends Phaser.Scene {
     });
   }
 
-  update() {
+  update(time, delta) {
     this.streaming.update(this.cameras.main.worldView);
+    this.ambience.update(delta, this.cameras.main.zoom);
   }
 }
