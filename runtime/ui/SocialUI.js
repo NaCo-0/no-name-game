@@ -40,6 +40,8 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avat
     swords: 'M4 4l9 9M4 4h5M4 4v5M20 4l-9 9M20 4h-5M20 4v5M7 17l-3 3M17 17l3 3M9 15l-2 2M15 15l2 2',
   };
   const I = (name) => Icon(name);
+  // The designed art icon of the civilization (./ui/<set>_alliance.png); falls back to the plain line icon if the picture is missing.
+  const AI = () => (window.__artIcon ? window.__artIcon('alliance', 'alliance') : Icon('alliance'));
 
   const Resources = ({ r, small }) => h('span', { className: 'so-res' + (small ? ' sm' : '') },
     Object.entries(r || {}).filter(([, n]) => n > 0).map(([k, n]) => h('span', { key: k, className: 'so-rchip', title: RES_NAME[k] }, I(RES_ICON[k]), fmt(n))));
@@ -296,18 +298,18 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avat
         h(TroopPicker, { troops: ctx.troops, power: ctx.power, confirmLabel: 'Send', busy, onConfirm: async (troops) => { const r = await guard(() => ctx.call('joinRally', { rallyId: add.id, troops }), 'Your troops joined the rally'); if (r) { setView('home'); load(); } } }));
     }
 
-    if (!data) return h(Sheet, { title: 'Alliance', icon: I('alliance'), onClose }, h('p', { className: 'so1-sub' }, 'Loading…'));
+    if (!data) return h(Sheet, { title: 'Alliance', icon: AI(), onClose }, h('p', { className: 'so1-sub' }, 'Loading…'));
 
     // ---- not in an alliance: find or create
     if (!A) {
       const requested = new Set(data.requested || []);
-      return h(Sheet, { title: 'Alliance', sub: 'Stronger together', icon: I('alliance'), onClose },
+      return h(Sheet, { title: 'Alliance', sub: 'Stronger together', icon: AI(), onClose },
         h('p', { className: 'so1-sub' }, 'Join an alliance (any civilization) to call rallies, attack together and share loot.'),
         h(Seg, { label: 'Join or create', value: entry, onChange: setEntry, options: [['join', 'Join'], ['create', 'Create']] }),
         entry === 'join' ? h('div', { className: 'so2-sec' },
           h('input', { className: 'so-input', type: 'search', placeholder: 'Search by name or tag', value: q, onChange: (ev) => setQ(ev.target.value), 'aria-label': 'Search alliances' }),
           !found ? h('p', { className: 'so1-sub' }, 'Loading…')
-            : found.length === 0 ? h(Empty, { icon: I('alliance'), title: 'No alliances yet', text: q ? 'Nothing matches your search.' : 'Be the first: create one in the Create tab.' })
+            : found.length === 0 ? h(Empty, { icon: AI(), title: 'No alliances yet', text: q ? 'Nothing matches your search.' : 'Be the first: create one in the Create tab.' })
               : h('div', { className: 'so-list' }, found.map((a) => h('div', { key: a.id, className: 'so-card so-ally' },
                 h('div', { className: 'so-ally-top' }, h('span', { className: 'so-tag' }, a.tag), h('div', { style: { minWidth: 0, flex: 1 } }, h('b', null, a.name), h('small', null, 'Led by ' + a.leader + ' · ' + a.memberCount + '/' + a.maxMembers + ' members'))),
                 a.description && h('p', { className: 'so-desc' }, a.description),
@@ -329,7 +331,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avat
     const result = (r) => r.report && !r.report.cancelled ? (r.report.win ? 'Victory' : 'Defeat') : 'Cancelled';
     const leaveText = isLead ? (A.memberCount > 1 ? 'Give leadership to another member first (Members tab), then you can leave.' : 'You are the only member: leaving will close the alliance.') : 'Leave ' + A.name + '? Troops you put into a rally come back to you.';
 
-    return h(Sheet, { title: A.name, sub: '[' + A.tag + '] · ' + ROLE_NAME[role], icon: I('alliance'), onClose },
+    return h(Sheet, { title: A.name, sub: '[' + A.tag + '] · ' + ROLE_NAME[role], icon: AI(), onClose },
       h('div', { className: 'so-stats' },
         h('div', { className: 'so2-stat' }, h('small', null, 'Members'), h('b', null, A.memberCount + '/' + A.maxMembers)),
         h('div', { className: 'so2-stat' }, h('small', null, 'Online now'), h('b', null, A.members.filter((m) => m.online).length))),
@@ -570,7 +572,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avat
             p.canAttack ? h('div', { className: 'action-row' }, h('button', { className: 'action-btn primary', onClick: () => setView('call') }, I('sword'), 'Attack the tower'))
               : h('div', { className: 'so-verdict good' }, 'Your alliance holds this tower. Keep it until the hour ends.'),
             mine.length === 0 ? h('p', { className: 'so1-sub' }, 'No rally is gathering for this tower.') : mine.map((r) => h(RallyCard, { key: r.id, r, me, role: data.role, ctx, onAdd: (x) => { setAdd(x); setView('add'); }, act })))
-          : h(Empty, { icon: I('alliance'), title: 'Join an alliance', text: 'Alliances fight for the provinces. Join one to attack this tower.' })),
+          : h(Empty, { icon: AI(), title: 'Join an alliance', text: 'Alliances fight for the provinces. Join one to attack this tower.' })),
 
         p.log.length > 0 && h('div', { className: 'so2-sec' }, h('div', { className: 'so2-sec-h' }, 'Latest captures'),
           h('ul', { className: 'so-how' }, p.log.map((l, i) => h('li', { key: i }, '[' + l.tag + '] took it' + (l.from ? ' from [' + l.from + ']' : ' from the garrison') + ' \u00b7 ' + dhm((Date.now() - l.at) / 1000) + ' ago')))));
@@ -649,7 +651,7 @@ export function createSocialUI({ React, Icon, troopName, fmt, fmtTime, api, avat
 
     if (!data) return h(Sheet, { title: 'War Elephant', icon: I('sword'), onClose }, h('p', { className: 'so1-sub' }, 'Loading…'));
     if (!data.available) return h(Sheet, { title: 'War Elephant', sub: 'Alliance hunt', icon: I('sword'), onClose },
-      h(Empty, { icon: I('alliance'), title: 'Join an alliance first', text: 'The War Elephant is hunted together with your alliance.' }));
+      h(Empty, { icon: AI(), title: 'Join an alliance first', text: 'The War Elephant is hunted together with your alliance.' }));
 
     const lap = Date.now() - at, vnow = data.serverNow + lap;
     const hunt = data.hunt, cfg = data.config, st = data.state;
@@ -959,6 +961,7 @@ const SOCIAL_CSS = `
 .so2-empty { text-align: center; padding: 20px 12px 8px; }
 .so2-empty .big { width: 56px; height: 56px; margin: 0 auto 10px; border-radius: 18px; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--accent-color) 22%, transparent); color: var(--highlight-color); }
 .so2-empty .big .icon { width: 28px; height: 28px; }
+.so2-empty .big:has(.art-ic:not([hidden])) { background: none; width: 72px; height: 72px; }
 .so2-empty b { display: block; font-size: 16px; color: var(--ink-color); }
 .so2-empty p { margin: 6px 0 0; font-size: 13.5px; line-height: 1.55; color: var(--inksoft-color); }
 .so-sheet .so-seg { margin: 12px 0 4px; }
