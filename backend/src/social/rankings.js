@@ -4,6 +4,7 @@
  *   kills  = enemy soldiers killed in battles (see stats.js)
  * Players are ranked on their own numbers, alliances on the sum of their members. Computed from the saves every few seconds (cached).
  */
+import { literal } from 'sequelize';
 import { Player, GameSave, Expedition } from '../models.js';
 import { Alliance, AllianceMember, RallyJoin, TowerTroops, TroopReturn, PlayerSkin } from './models.js';
 import { powerOfSave } from '../economy.js';
@@ -13,14 +14,57 @@ import { httpError } from '../httpError.js';
 import { avatarRefs } from '../avatar.js';
 
 const CACHE_MS = 15000;
-let cache = { at: 0, data: null };
+let cache = {};
+let homePower = new Map();
 
-export const invalidate = () => { cache = { at: 0, data: null }; };
+export function invalidate() {
+  cache = {};
+}
+
+// Keep only numeric power between refreshes. Load large save JSON only for changed revisions.
+async function powers() {
+  const saves = await GameSave.findAll({ attributes: ['id', 'playerId', 'culture', 'revision'], raw: true });
+  const next = new Map();
+  const changed = [];
+  for (const save of saves) {
+    if (!save.culture) continue;
+    const previous = homePower.get(save.id);
+    if (previous && previous.revision === save.revision && previous.culture === save.culture) {
+      next.set(save.id, previous);
+    } else {
+      changed.push(save.id);
+    }
+  }
+  for (let start = 0; start < changed.length; start += 250) {
+    const rows = await GameSave.findAll({
+      where: { id: changed.slice(start, start + 250) },
+      attributes: ['id', 'playerId', 'culture', 'revision', 'data'],
+    });
+    for (const row of rows) {
+      const { id, playerId, culture, revision } = row;
+      if (culture) next.set(id, { playerId, culture, revision, power: powerOfSave(row.data, culture).total });
+    }
+  }
+  homePower = next;
+  return next.values();
+}
 
 async function compute() {
-  if (cache.data && Date.now() - cache.at < CACHE_MS) return cache.data;
+  const current = cache;
+  if (current.data && Date.now() - current.at < CACHE_MS) return current.data;
+  if (!current.pending) {
+    current.pending = refresh().then(data => {
+      current.data = data;
+      current.at = Date.now();
+      return data;
+    }).finally(() => { current.pending = null; });
+  }
+  return current.pending;
+}
+
+async function refresh() {
   const [saves, players, members, alliances, kills] = await Promise.all([
-    GameSave.findAll({ attributes: ['playerId', 'culture', 'data'] }),
+    powers(),
     Player.findAll({ attributes: ['id', 'username', 'banned'] }),
     AllianceMember.findAll({ attributes: ['playerId', 'allianceId'] }),
     Alliance.findAll({ attributes: ['id', 'name', 'tag'] }),
@@ -29,7 +73,18 @@ async function compute() {
   // troops that are away still belong to their owner
   const away = new Map();
   const addAway = (pid, troops) => { const m = away.get(pid) || {}; for (const [id, n] of Object.entries(troops || {})) m[id] = (m[id] || 0) + (Number(n) || 0); away.set(pid, m); };
-  for (const e of await Expedition.findAll({ where: { claimed: false }, attributes: ['playerId', 'troops'] })) addAway(e.playerId, e.troops);
+  const marches = await Expedition.findAll({
+    where: { claimed: false },
+    attributes: [
+      'playerId', 'troops', 'status',
+      [literal("json_extract(report, '$.survivors')"), 'survivors'],
+    ],
+    raw: true,
+  });
+  for (const march of marches) {
+    const returning = march.status === 'returning' && march.survivors != null;
+    addAway(march.playerId, JSON.parse(returning ? march.survivors : march.troops));
+  }
   for (const j of await RallyJoin.findAll({ where: { claimed: false }, attributes: ['playerId', 'troops', 'result'] })) addAway(j.playerId, j.result ? j.result.returned : j.troops);
   for (const t of await TowerTroops.findAll({ attributes: ['playerId', 'troops'] })) addAway(t.playerId, t.troops);
   for (const t of await TroopReturn.findAll({ where: { claimed: false }, attributes: ['playerId', 'troops'] })) addAway(t.playerId, t.troops);
@@ -41,7 +96,7 @@ async function compute() {
   for (const s of saves) {
     if (!s.culture || !name.has(s.playerId)) continue;
     const aid = allianceOf.get(s.playerId) || null, a = aid ? aInfo.get(aid) : null;
-    rows.push({ id: s.playerId, name: name.get(s.playerId), culture: s.culture, power: powerOfSave(s.data, s.culture, away.get(s.playerId) || {}).total, kills: kills.get(s.playerId) || 0, allianceId: aid, tag: a ? a.tag : null });
+    rows.push({ id: s.playerId, name: name.get(s.playerId), culture: s.culture, power: s.power + powerOfSave({}, s.culture, away.get(s.playerId)).away, kills: kills.get(s.playerId) || 0, allianceId: aid, tag: a ? a.tag : null });
   }
   const byAlliance = new Map();
   for (const r of rows) {
@@ -54,7 +109,6 @@ async function compute() {
     players: { power: ranked(rows, 'power'), kills: ranked(rows, 'kills') },
     alliances: { power: ranked([...byAlliance.values()], 'power'), kills: ranked([...byAlliance.values()], 'kills') },
   };
-  cache = { at: Date.now(), data };
   return data;
 }
 

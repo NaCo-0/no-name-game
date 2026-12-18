@@ -2,7 +2,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { boot, sleep } from './helpers.js';
 import * as eco from '../src/economy.js';
-import { Castle } from '../src/models.js';
+import { Castle, Expedition } from '../src/models.js';
 
 let t;
 before(async () => { t = await boot(); });
@@ -163,11 +163,19 @@ test('economy + PvP: a castle attack uses the settled army of both sides and the
   for (let i = 0; i < 5; i++) await t.grant(b.id, { army: { troops: { roman: {} }, queue: { roman: [{ id: 'old', troopId: 'spearman', count: 300, endsAt: 1 }] } }, resources: { roman: rich } });
   await t.grant(a.id, { army: { troops: { persian: { spearman: 5000 } }, queue: { persian: [] } }, resources: { persian: { food: 0, wood: 0, stone: 0, iron: 0, coin: 0 } } });
   const castle = await Castle.findOne({ where: { playerId: b.id } });
-  const r = await t.call('POST', '/api/game/attack-castle', { token: a.token, body: { castleId: castle.key, troops: { spearman: 5000 } } });
+  const r = await t.call('POST', '/api/game/attack-castle', { token: a.token, body: { castleId: castle.key, troops: { spearman: 1000 } } });
   assert.equal(r.status, 201, JSON.stringify(r.json));
-  assert.ok(r.json.report.defenderPower > 0, 'the defender had troops');
-  assert.equal(r.json.report.win, true);
-  const loot = r.json.report.loot;
+  await Expedition.update({ arriveAt: Date.now() - 2, returnAt: Date.now() - 1 }, {
+    where: { id: r.json.expedition.id },
+  });
+  const claim = await t.call('POST', '/api/game/expeditions/claim', {
+    token: a.token, body: { baseVersion: r.json.save.version },
+  });
+  assert.equal(claim.status, 200);
+  const [report] = claim.json.reports;
+  assert.ok(report.defenderPower > 0, 'the defender had troops');
+  assert.equal(report.win, true);
+  const loot = report.loot;
   assert.ok(Object.values(loot).some((n) => n > 0));
   const sa = (await t.call('GET', '/api/game/state', { token: a.token })).json;
   const sb = (await t.call('GET', '/api/game/state', { token: b.token })).json;
@@ -175,6 +183,6 @@ test('economy + PvP: a castle attack uses the settled army of both sides and the
     assert.ok(sa.resources[k] >= loot[k] && sa.resources[k] <= loot[k] + 2000, `attacker got ${k}`);
     assert.ok(sb.resources[k] <= rich[k] - loot[k] + 5, `defender lost ${k}`);
   }
-  assert.ok(sa.army.troops.persian.spearman < 5000 + 1); // the battle losses are in the server's army
+  assert.equal(sa.army.troops.persian.spearman, 4000 + (report.survivors.spearman ?? 0)); // the battle losses are in the server's army
   assert.equal(sa.buildings.length, 23); // the economy survived the battle write
 });
